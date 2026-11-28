@@ -1,0 +1,130 @@
+from promptforge.core.models import LLM_CHOICES
+from promptforge.generator import LEVELS, _suggest_category, _suggest_function, _suggest_title, generate, suggest
+
+# ── suggest() ──────────────────────────────────────────────────
+
+def test_suggest_returns_valid_keys():
+    result = suggest("audit the security of a Django application")
+    assert "category" in result
+    assert "function" in result
+    assert "suggested_title" in result
+    assert result["category"] in ("security", "review")
+
+
+def test_suggest_category():
+    assert _suggest_category("database schema migration") == "database"
+    assert _suggest_category("unit test coverage") == "testing"
+    assert _suggest_category("docker kubernetes deployment") == "devops"
+    assert _suggest_category("latency slow query optimization") == "performance"
+    assert _suggest_category("monitoring logging metrics") == "observability"
+    assert _suggest_category("pull request review") == "review"
+    assert _suggest_category("random text") == "dev"  # default fallback
+
+
+def test_suggest_function():
+    assert _suggest_function("audit the codebase") == "audit"
+    assert _suggest_function("verify unit test coverage") == "test"
+    assert _suggest_function("deploy to production") == "deploy"
+    assert _suggest_function("fix a crash bug") == "debug"
+
+
+def test_suggest_title_short():
+    t = _suggest_title("make an api")
+    assert isinstance(t, str)
+    assert len(t) > 0
+
+
+# ── generate() ────────────────────────────────────────────────
+
+def test_generate_basic():
+    result = generate("Audit a Django REST API for security vulnerabilities")
+    assert result.title
+    assert result.id
+    assert result.prompt
+    assert result.level == "staff"
+    assert result.llm == "claude"
+
+
+def test_generate_all_levels():
+    for level in LEVELS:
+        r = generate("Review Python code for bugs", level=level)
+        assert r.level == level
+        assert r.prompt
+
+
+def test_generate_all_llms():
+    for llm in LLM_CHOICES[:4]:  # test first 4
+        r = generate("Design a REST API", llm=llm)
+        assert r.llm == llm
+
+
+def test_generate_variable_detection():
+    r = generate("Audit {{PROJECT_NAME}} for security issues")
+    assert "PROJECT_NAME" in r.variables or "project_name" in r.variables
+
+
+def test_generate_to_prompt_json():
+    r = generate("Write documentation for a CLI tool")
+    j = r.to_prompt_json()
+    assert j["id"] == r.id
+    assert j["title"] == r.title
+    assert j["category"] == r.category
+    assert j["function"] == r.function
+    assert r.llm in j["variants"]
+    assert j["variants"][r.llm]["prompt"] == r.prompt
+
+
+def test_generate_save_to_library(tmp_path):
+    r = generate("Create a Kubernetes deployment script", category="devops", function="generate", llm="gpt")
+    path = r.save_to_library(tmp_path)
+    assert path.is_file()
+    assert path.suffix == ".json"
+    assert "devops" in str(path)
+
+
+def test_generate_tags():
+    r = generate("Optimize database queries", level="staff")
+    assert "staff" in r.tags
+    assert "staff-engineer" in r.tags
+
+    r2 = generate("Optimize database queries", level="junior")
+    assert "junior" in r2.tags
+    assert "staff-engineer" not in r2.tags
+
+
+def test_generate_explicit_category_function():
+    r = generate("something generic", category="security", function="audit", level="mid")
+    assert r.category == "security"
+    assert r.function == "audit"
+    assert r.level == "mid"
+
+
+def test_generate_invalid_level_fallback():
+    r = generate("test", level="invalid_level")
+    assert r.level == "mid"  # falls back to mid
+
+
+def test_generate_invalid_llm_fallback():
+    r = generate("test", llm="nonexistent")
+    assert r.llm == "claude"
+
+
+# ── Edge Cases ────────────────────────────────────────────────
+
+def test_empty_description():
+    r = generate("")
+    assert r.title
+    assert r.prompt
+
+
+def test_very_long_description():
+    long = "Write a system to " + "handle errors " * 50
+    r = generate(long)
+    assert r.title
+    assert r.prompt
+
+
+def test_id_is_snake_case():
+    r = generate("Audit My Project's Security!")
+    assert "_" in r.id or r.id.islower()
+    assert r.id == r.id.lower()

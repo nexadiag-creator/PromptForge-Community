@@ -1,0 +1,156 @@
+# Développement
+
+## Installation
+
+```bash
+git clone <repo>
+cd promptforge
+pip install -e .
+```
+
+Cette commande installe le paquet en mode développement et crée les entrées `promptforge` (CLI) et `promptforge-gui` (GUI).
+
+## Structure du projet
+
+```
+src/promptforge/
+├── __init__.py          # Version, exports
+├── cli.py               # Interface CLI (Rich)
+├── gui.py               # Interface graphique (PySide6)
+├── editor.py            # Éditeur de prompts
+├── generator.py         # Générateur de prompts
+├── theme.py             # Constantes de thème (couleurs, polices)
+├── core/
+│   ├── __init__.py
+│   ├── models.py        # Dataclasses (Prompt, Category, LLMVariant)
+│   └── library.py       # Gestion de la bibliothèque JSON
+└── assets/
+    └── library/
+        ├── categories.json  # Définition des catégories (assets source; exclus des distributions code-only)
+        └── prompts/         # Prompts rangés par catégorie (assets source; exclus des distributions code-only)
+
+# Données utilisateur (favoris, géométrie, bibliothèque utilisateur) :
+# écrites dans le répertoire utilisateur plateforme (voir core/paths.py,
+# PROMPTFORGE_DATA_DIR), pas dans les assets packagés.
+            ├── dev/
+            ├── review/
+            ├── security/
+            ├── architecture/
+            ├── database/
+            ├── business/
+            ├── workflow/
+            ├── session/
+            ├── gsm/
+            ├── meta/
+            ├── testing/
+            ├── quality/
+            ├── devops/
+            ├── performance/
+            └── observability/
+tests/
+├── test_library.py           # Tests bibliothèque/CRUD/export/import (isolés)
+├── test_generator.py         # Tests du générateur
+├── test_security.py          # Tests sécurité/chemins/IDs
+├── test_layered_library.py   # Tests stockage layered Core/Library
+└── test_packaging_leak.py    # Tests non-fuite packaging code-only
+```
+
+## Stockage Core/Library (layered)
+
+Depuis la séparation Core/Library (M2/M3) :
+
+- les assets packagés sont traités comme **lecture seule** ;
+- la bibliothèque utilisateur, les favoris et la géométrie de fenêtre sont écrits dans le **répertoire utilisateur plateforme** (voir `core/paths.py`, surcharge possible via `PROMPTFORGE_DATA_DIR`) ;
+- les distributions **code-only** excluent `assets/library/prompts/` et `assets/library/categories.json`.
+
+## Format d'un prompt
+
+Chaque prompt est un fichier JSON avec cette structure :
+
+```json
+{
+  "id": "identifiant_unique",
+  "title": "Titre du prompt",
+  "category": "dev",
+  "function": "audit",
+  "description": "Description courte",
+  "context": "Contexte d'utilisation",
+  "source": "Origine du prompt",
+  "tags": ["tag1", "tag2"],
+  "expected_result": "Résultat attendu",
+  "variables": ["PROJECT_NAME", "LANGUAGE"],
+  "variants": {
+    "claude": {
+      "llm": "claude",
+      "prompt": "Contenu du prompt pour Claude...",
+      "notes": "Variante Claude",
+      "system_prompt": ""
+    },
+    "gpt": { "...": "..." },
+    "gemini": { "...": "..." },
+    "mistral": { "...": "..." }
+  }
+}
+```
+
+## Lancer les tests
+
+```bash
+# Tous les tests
+pytest tests/ -v
+
+# Tests spécifiques
+pytest tests/test_generator.py -v
+pytest tests/test_library.py::test_all_prompts_have_required_fields
+
+# Avec couverture
+pytest tests/ --cov=promptforge
+```
+
+## Ajouter un prompt
+
+### Manuellement
+
+1. Créez un fichier JSON dans `src/promptforge/assets/library/prompts/<catégorie>/<id>.json`
+2. Mettez à jour le compteur dans `categories.json`
+3. Lancez les tests pour valider
+
+### Via le générateur
+
+```python
+from promptforge.generator import generate
+
+prompt = generate(
+    description="Votre idée en langage naturel",
+    level="staff",
+    category="dev",
+    function="audit",
+    llm="claude",
+)
+prompt.save_to_library(library_dir)
+```
+
+### Via le script v3
+
+Le script `generate_missing_prompts_v3.py` (dans le répertoire temp) génère des lots de prompts. Il utilise la fonction `mkprompt()`.
+
+## Ajouter une catégorie
+
+1. Créez le dossier `src/promptforge/assets/library/prompts/<catégorie>/`
+2. Ajoutez une entrée dans `categories.json`
+3. Ajoutez les mots-clés correspondants dans `generator.py` (liste `CATEGORY_HINTS`)
+4. Lancez les tests
+
+## Ajouter un LLM
+
+1. Ajoutez le nom dans `LLM_CHOICES` dans `src/promptforge/core/models.py`
+2. Le LLM sera automatiquement disponible dans la GUI, le CLI et le générateur
+
+## Bonnes pratiques
+
+- **Ne commitez jamais de secrets** ou de clés API
+- **Tous les prompts en anglais** (langue universelle d'audit)
+- **ID en snake_case** anglais
+- **Tests avant merge** : `pytest tests/ -v` doit passer
+- **Respecter le format JSON** : un linter vérifie les champs requis
+- **Fichiers audio/images** exclus via `.dockerignore` si présent

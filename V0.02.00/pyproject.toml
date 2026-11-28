@@ -1,0 +1,57 @@
+[project]
+name = "promptforge"
+version = "0.2.0"
+description = "Professional Prompt Engineering Toolkit - browse, filter, and generate AI prompts by category, function, and LLM"
+authors = [{ name = "PromptForge" }]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+requires-python = ">=3.11"
+dependencies = ["PySide6>=6.6", "rich>=13"]
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "pip-audit>=2.7", "build>=1.2"]
+
+[project.scripts]
+promptforge = "promptforge.cli:main"
+promptforge-gui = "promptforge.gui:main"
+
+# [project.urls]
+# Homepage = ""
+# Documentation = ""
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# Core distribution is code-only by default; private library content stays in-repo.
+promptforge = ["assets/library/.gitkeep"]
+
+[tool.setuptools.exclude-package-data]
+promptforge = [
+  "assets/library/prompts/**",
+  "assets/library/categories.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: V0.02.00
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: python -m ruff check .
+      - name: Pytest
+        run: python -m pytest -q
+      - name: Build (clean copy)
+        run: |
+          rm -rf /tmp/pf-ci-build
+          mkdir -p /tmp/pf-ci-build/src
+          rsync -a --exclude='build' --exclude='dist' --exclude='*.egg-info' --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude='__pycache__' . /tmp/pf-ci-build/src/
+          cd /tmp/pf-ci-build/src
+          python -m build --no-isolation --outdir /tmp/pf-ci-build/dist
+      - name: Asset integrity (code-only)
+        run: python -c "from pathlib import Path; p=list(Path('src/promptforge/assets/library/prompts').rglob('*.json')); print('bundled prompts:', len(p)); assert len(p)==0"
+      - name: Dependency audit
+        run: python -m pip_audit --progress-spinner off
