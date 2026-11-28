@@ -140,7 +140,12 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
 
 def _badge(text: str, color: str = ACCENT) -> str:
-    return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>"
+    return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>
+
+
+def _sort_prompts_for_display(prompts: list[Prompt], favorite_ids: set[str]) -> list[Prompt]:
+    """Return the exact order used by the visible prompt list."""
+    return sorted(prompts, key=lambda p: (p.id not in favorite_ids, p.title.lower()))
 
 
 class PromptItemDelegate(QStyledItemDelegate):
@@ -788,11 +793,8 @@ class PromptForgeGUI(QMainWindow):
         self.prompt_list.blockSignals(True)
         self.prompt_list.clear()
         self.prompt_list.setItemDelegate(self._item_delegate)
-        sorted_prompts = sorted(
-            self.current_prompts,
-            key=lambda p: (p.id not in self.favorites, p.title.lower()),
-        )
-        for p in sorted_prompts:
+        self._visible_prompts = _sort_prompts_for_display(self.current_prompts, self.favorites)
+        for p in self._visible_prompts:
             is_fav = p.id in self.favorites
             llm_count = len(p.variants)
             cat = p.category.replace("_", " ").title()
@@ -856,9 +858,10 @@ class PromptForgeGUI(QMainWindow):
         self._saved_var_values.clear()
         self.current_prompt = None
         self.preview_llm_combo.hide()
-        if row < 0 or row >= len(self.current_prompts):
+        visible_prompts = getattr(self, "_visible_prompts", self.current_prompts)
+        if row < 0 or row >= len(visible_prompts):
             return
-        p = self.current_prompts[row]
+        p = visible_prompts[row]
         self.current_prompt = p
 
         # Populate preview LLM switcher

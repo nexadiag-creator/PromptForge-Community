@@ -118,6 +118,7 @@ def _build_prompt(
     # Build structured sections
     sections = [
         f"## Objective\n{desc_clean}.\n\nBe thorough and specific. Do not produce generic advice.",
+        f"## Task classification\n- Category: {category}\n- Function: {function}",
         "## Context\n"
         "- Project: describe the relevant codebase, system, or domain\n"
         "- Constraints: list any technical, time, or resource limitations\n"
@@ -263,13 +264,29 @@ class GeneratedPrompt:
         prompts_dir = _resolve_within(library_dir, "prompts")
         cat_dir = _resolve_within(prompts_dir, category)
         cat_dir.mkdir(parents=True, exist_ok=True)
-        out = _resolve_within(cat_dir, f"{pid}.json")
-        tmp = out.with_suffix(".json.tmp")
-        tmp.write_text(
-            json.dumps(self.to_prompt_json(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        tmp.replace(out)
+        # Avoid silently destroying an existing prompt when generated IDs collide.
+        candidate_id = pid
+        counter = 2
+        while (cat_dir / f"{candidate_id}.json").exists():
+            suffix = f"_{counter}"
+            candidate_id = f"{pid[:128 - len(suffix)]}{suffix}"
+            counter += 1
+
+        out = _resolve_within(cat_dir, f"{candidate_id}.json")
+        tmp = out.with_name(f".{out.name}.tmp")
+        payload = self.to_prompt_json()
+        payload["id"] = candidate_id
+        try:
+            tmp.write_text(
+                json.dumps(payload, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            tmp.replace(out)
+        finally:
+            if tmp.is_file():
+                tmp.unlink(missing_ok=True)
+
+        self.id = candidate_id
         logger.info("Saved generated prompt: %s", out)
         return out
 
@@ -293,6 +310,9 @@ def generate(
     Returns:
         A GeneratedPrompt instance.
     """
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("description must be a non-empty string")
+    description = description.strip()
     if level not in LEVELS:
         level = "mid"
     if llm not in LLM_CHOICES:

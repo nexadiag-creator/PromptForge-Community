@@ -72,16 +72,12 @@ print(prompt.variables)   # Liste des {{VAR}} détectées
 prompt.save_to_library(library_dir)
 ```
 
-## Styles par LLM
+## Ciblage LLM
 
-Chaque LLM reçoit le prompt dans un style adapté à ses forces :
-
-| LLM | Style |
-|---|---|
-| **Claude** | Conversationnel, narratif, utilise "vous", explique le contexte et le pourquoi |
-| **GPT** | Directif, structuré, listes à puces, instructions claires, format impératif |
-| **Gemini** | Équilibré, méthodique, checklist-driven, complet mais concis |
-| **Mistral** | Concis, technique, minimum de superflu, maximum de densité d'information |
+Le fournisseur choisi (`llm`) est enregistré comme variante cible dans les métadonnées.
+Le corps du prompt reste volontairement **neutre vis-à-vis du fournisseur** : PromptForge
+n'appelle aucun service LLM et n'adapte pas automatiquement le style aux modèles Claude,
+GPT, Gemini ou Mistral. L'utilisateur peut personnaliser chaque variante dans l'éditeur.
 
 ## Structure du prompt généré
 
