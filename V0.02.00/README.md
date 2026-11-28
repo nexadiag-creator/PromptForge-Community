@@ -5,7 +5,7 @@
 ```
   ╔══════════════════════════════════════════════════════════╗
   ║  ◆ PromptForge  v0.2.0   Empty library · 9 LLM targets ║
-  ║  Code-only distribution · 9 LLM providers · 51 tests (3 skipped) ║
+  ║  Free · Local-first · Code-only · No account required ║
   ╚══════════════════════════════════════════════════════════╝
 ```
 
@@ -17,8 +17,8 @@
 | Dimension | Description |
 |-----------|-------------|
 | **Category** | Domain: Architecture, Dev, Review, Security, Business, Workflow, Session, Database, GSM, Meta, DevOps, Quality, Testing, Performance, Observability |
-| **Function** | Purpose: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Test |
-| **LLM** | Target AI: Claude, GPT-4, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras |
+| **Function** | Purpose: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Optimize, Test, Deploy, Document, Migrate, Monitor |
+| **LLM** | Target provider: Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot |
 
 ### Cross-Filtering
 Combine any dimension to find the perfect prompt. Filter by **category × function × LLM** simultaneously.
@@ -115,13 +115,9 @@ Prompt counts from private development libraries do not describe this public rel
 
 ## Development
 
-```bash
-# Run tests
-pytest tests/ -v
-
-# The historical private prompt corpus and its migration scripts are not distributed.
-# Add your own prompts through the application or CLI.
-```
+Run tests from `V0.02.00` with `pytest tests/ -v`. The historical private prompt
+corpus and its migration scripts are not distributed. Add your own prompts through the
+application or CLI.
 
 ## Architecture
 

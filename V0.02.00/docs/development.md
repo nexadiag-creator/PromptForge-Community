@@ -31,21 +31,7 @@ src/promptforge/
 # Données utilisateur (favoris, géométrie, bibliothèque utilisateur) :
 # écrites dans le répertoire utilisateur plateforme (voir core/paths.py,
 # PROMPTFORGE_DATA_DIR), pas dans les assets packagés.
-            ├── dev/
-            ├── review/
-            ├── security/
-            ├── architecture/
-            ├── database/
-            ├── business/
-            ├── workflow/
-            ├── session/
-            ├── gsm/
-            ├── meta/
-            ├── testing/
-            ├── quality/
-            ├── devops/
-            ├── performance/
-            └── observability/
+            # Categories exist only in the user-managed library.
 tests/
 ├── test_library.py           # Tests bibliothèque/CRUD/export/import (isolés)
 ├── test_generator.py         # Tests du générateur

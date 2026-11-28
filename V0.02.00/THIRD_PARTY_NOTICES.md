@@ -22,4 +22,4 @@ PromptForge depends on third-party components distributed under their own licens
 
 ## Prompt library contents
 
-The 86 prompt JSON files are not part of the MIT-licensed code and are excluded from code-only distributions. Their provenance and redistribution rights are documented in `remediation/AUDIT_PROVENANCE_PROMPTS.md` and `remediation/m5_provenance/`. They are not redistributed.
+The historical private prompt corpus is not part of the MIT-licensed code and is not included in this public repository or its distributions. User-created prompt libraries remain user data and are not covered by the code license.
