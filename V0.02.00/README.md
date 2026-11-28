@@ -37,8 +37,8 @@ Export any prompt as a Markdown or Text file with one click.
 ## Quick Start
 
 ```bash
-# Install
-pip install -e .
+# Install (from a release wheel or from source)
+pip install .
 
 # Launch GUI
 promptforge-gui
@@ -46,6 +46,10 @@ promptforge-gui
 # Or use CLI
 promptforge
 ```
+
+> **First run:** the public edition ships **no bundled prompts**. Your library starts
+> empty; add prompts from the GUI (`+` / Generate tab), with `promptforge import`, or by
+> dropping JSON files in your user data directory (see `docs/development.md`).
 
 ### GUI Mode
 ```bash
@@ -101,6 +105,10 @@ Each prompt is a JSON file with LLM-specific variants:
 ---
 
 ## Library Contents
+
+> The public (code-only) edition redistributes **no prompts**. The table below documents
+> the categories PromptForge understands and the JSON library format you can fill with your
+> own prompts.
 
 | Category | Count | Functions |
 |----------|-------|-----------|
