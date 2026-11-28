@@ -26,8 +26,7 @@ src/promptforge/
 │   └── library.py       # Gestion de la bibliothèque JSON
 └── assets/
     └── library/
-        ├── categories.json  # Définition des catégories (assets source; exclus des distributions code-only)
-        └── prompts/         # Prompts rangés par catégorie (assets source; exclus des distributions code-only)
+        └── .gitkeep        # Répertoire vide dans l'édition publique code-only
 
 # Données utilisateur (favoris, géométrie, bibliothèque utilisateur) :
 # écrites dans le répertoire utilisateur plateforme (voir core/paths.py,
@@ -111,9 +110,13 @@ pytest tests/ --cov=promptforge
 
 ### Manuellement
 
-1. Créez un fichier JSON dans `src/promptforge/assets/library/prompts/<catégorie>/<id>.json`
-2. Mettez à jour le compteur dans `categories.json`
-3. Lancez les tests pour valider
+1. Ouvrez le répertoire utilisateur PromptForge (voir `core/paths.py` ou `PROMPTFORGE_DATA_DIR`).
+2. Créez `library/prompts/<category>/<id>.json` sous ce répertoire.
+3. Relancez PromptForge ou utilisez le rechargement de la bibliothèque.
+4. Validez le JSON avec un import ou un test local.
+
+Ne placez pas les prompts utilisateur dans `src/promptforge/assets` : ce répertoire
+appartient au paquet installé et n'est pas destiné au stockage modifiable.
 
 ### Via le générateur
 
@@ -130,9 +133,10 @@ prompt = generate(
 prompt.save_to_library(library_dir)
 ```
 
-### Via le script v3
+### Génération
 
-Le script `generate_missing_prompts_v3.py` (dans le répertoire temp) génère des lots de prompts. Il utilise la fonction `mkprompt()`.
+Utilisez l'onglet **Generator** dans la GUI ou la commande `promptforge generate`.
+Aucun script de génération privé ou temporaire n'est requis ni distribué.
 
 ## Ajouter une catégorie
 

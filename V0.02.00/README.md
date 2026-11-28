@@ -4,7 +4,7 @@
 
 ```
   ╔══════════════════════════════════════════════════════════╗
-  ║  ◆ PromptForge  v0.2.0   86 prompts · 15 categories    ║
+  ║  ◆ PromptForge  v0.2.0   Empty library · 9 LLM targets ║
   ║  Code-only distribution · 9 LLM providers · 51 tests (3 skipped) ║
   ╚══════════════════════════════════════════════════════════╝
 ```
@@ -106,29 +106,12 @@ Each prompt is a JSON file with LLM-specific variants:
 
 ## Library Contents
 
-> The public (code-only) edition redistributes **no prompts**. The table below documents
-> the categories PromptForge understands and the JSON library format you can fill with your
-> own prompts.
+The public Community edition is **code-only**: it ships with no prompt JSON files and no
+bundled category manifest. A new installation starts with an empty user library. Categories
+are created as you add prompts, and the generator can suggest a category from the description.
+Prompt counts from private development libraries do not describe this public release.
 
-| Category | Count | Functions |
-|----------|-------|-----------|
-| Architecture | 5 | design, audit, plan |
-| Dev | 18 | audit, analyze, design, refactor, test, plan, document, debug, optimize |
-| Workflow | 12 | refactor, audit, general, improve |
-| Review | 10 | review, design, audit |
-| Business | 4 | plan, optimize, general |
-| Security | 6 | secure, audit, threat-model |
-| Session | 4 | general, onboard |
-| Database | 5 | design, migrate, optimize |
-| Meta | 3 | generate, test, general |
-| GSM | 2 | general |
-| DevOps | 4 | cicd, deploy, review |
-| Quality | 4 | analyze, test, review |
-| Testing | 3 | test, coverage |
-| Performance | 3 | profile, optimize |
-| Observability | 3 | monitor, trace, log |
-
-**Supported LLMs:** Claude, GPT-4, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot
+**Supported LLM targets:** Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot
 
 ---
 
@@ -138,11 +121,8 @@ Each prompt is a JSON file with LLM-specific variants:
 # Run tests
 pytest tests/ -v
 
-# Migrate prompts from V0.01.00 markdown format
-python scripts/migrate.py
-
-# Generate LLM variants
-python scripts/generate_variants.py
+# The historical private prompt corpus and its migration scripts are not distributed.
+# Add your own prompts through the application or CLI.
 ```
 
 ## Architecture
@@ -157,7 +137,7 @@ PromptLibrary (core/library.py)
   │  - search
   │  - detect/inject variables
   ▼
-assets/library/prompts/ (JSON files with LLM variants; source tree; code-only distributions exclude them)
+user data directory / library / prompts (user-managed JSON files; not bundled)
 ```
 
 ---
