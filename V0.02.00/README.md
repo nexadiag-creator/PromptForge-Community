@@ -74,10 +74,8 @@ V0.02.00/
 │   ├── cli.py                # Terminal interface
 │   ├── core/
 │   │   ├── models.py         # Data models (Prompt, Category, LLMVariant)
-│   │   └── library.py        # Library engine (load, filter, search, migrate)
-│   └── assets/library/       # Prompt library (JSON format; source tree; excluded from code-only distributions)
-│       ├── categories.json   # Category definitions
-│       └── prompts/          # Prompts organized by category
+│   │   └── library.py        # Library engine (load, filter, search, import/export)
+│   └── assets/library/       # Empty in the public code-only edition
 ├── pyproject.toml            # Package metadata
 └── tests/                    # Test suite (51 passed, 3 skipped in code-only distribution)
 ```
@@ -146,4 +144,4 @@ user data directory / library / prompts (user-managed JSON files; not bundled)
 
 MIT License — see `LICENSE`.  
 Third-party components (PySide6/Qt) are distributed under their own licenses; see `THIRD_PARTY_NOTICES.md`.  
-Prompt library contents (86 prompts) are not part of the code license and are not redistributed in code-only distributions.
+User-created prompt libraries are user data and are not included in the public code-only distribution or covered by the code license.

@@ -138,12 +138,14 @@ prompt.save_to_library(library_dir)
 Utilisez l'onglet **Generator** dans la GUI ou la commande `promptforge generate`.
 Aucun script de génération privé ou temporaire n'est requis ni distribué.
 
-## Ajouter une catégorie
+## Ajouter une catégorie utilisateur
 
-1. Créez le dossier `src/promptforge/assets/library/prompts/<catégorie>/`
-2. Ajoutez une entrée dans `categories.json`
-3. Ajoutez les mots-clés correspondants dans `generator.py` (liste `CATEGORY_HINTS`)
-4. Lancez les tests
+Créez simplement un sous-dossier dans `<user data dir>/library/prompts/<category>/`.
+La bibliothèque détecte les catégories à partir des dossiers présents ; aucun manifeste
+global n'est requis pour une bibliothèque utilisateur.
+
+Pour améliorer les suggestions automatiques du générateur, ajoutez éventuellement des
+mots-clés à `CATEGORY_HINTS` dans `generator.py`, puis ajoutez un test ciblé.
 
 ## Ajouter un LLM
 

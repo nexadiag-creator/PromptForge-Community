@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 from promptforge import PromptLibrary, __version__
 from promptforge.core.models import LLM_CHOICES, Prompt
 from promptforge.core.paths import ensure_dir, user_data_dir
+from promptforge.core.presentation import sort_prompts_for_display
 from promptforge.editor import PromptEditor
 from promptforge.generator import LEVELS, generate, suggest
 from promptforge.theme import (
@@ -141,11 +142,6 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 
 def _badge(text: str, color: str = ACCENT) -> str:
     return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>"
-
-
-def _sort_prompts_for_display(prompts: list[Prompt], favorite_ids: set[str]) -> list[Prompt]:
-    """Return the exact order used by the visible prompt list."""
-    return sorted(prompts, key=lambda p: (p.id not in favorite_ids, p.title.lower()))
 
 
 class PromptItemDelegate(QStyledItemDelegate):
@@ -793,7 +789,7 @@ class PromptForgeGUI(QMainWindow):
         self.prompt_list.blockSignals(True)
         self.prompt_list.clear()
         self.prompt_list.setItemDelegate(self._item_delegate)
-        self._visible_prompts = _sort_prompts_for_display(self.current_prompts, self.favorites)
+        self._visible_prompts = sort_prompts_for_display(self.current_prompts, self.favorites)
         for p in self._visible_prompts:
             is_fav = p.id in self.favorites
             llm_count = len(p.variants)

@@ -1,5 +1,5 @@
 from promptforge.core.models import LLMVariant, Prompt
-from promptforge.gui import _sort_prompts_for_display
+from promptforge.core.presentation import sort_prompts_for_display
 
 
 def _prompt(prompt_id: str, title: str) -> Prompt:
@@ -19,7 +19,7 @@ def test_visible_prompt_order_keeps_favorites_first_and_matches_selection_order(
         _prompt("beta", "Beta"),
     ]
 
-    visible = _sort_prompts_for_display(prompts, {"zeta"})
+    visible = sort_prompts_for_display(prompts, {"zeta"})
 
     assert [prompt.id for prompt in visible] == ["zeta", "alpha", "beta"]
     assert visible[0] is prompts[0]
