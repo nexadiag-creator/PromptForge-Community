@@ -140,7 +140,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
 
 def _badge(text: str, color: str = ACCENT) -> str:
-    return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>
+    return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>"
 
 
 def _sort_prompts_for_display(prompts: list[Prompt], favorite_ids: set[str]) -> list[Prompt]:
