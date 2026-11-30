@@ -17,11 +17,17 @@
 | Dimension | Description |
 |-----------|-------------|
 | **Category** | Domain: Architecture, Dev, Review, Security, Business, Workflow, Session, Database, GSM, Meta, DevOps, Quality, Testing, Performance, Observability |
-| **Function** | Purpose: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Optimize, Test, Deploy, Document, Migrate, Monitor |
+| **Function** | Purpose: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Optimize, Test, Deploy, Document, Migrate, Monitor, Research, Configure |
 | **LLM** | Target provider: Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot |
 
 ### Cross-Filtering
 Combine any dimension to find the perfect prompt. Filter by **category × function × LLM** simultaneously.
+
+### Generator Hints
+The local generator recognizes `research` and `configure` alongside the other
+built-in functions, so descriptions such as “research market evidence” suggest
+the matching function. Functions that are not built in are preserved as-is when
+editing or re-saving user prompts instead of being silently replaced.
 
 ### Variable Injection
 Prompts with `{{PLACEHOLDERS}}` are detected automatically. Fill them in the GUI to generate a tailored prompt.
@@ -77,7 +83,7 @@ V0.02.00/
 │   │   └── library.py        # Library engine (load, filter, search, import/export)
 │   └── assets/library/       # Empty in the public code-only edition
 ├── pyproject.toml            # Package metadata
-└── tests/                    # Test suite (51 passed, 3 skipped in code-only distribution)
+└── tests/                    # Test suite (78 passed, 3 skipped in code-only distribution)
 ```
 
 ### Library Format
