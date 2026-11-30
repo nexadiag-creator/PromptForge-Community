@@ -92,11 +92,7 @@ def cmd_show(args):
             console.print(f"[red]Prompt '{args.id}' not found.[/]")
         return
 
-    prompts = lib.all_prompts
-    if args.category:
-        prompts = lib.filter(category=args.category)
-    if args.llm:
-        prompts = lib.filter(llm=args.llm)
+    prompts = lib.filter(category=args.category, llm=args.llm)
 
     if not prompts:
         console.print("[yellow]No prompts found.[/]")
@@ -126,16 +122,18 @@ def cmd_search(args):
 
 def cmd_export(args):
     lib = PromptLibrary()
-    prompts = lib.all_prompts
-    if args.category:
-        prompts = lib.filter(category=args.category)
-    if args.llm:
-        prompts = lib.filter(llm=args.llm)
-    if args.search:
-        prompts = lib.filter(search=args.search)
+    prompts = lib.filter(
+        category=args.category,
+        llm=args.llm,
+        search=args.search,
+    )
 
     out = Path(args.output)
-    count = lib.export_prompts(prompts, out, fmt=args.format)
+    try:
+        count = lib.export_prompts(prompts, out, fmt=args.format)
+    except Exception as exc:
+        console.print(f"[red]Export error:[/] {exc}")
+        sys.exit(1)
     console.print(f"[green]Exported {count} file(s) to {out.resolve()}[/]")
 
 
@@ -146,11 +144,16 @@ def cmd_import(args):
         console.print(f"[red]File not found: {path}[/]")
         sys.exit(1)
 
-    p = lib.import_markdown(path, args.category)
+    try:
+        p = lib.import_markdown(path, args.category)
+    except Exception as exc:
+        console.print(f"[red]Import error:[/] {exc}")
+        sys.exit(1)
     if p:
         console.print(f"[green]Imported '{p.title}' (ID: {p.id})[/]")
     else:
         console.print("[red]Failed to import file.[/]")
+        sys.exit(1)
 
 
 def cmd_stats(args):
