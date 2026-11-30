@@ -71,6 +71,8 @@ FUNCTION_HINTS: dict[str, list[str]] = {
     "design": ["design", "ui", "ux", "interface", "schema", "model"],
     "secure": ["secure", "harden", "protect", "vulnerability"],
     "analyze": ["analyze", "understand", "explain", "diagram"],
+    "research": ["research", "market research", "evidence dossier", "investigate sources"],
+    "configure": ["configure", "configuration", "setup", "settings"],
     "optimize": ["optimize", "speed up", "improve perf", "reduce cost"],
     "test": ["test", "coverage", "assert"],
     "deploy": ["deploy", "release", "ci/cd", "ship"],
@@ -213,8 +215,9 @@ def _suggest_id(title: str) -> str:
 
 
 def _detect_variables(text: str) -> list[str]:
-    """Detect {{PLACEHOLDER}} variables in text."""
-    return sorted(set(re.findall(r"\{\{(\w+)\}\}", text)))
+    """Detect {{PLACEHOLDER}} variables, including Unicode and punctuation."""
+    names = {name.strip() for name in re.findall(r"\{\{([^{}]+)\}\}", text)}
+    return sorted(name for name in names if name)
 
 
 # ── Public API ─────────────────────────────────────────────────
