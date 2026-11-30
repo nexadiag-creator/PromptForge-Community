@@ -18,13 +18,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # PySide6 wheels bundle Qt but link against distro EGL/GL runtime libraries.
+      # libegl1 provides libEGL.so.1 (observed ImportError); libgl1 provides
+      # libGL.so.1, the other direct QtGui dependency. X11/xkbcommon is not
+      # needed because Pytest runs Qt with the offscreen platform plugin.
+      - name: Install Qt system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1
       - name: Install
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
       - name: Ruff
         run: python -m ruff check .
-      - name: Pytest
+      - name: Pytest (Qt offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
       - name: Build (clean copy)
         run: |
