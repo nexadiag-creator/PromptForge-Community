@@ -5,7 +5,7 @@ Browse, filter and generate AI prompts by **category**, **function** and **LLM**
 
 - Free and open source (MIT, code only)
 - Runs entirely on your machine: no account, no network service, no telemetry
-- Works with any LLM provider you already use (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot)
+- Creates prompts for LLM targets you already use (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot); no provider is called
 - Ships **without a prompt library**: you start from an empty library and add your own prompts
 
 ![PromptForge main window](docs/screenshots/main-window.png)
@@ -40,7 +40,8 @@ pip install .
 
 ```bash
 promptforge-gui     # desktop application
-promptforge         # terminal interface
+promptforge --help  # list CLI commands
+promptforge interactive  # terminal interface
 ```
 
 ## First run: add your own prompts

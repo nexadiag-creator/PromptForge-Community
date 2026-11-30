@@ -3,8 +3,8 @@
 ## Installation
 
 ```bash
-git clone <repo>
-cd promptforge
+git clone https://github.com/nexadiag-creator/PromptForge-Community.git
+cd PromptForge-Community/V0.02.00
 pip install -e .
 ```
 
@@ -86,9 +86,10 @@ pytest tests/ -v
 
 # Tests spécifiques
 pytest tests/test_generator.py -v
-pytest tests/test_library.py::test_all_prompts_have_required_fields
+pytest tests/test_cli_filters.py -v
 
-# Avec couverture
+# Avec couverture (nécessite pytest-cov, non inclus dans les dépendances minimales)
+pip install pytest-cov
 pytest tests/ --cov=promptforge
 ```
 
@@ -136,7 +137,9 @@ mots-clés à `CATEGORY_HINTS` dans `generator.py`, puis ajoutez un test ciblé.
 ## Ajouter un LLM
 
 1. Ajoutez le nom dans `LLM_CHOICES` dans `src/promptforge/core/models.py`
-2. Le LLM sera automatiquement disponible dans la GUI, le CLI et le générateur
+2. Le LLM sera disponible dans la GUI, le CLI et le générateur
+3. Pour l’import Markdown, mettez aussi à jour la liste de détection dans
+   `src/promptforge/core/library.py` (`import_markdown`)
 
 ## Bonnes pratiques
 

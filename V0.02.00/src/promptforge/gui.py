@@ -11,9 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QFileSystemWatcher, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QFileSystemWatcher, QRect, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor,
+    QDesktopServices,
     QFont,
     QKeySequence,
     QPalette,
@@ -143,6 +144,17 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 
 def _badge(text: str, color: str = ACCENT) -> str:
     return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>"
+
+
+def _open_path_in_file_manager(path: Path) -> None:
+    """Reveal a file in the platform file manager without assuming Explorer."""
+    if sys.platform == "win32":
+        try:
+            subprocess.run(["explorer", "/select,", str(path)], check=False)
+            return
+        except FileNotFoundError:
+            pass
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
 
 
 class PromptItemDelegate(QStyledItemDelegate):
@@ -717,7 +729,7 @@ class PromptForgeGUI(QMainWindow):
             QMessageBox.warning(self, "Open Folder", "Unsafe prompt path; cannot open folder.")
             return
         if path.is_file():
-            subprocess.run(["explorer", "/select,", str(path.resolve())], check=False)
+            _open_path_in_file_manager(path.resolve())
 
     def _show_about(self):
         QMessageBox.about(

@@ -8,8 +8,8 @@ Parcourez, filtrez, éditez, générez et exportez des prompts AI structurés �
 
 ## Fonctionnalités
 
-- **Bibliothèque de 86 prompts** classés dans 15 catégories (architecture, dev, review, security, performance, testing, devops, observability, database, business, workflow, session, gsm, meta, quality)
-- **Multi-LLM** : chaque prompt existe en 4 à 9 variantes selon le LLM cible
+- **Bibliothèque utilisateur vide au départ** : vous créez ou importez vos propres prompts ; les catégories apparaissent avec vos données
+- **Multi-LLM** : chaque prompt peut contenir une ou plusieurs variantes étiquetées par cible (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot)
 - **Générateur de prompts** : décrivez votre besoin en langage naturel → prompt structuré niveau staff-engineer
 - **Interface graphique** (PySide6) : filtrage multi-critères, édition, favoris, export
 - **Interface CLI** (Rich) : listage, recherche, export, génération

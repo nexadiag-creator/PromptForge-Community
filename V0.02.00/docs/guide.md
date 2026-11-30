@@ -11,7 +11,7 @@ promptforge --version           # Version
 promptforge list                # Lister tous les prompts
 promptforge list --category dev --llm claude
 promptforge show <id>           # Afficher un prompt
-promptforge show --category architecture
+promptforge list --category architecture
 promptforge search "<query>"    # Rechercher dans les prompts
 promptforge export <dossier>    # Exporter tous les prompts
 promptforge import <fichier>    # Importer un prompt Markdown
@@ -54,7 +54,7 @@ promptforge list --category database
 promptforge list --llm gemini
 
 # Par fonction
-promptforge list | grep -i audit
+promptforge list --function audit
 ```
 
 ---
@@ -85,7 +85,7 @@ promptforge-gui
 │ Dev      │              │  [Generate] [Edit] [Copy]     │
 │ Secur..  │              │  [☆ Favorite] [Export]        │
 ├─────────┴──────────────┴────────────────────────────────┤
-│ 86 prompts · 338 variants · 15 categories · 9 LLMs      │
+│ Bibliothèque utilisateur · catégories · variantes LLMs     │
 └──────────────────────────────────────────────────────────┘
 ```
 

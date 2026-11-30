@@ -63,14 +63,17 @@ prompt = generate(
     llm="claude",
 )
 
-print(prompt.id)          # "concevoir_cache_multicouche_redis_cdn"
-print(prompt.title)       # "Concevoir Cache Multi-Couche Redis CDN"
+print(prompt.id)          # "concevoir_systme_cache_multicouche_redis_cdn"
+print(prompt.title)       # "Concevoir système cache multi-couche Redis CDN"
 print(prompt.prompt)      # Le texte du prompt généré
 print(prompt.variables)   # Liste des {{VAR}} détectées
 
 # Sauvegarde dans la bibliothèque
 prompt.save_to_library(library_dir)
 ```
+
+L’ID est normalisé à partir du titre : la ponctuation est retirée et les accents
+supprimés, ce qui explique `systme` dans l’exemple.
 
 ## Ciblage LLM
 

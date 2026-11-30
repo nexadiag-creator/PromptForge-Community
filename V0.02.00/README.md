@@ -49,8 +49,11 @@ pip install .
 # Launch GUI
 promptforge-gui
 
-# Or use CLI
-promptforge
+# List CLI commands
+promptforge --help
+
+# Or start the interactive terminal mode
+promptforge interactive
 ```
 
 > **First run:** the public edition ships **no bundled prompts**. Your library starts
@@ -65,9 +68,10 @@ Browse by category sidebar → filter by LLM/function → select a prompt → fi
 
 ### CLI Mode
 ```bash
-promptforge
+promptforge interactive
 ```
 Interactive terminal: choose LLM → function → category → prompt → fill variables → see generated prompt.
+Use `promptforge --help` to list the non-interactive commands.
 
 ---
 
@@ -83,7 +87,7 @@ V0.02.00/
 │   │   └── library.py        # Library engine (load, filter, search, import/export)
 │   └── assets/library/       # Empty in the public code-only edition
 ├── pyproject.toml            # Package metadata
-└── tests/                    # Test suite (78 passed, 3 skipped in code-only distribution)
+└── tests/                    # Test suite (81 passed, 3 skipped in code-only distribution)
 ```
 
 ### Library Format
