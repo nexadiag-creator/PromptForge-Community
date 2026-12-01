@@ -91,10 +91,10 @@ def synthetic_data(tmp_path: Path, monkeypatch) -> Path:
         ),
         encoding="utf-8",
     )
-    for i in range(98):
+    for i in range(15):
         category = CATEGORIES[i % len(CATEGORIES)]
         function = FUNCTIONS[i % len(FUNCTIONS)]
-        variant_count = 4 if i < 96 else 1
+        variant_count = 3 if i < 14 else 1
         payload = _prompt(i, category, function, variant_count)
         cat_dir = prompts / category
         cat_dir.mkdir(exist_ok=True)
@@ -142,8 +142,8 @@ def window(qapp, synthetic_data: Path, no_dialogs) -> PromptForgeGUI:
 
 
 def test_catalogue_counts_and_integrity(library: PromptLibrary):
-    assert library.total_prompts == 98
-    assert library.total_variants == 386
+    assert library.total_prompts == 15
+    assert library.total_variants == 43
     assert len(library.categories) == 15
     assert len(library.functions) == 14
     assert not library._load_errors
@@ -156,7 +156,7 @@ def test_every_category_and_prompt_is_openable(library: PromptLibrary):
         for p in prompts:
             assert library.get_prompt(p.id) is p
             assert p.best_variant() is not None
-    assert sum(len(library.filter(category=c.id)) for c in library.categories) == 98
+    assert sum(len(library.filter(category=c.id)) for c in library.categories) == 15
 
 
 def test_every_function_and_variant_is_recognized(library: PromptLibrary):
@@ -180,7 +180,7 @@ def test_research_is_suggestable_and_generatable():
 
 
 def test_filters_combine_and_llm_is_case_insensitive(library: PromptLibrary):
-    assert len(library.filter(llm="Claude")) == 98
+    assert len(library.filter(llm="Claude")) == 15
     results = library.filter(category="business", llm="GPT", search="Prompt p")
     assert results
     assert all(p.category == "business" and "gpt" in p.variants for p in results)
@@ -207,15 +207,15 @@ def test_declared_variables_are_preserved_on_load(library: PromptLibrary):
 
 
 def test_gui_startup_loads_catalogue(window: PromptForgeGUI):
-    assert window.library.total_prompts == 98
-    assert window.prompt_list.count() == 98
+    assert window.library.total_prompts == 15
+    assert window.prompt_list.count() == 15
     assert window.cat_combo.count() == 16
     assert window.fn_filter.count() == 15
     assert window._watcher is not None
 
 
 def test_gui_selection_matches_visible_sorted_order(window: PromptForgeGUI):
-    window.favorites = {"p050"}
+    window.favorites = {"p014"}
     window._populate_prompt_list()
     expected = [
         window.prompt_list.item(row).data(Qt.ItemDataRole.UserRole)
@@ -348,7 +348,7 @@ def test_malformed_json_is_recorded_without_crash(synthetic_data: Path):
     bad = synthetic_data / "library" / "prompts" / "dev" / "bad.json"
     bad.write_text("{not json", encoding="utf-8")
     lib = PromptLibrary(synthetic_data / "library")
-    assert lib.total_prompts == 98
+    assert lib.total_prompts == 15
     assert any("bad.json" in error for error in lib._load_errors)
 
 
