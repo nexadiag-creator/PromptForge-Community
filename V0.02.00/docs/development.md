@@ -3,12 +3,15 @@
 ## Installation
 
 ```bash
-git clone <repo>
-cd promptforge
-pip install -e .
+git clone https://github.com/nexadiag-creator/PromptForge-Community.git
+cd PromptForge-Community/V0.02.00
+pip install -e ".[dev]"
 ```
 
 Cette commande installe le paquet en mode développement et crée les entrées `promptforge` (CLI) et `promptforge-gui` (GUI).
+
+Sous Linux sans affichage, utilisez `QT_QPA_PLATFORM=offscreen pytest -q` et installez les
+bibliothèques Qt indiquées dans `.github/workflows/ci.yml`.
 
 ## Structure du projet
 
@@ -26,33 +29,21 @@ src/promptforge/
 │   └── library.py       # Gestion de la bibliothèque JSON
 └── assets/
     └── library/
-        ├── categories.json  # Définition des catégories (assets source; exclus des distributions code-only)
-        └── prompts/         # Prompts rangés par catégorie (assets source; exclus des distributions code-only)
+        └── .gitkeep        # Répertoire vide dans l'édition publique code-only
 
 # Données utilisateur (favoris, géométrie, bibliothèque utilisateur) :
 # écrites dans le répertoire utilisateur plateforme (voir core/paths.py,
 # PROMPTFORGE_DATA_DIR), pas dans les assets packagés.
-            ├── dev/
-            ├── review/
-            ├── security/
-            ├── architecture/
-            ├── database/
-            ├── business/
-            ├── workflow/
-            ├── session/
-            ├── gsm/
-            ├── meta/
-            ├── testing/
-            ├── quality/
-            ├── devops/
-            ├── performance/
-            └── observability/
 tests/
 ├── test_library.py           # Tests bibliothèque/CRUD/export/import (isolés)
 ├── test_generator.py         # Tests du générateur
 ├── test_security.py          # Tests sécurité/chemins/IDs
 ├── test_layered_library.py   # Tests stockage layered Core/Library
-└── test_packaging_leak.py    # Tests non-fuite packaging code-only
+├── test_packaging_leak.py    # Tests non-fuite packaging code-only
+├── test_functional_matrix.py # Matrice fonctionnelle (fixture synthétique)
+├── test_cli_filters.py       # Filtres CLI --function/--llm
+├── test_gui_ordering.py      # Ordre d'affichage GUI
+└── test_release_metadata.py  # Version 0.2.1 et bibliothèque vide
 ```
 
 ## Stockage Core/Library (layered)
@@ -101,9 +92,10 @@ pytest tests/ -v
 
 # Tests spécifiques
 pytest tests/test_generator.py -v
-pytest tests/test_library.py::test_all_prompts_have_required_fields
+pytest tests/test_cli_filters.py -v
 
-# Avec couverture
+# Avec couverture (nécessite pytest-cov, non inclus dans les dépendances minimales)
+pip install pytest-cov
 pytest tests/ --cov=promptforge
 ```
 
@@ -111,9 +103,13 @@ pytest tests/ --cov=promptforge
 
 ### Manuellement
 
-1. Créez un fichier JSON dans `src/promptforge/assets/library/prompts/<catégorie>/<id>.json`
-2. Mettez à jour le compteur dans `categories.json`
-3. Lancez les tests pour valider
+1. Ouvrez le répertoire utilisateur PromptForge (voir `core/paths.py` ou `PROMPTFORGE_DATA_DIR`).
+2. Créez `library/prompts/<category>/<id>.json` sous ce répertoire.
+3. Relancez PromptForge ou utilisez le rechargement de la bibliothèque.
+4. Validez le JSON avec un import ou un test local.
+
+Ne placez pas les prompts utilisateur dans `src/promptforge/assets` : ce répertoire
+appartient au paquet installé et n'est pas destiné au stockage modifiable.
 
 ### Via le générateur
 
@@ -130,21 +126,26 @@ prompt = generate(
 prompt.save_to_library(library_dir)
 ```
 
-### Via le script v3
+### Génération
 
-Le script `generate_missing_prompts_v3.py` (dans le répertoire temp) génère des lots de prompts. Il utilise la fonction `mkprompt()`.
+Utilisez l'onglet **Generator** dans la GUI ou la commande `promptforge generate`.
+Aucun script de génération privé ou temporaire n'est requis ni distribué.
 
-## Ajouter une catégorie
+## Ajouter une catégorie utilisateur
 
-1. Créez le dossier `src/promptforge/assets/library/prompts/<catégorie>/`
-2. Ajoutez une entrée dans `categories.json`
-3. Ajoutez les mots-clés correspondants dans `generator.py` (liste `CATEGORY_HINTS`)
-4. Lancez les tests
+Créez simplement un sous-dossier dans `<user data dir>/library/prompts/<category>/`.
+La bibliothèque détecte les catégories à partir des dossiers présents ; aucun manifeste
+global n'est requis pour une bibliothèque utilisateur.
+
+Pour améliorer les suggestions automatiques du générateur, ajoutez éventuellement des
+mots-clés à `CATEGORY_HINTS` dans `generator.py`, puis ajoutez un test ciblé.
 
 ## Ajouter un LLM
 
 1. Ajoutez le nom dans `LLM_CHOICES` dans `src/promptforge/core/models.py`
-2. Le LLM sera automatiquement disponible dans la GUI, le CLI et le générateur
+2. Le LLM sera disponible dans la GUI, le CLI et le générateur
+3. Pour l’import Markdown, mettez aussi à jour la liste de détection dans
+   `src/promptforge/core/library.py` (`import_markdown`)
 
 ## Bonnes pratiques
 

@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""PromptForge V0.02.00 — Professional Prompt Engineering Toolkit."""
+"""PromptForge v0.2.1 — Professional Prompt Engineering Toolkit."""
 
 from __future__ import annotations
 
 import copy
 import json
 import logging
+import re
 import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QFileSystemWatcher, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QFileSystemWatcher, QRect, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor,
+    QDesktopServices,
     QFont,
     QKeySequence,
     QPalette,
@@ -46,6 +48,7 @@ from PySide6.QtWidgets import (
 from promptforge import PromptLibrary, __version__
 from promptforge.core.models import LLM_CHOICES, Prompt
 from promptforge.core.paths import ensure_dir, user_data_dir
+from promptforge.core.presentation import sort_prompts_for_display
 from promptforge.editor import PromptEditor
 from promptforge.generator import LEVELS, generate, suggest
 from promptforge.theme import (
@@ -143,6 +146,17 @@ def _badge(text: str, color: str = ACCENT) -> str:
     return f"<span style='color:{color}; font-size:10px; font-weight:600; background:{color}22; padding:2px 6px; border-radius:3px;'>{text}</span>"
 
 
+def _open_path_in_file_manager(path: Path) -> None:
+    """Reveal a file in the platform file manager without assuming Explorer."""
+    if sys.platform == "win32":
+        try:
+            subprocess.run(["explorer", "/select,", str(path)], check=False)
+            return
+        except FileNotFoundError:
+            pass
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+
+
 class PromptItemDelegate(QStyledItemDelegate):
     """Custom delegate that renders two-line prompt items with selection highlighting."""
 
@@ -205,6 +219,7 @@ class PromptForgeGUI(QMainWindow):
         self.current_preview_llm: str = ""
         self.var_inputs: dict[str, QLineEdit] = {}
         self._saved_var_values: dict[str, str] = {}
+        self._var_values_by_prompt: dict[str, dict[str, str]] = {}
 
         data_dir = ensure_dir(user_data_dir())
         self.favs_file = data_dir / "favorites.json"
@@ -505,8 +520,8 @@ class PromptForgeGUI(QMainWindow):
         if self.favs_file.is_file():
             try:
                 return set(json.loads(self.favs_file.read_text(encoding="utf-8")))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to load favorites: %s", exc)
         return set()
 
     def _save_favorites(self):
@@ -520,7 +535,13 @@ class PromptForgeGUI(QMainWindow):
         else:
             self.favorites.add(pid)
         self._save_favorites()
+        self._stash_current_var_values()
         self._populate_prompt_list()
+        for row in range(self.prompt_list.count()):
+            item = self.prompt_list.item(row)
+            if item and item.data(Qt.ItemDataRole.UserRole) == pid:
+                self.prompt_list.setCurrentRow(row)
+                break
 
     def _toggle_current_fav(self):
         if self.current_prompt:
@@ -536,8 +557,8 @@ class PromptForgeGUI(QMainWindow):
                     self.restoreGeometry(bytes(data["geometry"]))
                 if "state" in data:
                     self.restoreState(bytes(data["state"]))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to restore geometry: %s", exc)
 
     def _save_geometry(self):
         try:
@@ -549,8 +570,8 @@ class PromptForgeGUI(QMainWindow):
                     "state": list(bytes(qbs)),
                 }, indent=2), encoding="utf-8"
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to save geometry: %s", exc)
 
     def closeEvent(self, event):
         self._save_geometry()
@@ -570,6 +591,9 @@ class PromptForgeGUI(QMainWindow):
         # Clean up previous watcher to avoid leaking watched paths
         if hasattr(self, '_watcher') and self._watcher:
             self._watcher.deleteLater()
+        if hasattr(self, '_debounce_timer') and self._debounce_timer:
+            self._debounce_timer.stop()
+            self._debounce_timer.deleteLater()
         self._watcher = QFileSystemWatcher(self)
         # Watch the prompts directory and all category subdirs
         self._watcher.addPath(str(prompts_dir))
@@ -597,10 +621,19 @@ class PromptForgeGUI(QMainWindow):
 
     # ── Prompt Management ────────────────────────────────────
 
+    def _refresh_after_change(self):
+        """Reload the view and (re)install the watcher for fresh libraries."""
+        self._refresh()
+        self._setup_watcher()
+
+    def _show_error(self, title: str, exc: Exception):
+        logger.warning("%s: %s", title, exc)
+        QMessageBox.warning(self, title, str(exc))
+
     def _new_prompt(self):
         dlg = PromptEditor(self.library, None, self)
         dlg.exec()
-        self._refresh()
+        self._refresh_after_change()
 
     def _edit_prompt(self, pid: str | None = None):
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
@@ -611,7 +644,7 @@ class PromptForgeGUI(QMainWindow):
             return
         dlg = PromptEditor(self.library, p, self)
         dlg.exec()
-        self._refresh()
+        self._refresh_after_change()
 
     def _delete_prompt(self, pid: str | None = None):
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
@@ -626,8 +659,12 @@ class PromptForgeGUI(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if ret == QMessageBox.StandardButton.Yes:
-            self.library.delete_prompt(pid)
-            self._refresh()
+            try:
+                self.library.delete_prompt(pid)
+            except Exception as exc:
+                self._show_error("Delete Error", exc)
+                return
+            self._refresh_after_change()
 
     def _duplicate_prompt(self, pid: str | None = None):
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
@@ -639,8 +676,12 @@ class PromptForgeGUI(QMainWindow):
         new_p = copy.deepcopy(p)
         new_p.id = f"{p.id}_copy"
         new_p.title = f"{p.title} (Copy)"
-        self.library.save_prompt(new_p)
-        self._refresh()
+        try:
+            self.library.save_prompt(new_p)
+        except Exception as exc:
+            self._show_error("Duplicate Error", exc)
+            return
+        self._refresh_after_change()
 
     def _prompt_context_menu(self, pos):
         item = self.prompt_list.itemAt(pos)
@@ -688,7 +729,7 @@ class PromptForgeGUI(QMainWindow):
             QMessageBox.warning(self, "Open Folder", "Unsafe prompt path; cannot open folder.")
             return
         if path.is_file():
-            subprocess.run(["explorer", "/select,", str(path.resolve())], check=False)
+            _open_path_in_file_manager(path.resolve())
 
     def _show_about(self):
         QMessageBox.about(
@@ -704,16 +745,6 @@ class PromptForgeGUI(QMainWindow):
             f"<p>Library: JSON-based, version-controllable.</p>"
         )
 
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key.Key_N and event.modifiers() == Qt.KeyboardModifier.ControlModifier:
-            self._new_prompt()
-        elif event.key() == Qt.Key.Key_E and event.modifiers() == Qt.KeyboardModifier.ControlModifier:
-            self._edit_prompt()
-        elif event.key() == Qt.Key.Key_Delete:
-            self._delete_prompt()
-        else:
-            super().keyPressEvent(event)
-
     def _bulk_export(self):
         prompts = self.current_prompts
         if not prompts:
@@ -722,7 +753,11 @@ class PromptForgeGUI(QMainWindow):
         path = QFileDialog.getExistingDirectory(self, "Export all prompts to...")
         if not path:
             return
-        count = self.library.export_prompts(prompts, Path(path))
+        try:
+            count = self.library.export_prompts(prompts, Path(path))
+        except Exception as exc:
+            self._show_error("Export Error", exc)
+            return
         QMessageBox.information(
             self, "Export Complete",
             f"Exported {count} prompt files to:\n{path}"
@@ -757,7 +792,8 @@ class PromptForgeGUI(QMainWindow):
     # ── Data ──────────────────────────────────────────────────
 
     def _refresh(self):
-        # Clear stale preview state
+        # Clear stale preview state but keep user values scoped to their prompt.
+        self._stash_current_var_values()
         self._clear_vars()
         self.current_prompt = None
         self.current_preview_llm = ""
@@ -788,11 +824,8 @@ class PromptForgeGUI(QMainWindow):
         self.prompt_list.blockSignals(True)
         self.prompt_list.clear()
         self.prompt_list.setItemDelegate(self._item_delegate)
-        sorted_prompts = sorted(
-            self.current_prompts,
-            key=lambda p: (p.id not in self.favorites, p.title.lower()),
-        )
-        for p in sorted_prompts:
+        self._visible_prompts = sort_prompts_for_display(self.current_prompts, self.favorites)
+        for p in self._visible_prompts:
             is_fav = p.id in self.favorites
             llm_count = len(p.variants)
             cat = p.category.replace("_", " ").title()
@@ -852,19 +885,24 @@ class PromptForgeGUI(QMainWindow):
         self.fn_filter.blockSignals(False)
 
     def _on_prompt_selected(self, row):
+        self._stash_current_var_values()
         self._clear_vars()
-        self._saved_var_values.clear()
+        self._saved_var_values = {}
         self.current_prompt = None
         self.preview_llm_combo.hide()
-        if row < 0 or row >= len(self.current_prompts):
+        visible_prompts = getattr(self, "_visible_prompts", self.current_prompts)
+        if row < 0 or row >= len(visible_prompts):
             return
-        p = self.current_prompts[row]
+        p = visible_prompts[row]
         self.current_prompt = p
+        self._saved_var_values = dict(self._var_values_by_prompt.get(p.id, {}))
+        preferred_llm = self.llm_filter.currentData() or ""
+        best_variant = p.best_variant(preferred_llm if preferred_llm else None)
+        self.current_llm = preferred_llm or (best_variant.llm if best_variant else "")
 
         # Populate preview LLM switcher
         self.preview_llm_combo.blockSignals(True)
         self.preview_llm_combo.clear()
-        preferred_llm = self.llm_filter.currentData() or ""
         best = p.best_variant(preferred_llm if preferred_llm else None)
         select_idx = 0
         for i, (llm_key, v) in enumerate(p.variants.items()):
@@ -911,7 +949,20 @@ class PromptForgeGUI(QMainWindow):
         if not self.current_prompt:
             return
         self._clear_vars()
-        vars_needed = self.current_prompt.detect_variables(self.current_preview_llm) if self.current_preview_llm else self.current_prompt.variables
+        detected = (
+            set(self.current_prompt.detect_variables(self.current_preview_llm))
+            if self.current_preview_llm
+            else set()
+        )
+        if self.current_preview_llm:
+            variant = self.current_prompt.variants.get(self.current_preview_llm)
+            if variant:
+                detected |= {
+                    name.strip()
+                    for name in re.findall(r"\{\{([^{}]+)\}\}", variant.prompt)
+                    if name.strip()
+                }
+        vars_needed = sorted(detected | set(self.current_prompt.variables))
         if vars_needed:
             for i, var in enumerate(vars_needed):
                 lbl = QLabel(f"{var.replace('_', ' ').lower()}")
@@ -931,6 +982,20 @@ class PromptForgeGUI(QMainWindow):
             no_vars.setStyleSheet(f"color:{TEXT_MUTED}; font-size:11px; padding:4px 0;")
             self.vars_grid.addWidget(no_vars, 0, 0, 1, 2)
             self.var_inputs["_nolabel"] = no_vars
+
+    def _stash_current_var_values(self):
+        """Keep variable values associated with their prompt while navigating."""
+        if not self.current_prompt:
+            return
+        values = {
+            var: widget.text()
+            for var, widget in self.var_inputs.items()
+            if isinstance(widget, QLineEdit) and widget.text()
+        }
+        if values:
+            self._var_values_by_prompt[self.current_prompt.id] = values
+        else:
+            self._var_values_by_prompt.pop(self.current_prompt.id, None)
 
     def _clear_vars(self):
         for var, w in self.var_inputs.items():
@@ -964,6 +1029,15 @@ class PromptForgeGUI(QMainWindow):
         for key, val in values.items():
             text = text.replace(f"{{{{{key}}}}}", val)
         self.preview.setPlainText(text)
+        unresolved = sorted({
+            name.strip()
+            for name in re.findall(r"\{\{([^{}]+)\}\}", text)
+            if name.strip()
+        })
+        if unresolved:
+            self.statusBar().showMessage("Unresolved variables: " + ", ".join(unresolved))
+        else:
+            self.statusBar().showMessage("Generated prompt ready")
 
     def _copy(self):
         text = self.preview.toPlainText()
@@ -1026,7 +1100,7 @@ class PromptForgeGUI(QMainWindow):
             self.gen_save_btn.setText("Saved!")
             self.right_tabs.setTabText(1, "Generator")
             self.library.reload()
-            self._refresh()
+            self._refresh_after_change()
             self.statusBar().showMessage(f"Saved to library: {path.name}")
             QTimer.singleShot(2000, lambda: self.gen_save_btn.setText("Save to Library"))
         except Exception as e:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PromptForge V0.02.00 — AI Prompt Generator.
+"""PromptForge v0.2.1 — local prompt generator.
 
 Takes a user description in natural language and generates a structured,
 production-ready prompt with optional level-based templates.
@@ -71,6 +71,8 @@ FUNCTION_HINTS: dict[str, list[str]] = {
     "design": ["design", "ui", "ux", "interface", "schema", "model"],
     "secure": ["secure", "harden", "protect", "vulnerability"],
     "analyze": ["analyze", "understand", "explain", "diagram"],
+    "research": ["research", "market research", "evidence dossier", "investigate sources"],
+    "configure": ["configure", "configuration", "setup", "settings"],
     "optimize": ["optimize", "speed up", "improve perf", "reduce cost"],
     "test": ["test", "coverage", "assert"],
     "deploy": ["deploy", "release", "ci/cd", "ship"],
@@ -118,6 +120,7 @@ def _build_prompt(
     # Build structured sections
     sections = [
         f"## Objective\n{desc_clean}.\n\nBe thorough and specific. Do not produce generic advice.",
+        f"## Task classification\n- Category: {category}\n- Function: {function}",
         "## Context\n"
         "- Project: describe the relevant codebase, system, or domain\n"
         "- Constraints: list any technical, time, or resource limitations\n"
@@ -212,8 +215,9 @@ def _suggest_id(title: str) -> str:
 
 
 def _detect_variables(text: str) -> list[str]:
-    """Detect {{PLACEHOLDER}} variables in text."""
-    return sorted(set(re.findall(r"\{\{(\w+)\}\}", text)))
+    """Detect {{PLACEHOLDER}} variables, including Unicode and punctuation."""
+    names = {name.strip() for name in re.findall(r"\{\{([^{}]+)\}\}", text)}
+    return sorted(name for name in names if name)
 
 
 # ── Public API ─────────────────────────────────────────────────
@@ -263,13 +267,29 @@ class GeneratedPrompt:
         prompts_dir = _resolve_within(library_dir, "prompts")
         cat_dir = _resolve_within(prompts_dir, category)
         cat_dir.mkdir(parents=True, exist_ok=True)
-        out = _resolve_within(cat_dir, f"{pid}.json")
-        tmp = out.with_suffix(".json.tmp")
-        tmp.write_text(
-            json.dumps(self.to_prompt_json(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        tmp.replace(out)
+        # Avoid silently destroying an existing prompt when generated IDs collide.
+        candidate_id = pid
+        counter = 2
+        while (cat_dir / f"{candidate_id}.json").exists():
+            suffix = f"_{counter}"
+            candidate_id = f"{pid[:128 - len(suffix)]}{suffix}"
+            counter += 1
+
+        out = _resolve_within(cat_dir, f"{candidate_id}.json")
+        tmp = out.with_name(f".{out.name}.tmp")
+        payload = self.to_prompt_json()
+        payload["id"] = candidate_id
+        try:
+            tmp.write_text(
+                json.dumps(payload, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            tmp.replace(out)
+        finally:
+            if tmp.is_file():
+                tmp.unlink(missing_ok=True)
+
+        self.id = candidate_id
         logger.info("Saved generated prompt: %s", out)
         return out
 
@@ -293,6 +313,9 @@ def generate(
     Returns:
         A GeneratedPrompt instance.
     """
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("description must be a non-empty string")
+    description = description.strip()
     if level not in LEVELS:
         level = "mid"
     if llm not in LLM_CHOICES:

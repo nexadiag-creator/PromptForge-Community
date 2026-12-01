@@ -1,137 +1,121 @@
 # Tutoriel
 
-## 1. Explorer la bibliothèque
+L’édition Community commence avec une bibliothèque utilisateur vide. Les exemples
+ci-dessous créent leurs propres données ; ils ne supposent aucun catalogue fourni.
+
+## 1. Vérifier la bibliothèque
 
 ```bash
 promptforge stats
 ```
 
-Vous obtenez un résumé : nombre de prompts, catégories, LLMs disponibles.
+Le nombre de prompts est `0` lors de la première exécution.
 
 ```bash
 promptforge list
 ```
 
-La liste complète apparaît avec titre, catégorie, fonction et nombre de variantes.
+La liste est vide tant que vous n’avez pas ajouté ou généré de prompt.
+
+## 2. Créer un premier prompt
 
 ```bash
-promptforge list --category architecture
-```
-
-Filtrez par catégorie pour ne voir que ce qui vous intéresse.
-
-## 2. Trouver un prompt
-
-```bash
-promptforge search "C4 model"
-```
-
-```bash
-promptforge search "Django security"
-```
-
-La recherche explore les titres et descriptions.
-
-## 3. Utiliser un prompt
-
-```bash
-promptforge show system_design_c4
-```
-
-Le prompt s'affiche avec ses variantes. Pour voir une variante spécifique :
-
-```bash
-promptforge show system_design_c4 --llm gemini
-```
-
-## 4. Générer un prompt sur mesure
-
-```bash
-promptforge generate "Analyser les vulnérabilités de sécurité d'une API Django REST" \
+promptforge generate "Créer une stratégie de cache Redis pour une API Django" \
     --level staff \
-    --category security \
-    --function audit \
+    --category performance \
+    --function design \
     --llm claude \
     --save
 ```
 
-Le prompt est généré, affiché, et sauvegardé dans la bibliothèque.
+La commande affiche l’ID généré. Utilisez cet ID dans les commandes suivantes ;
+dans les exemples il est noté `<id>`.
 
-Vérifiez :
+## 3. Retrouver et afficher le prompt
 
 ```bash
-promptforge list --category security
+promptforge list --category performance
+promptforge search "cache Redis"
+promptforge show ID
 ```
 
-Vous devriez y voir votre nouveau prompt.
+Pour afficher une variante spécifique :
 
-## 5. Utiliser l'interface graphique
+```bash
+promptforge show ID --llm claude
+```
+
+## 4. Utiliser l’interface graphique
 
 ```bash
 promptforge-gui
 ```
 
-### Scénario : préparer une revue de code
+### Scénario : reprendre le prompt généré
 
-1. Dans le panneau gauche, cliquez sur la catégorie **Review**
-2. Dans la barre de recherche, tapez "code review"
-3. Sélectionnez **Code Review Staff Level**
-4. Dans le sélecteur LLM, choisissez **Claude**
-5. Lisez le prompt dans la prévisualisation
-6. Cliquez sur **Copy** pour le copier dans le presse-papier
-7. Collez-le dans votre chat Claude avec le code à reviewer
+1. Sélectionnez la catégorie **performance** dans le panneau gauche.
+2. Sélectionnez le prompt que vous venez de créer.
+3. Choisissez la variante cible dans le sélecteur LLM.
+4. Remplissez les variables proposées, puis cliquez sur **Generate**.
+5. Cliquez sur **Copy** pour copier le résultat dans votre application LLM.
 
-### Scénario : créer un prompt personnalisé
+PromptForge ne contacte aucun fournisseur : il produit uniquement le texte du prompt.
 
-1. Allez dans l'onglet **Generator**
-2. Tapez : _Créer une stratégie de cache Redis pour une API Django avec invalidation par événements_
-3. Vérifiez que le niveau est **Staff Engineer**
-4. Cliquez **Auto-Suggest** → la catégorie et fonction sont détectées
-5. Cliquez **Generate Prompt**
-6. Lisez le résultat dans la prévisualisation
-7. Si satisfait, cliquez **Save to Library**
+### Scénario : créer un prompt dans la GUI
 
-## 6. Exporter
+1. Allez dans l’onglet **Generator**.
+2. Décrivez le besoin en langage naturel.
+3. Cliquez sur **Auto-Suggest** pour proposer une catégorie et une fonction (avec une bibliothèque vide, la suggestion s'affiche dans la barre de statut).
+4. Cliquez sur **Generate Prompt**, puis sur **Save to Library**.
+
+## 5. Exporter
 
 ```bash
-# Exporter un prompt en Markdown
-promptforge show system_design_c4 > mon_prompt.md
-
-# Exporter tous les prompts
+# Exporter tous les prompts au format Markdown
 promptforge export ./export --format md
 
-# Exporter une catégorie spécifique
-promptforge export ./export --category security --format md
+# Exporter une catégorie ou une fonction spécifique
+promptforge export ./export --category performance --format md
+promptforge export ./export --function design --format txt
 ```
 
-## 7. Manipuler les variables
+L’export produit des fichiers Markdown ou texte propres. La redirection de
+`promptforge show` vers un fichier n’est pas un export : `show` affiche un rendu
+de console.
+
+## 6. Manipuler les variables
 
 Certains prompts contiennent des `{{VARIABLES}}` à personnaliser.
 
 Dans la GUI :
-1. Sélectionnez un prompt avec variables
-2. Les champs de saisie apparaissent dans la section **Variables**
-3. Remplissez les valeurs
-4. Cliquez **Generate** pour substituer
+
+1. Sélectionnez un prompt avec variables.
+2. Les champs de saisie apparaissent dans la section **Variables**.
+3. Remplissez les valeurs.
+4. Cliquez sur **Generate** pour substituer les variables.
 
 En CLI :
+
 ```bash
 promptforge interactive
 ```
-Le mode interactif vous guidera à travers les filtres et la saisie des variables.
 
-## 8. Gérer les favoris
+Le mode interactif guide à travers les filtres et la saisie des variables.
 
-Dans la GUI, cliquez sur l'étoile ☆ à côté d'un prompt pour le marquer comme favori. Les prompts favoris apparaissent en haut de la liste avec une étoile ★.
+## 7. Gérer les favoris
 
-Les favoris sont persistés dans le fichier `favorites.json` (répertoire utilisateur plateforme ; voir `core/paths.py`, surcharge possible via `PROMPTFORGE_DATA_DIR`).
+Dans la GUI, cliquez sur l’étoile ☆ à côté d’un prompt pour le marquer comme favori.
+Les prompts favoris apparaissent en haut de la liste avec une étoile ★.
 
-## 9. Migrer depuis d'autres outils
+Les favoris sont persistés dans le fichier `favorites.json` (répertoire utilisateur
+plateforme ; voir `core/paths.py`, surcharge possible via `PROMPTFORGE_DATA_DIR`).
 
-Vous pouvez importer un prompt existant au format Markdown :
+## 8. Importer un prompt Markdown
 
 ```bash
 promptforge import mon_prompt.md --category dev
 ```
 
-Le format attendu est un titre Markdown (`# Titre`) suivi du contenu du prompt. Un `## Expected Result` optionnel peut être inclus.
+Le format attendu est un titre Markdown (`# Titre`), une section `## Prompt` contenant
+le corps du prompt, et une section `## Expected Result` optionnelle. Sans section
+`## Prompt`, tout le fichier est importé comme corps de prompt.

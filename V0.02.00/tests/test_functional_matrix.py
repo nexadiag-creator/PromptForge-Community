@@ -1,0 +1,406 @@
+"""Functional compatibility matrix using a deterministic synthetic catalogue.
+
+All prompts are generated in temporary directories by the fixtures below. This
+file contains no private prompt content and does not describe a private library.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+
+from promptforge import PromptLibrary
+from promptforge import editor as editor_module
+from promptforge.core.library import PromptValidationError
+from promptforge.core.models import LLMVariant, Prompt
+from promptforge.generator import _detect_variables, generate, suggest
+from promptforge.gui import PromptForgeGUI
+
+CATEGORIES = [
+    "architecture", "business", "database", "dev", "devops", "gsm", "meta",
+    "observability", "performance", "quality", "review", "security",
+    "session", "testing", "workflow",
+]
+FUNCTIONS = [
+    "analyze", "audit", "configure", "design", "document", "general",
+    "monitor", "optimize", "plan", "refactor", "research", "review",
+    "secure", "test",
+]
+LLMS = ["claude", "gpt", "gemini", "mistral", "groq", "cerebras", "openrouter"]
+
+
+def _prompt(pid: int | str, category: str, function: str, variant_count: int = 4) -> dict:
+    pid = f"p{pid:03d}" if isinstance(pid, int) else pid
+    variants = {}
+    for i in range(variant_count):
+        llm = LLMS[i % len(LLMS)]
+        variants[llm] = {
+            "llm": llm,
+            "prompt": f"Step {i} for {pid} in {category} / {function}. “OK” — 100%.",
+            "notes": f"synthetic variant {i}",
+            "system_prompt": "",
+        }
+    data = {
+        "id": pid,
+        "title": f"Prompt {pid.upper()}",
+        "category": category,
+        "function": function,
+        "description": f"Synthetic {function} prompt",
+        "context": "Synthetic context — café — Δ",
+        "source": "functional-matrix-fixture",
+        "tags": [category, function],
+        "expected_result": "A deterministic synthetic result",
+        "variables": [],
+        "variants": variants,
+    }
+    if pid == "p000":
+        data["variables"] = ["PROJECT", "a-b", "ÉTÉ"]
+        data["expected_result"] = "Uses {{PROJECT}}"
+        for llm in ("claude", "gpt"):
+            data["variants"][llm]["prompt"] = (
+                "Project {{PROJECT}} / hyphen {{a-b}} / unicode {{ÉTÉ}} / "
+                "unknown {{UNKNOWN}} — keep literal."
+            )
+    elif pid == "p002":
+        data["variables"] = ["DECLARED_ONLY"]
+    return data
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    app = QApplication.instance() or QApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    yield app
+
+
+@pytest.fixture()
+def synthetic_data(tmp_path: Path, monkeypatch) -> Path:
+    data = tmp_path / "data"
+    library = data / "library"
+    prompts = library / "prompts"
+    prompts.mkdir(parents=True)
+    (library / "categories.json").write_text(
+        json.dumps(
+            [{"id": c, "name": c.replace("_", " ").title()} for c in CATEGORIES],
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    for i in range(15):
+        category = CATEGORIES[i % len(CATEGORIES)]
+        function = FUNCTIONS[i % len(FUNCTIONS)]
+        variant_count = 3 if i < 14 else 1
+        payload = _prompt(i, category, function, variant_count)
+        cat_dir = prompts / category
+        cat_dir.mkdir(exist_ok=True)
+        (cat_dir / f"{payload['id']}.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(data))
+    return data
+
+
+@pytest.fixture()
+def library(synthetic_data: Path) -> PromptLibrary:
+    return PromptLibrary(synthetic_data / "library")
+
+
+@pytest.fixture()
+def no_dialogs(monkeypatch):
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+    monkeypatch.setattr(QMessageBox, "information", lambda *args, **kwargs: None)
+    monkeypatch.setattr(QMessageBox, "about", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.No,
+    )
+    monkeypatch.setattr(editor_module.QMessageBox, "warning", lambda *args, **kwargs: None)
+    monkeypatch.setattr(editor_module.QMessageBox, "information", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        editor_module.QMessageBox,
+        "question",
+        lambda *args, **kwargs: editor_module.QMessageBox.StandardButton.No,
+    )
+
+
+@pytest.fixture()
+def window(qapp, synthetic_data: Path, no_dialogs) -> PromptForgeGUI:
+    win = PromptForgeGUI()
+    yield win
+    win._stash_current_var_values()
+    win.close()
+    win.deleteLater()
+
+
+# ── Loading and compatibility ────────────────────────────────────
+
+
+def test_catalogue_counts_and_integrity(library: PromptLibrary):
+    assert library.total_prompts == 15
+    assert library.total_variants == 43
+    assert len(library.categories) == 15
+    assert len(library.functions) == 14
+    assert not library._load_errors
+
+
+def test_every_category_and_prompt_is_openable(library: PromptLibrary):
+    for category in library.categories:
+        prompts = library.filter(category=category.id)
+        assert prompts, f"empty category: {category.id}"
+        for p in prompts:
+            assert library.get_prompt(p.id) is p
+            assert p.best_variant() is not None
+    assert sum(len(library.filter(category=c.id)) for c in library.categories) == 15
+
+
+def test_every_function_and_variant_is_recognized(library: PromptLibrary):
+    assert set(library.functions) == set(FUNCTIONS)
+    assert "research" in library.functions
+    for p in library.all_prompts:
+        assert p.function in FUNCTIONS
+        assert p.variants
+        for key, variant in p.variants.items():
+            assert variant.llm == key
+            assert variant.prompt
+
+
+def test_research_is_suggestable_and_generatable():
+    result = suggest("market research evidence dossier with geography and sources")
+    assert result["category"] == "business"
+    assert result["function"] == "research"
+    generated = generate("research market evidence", function="research", llm="gpt")
+    assert generated.function == "research"
+    assert generated.to_prompt_json()["function"] == "research"
+
+
+def test_filters_combine_and_llm_is_case_insensitive(library: PromptLibrary):
+    assert len(library.filter(llm="Claude")) == 15
+    results = library.filter(category="business", llm="GPT", search="Prompt p")
+    assert results
+    assert all(p.category == "business" and "gpt" in p.variants for p in results)
+
+
+# ── Variables ────────────────────────────────────────────────────
+
+
+def test_variable_detection_accepts_unicode_and_punctuation():
+    text = "{{ÉTÉ}} {{a-b}} {{x/y}} {{SPACE VAR}} {{NORMAL}}"
+    assert _detect_variables(text) == ["NORMAL", "SPACE VAR", "a-b", "x/y", "ÉTÉ"]
+    prompt = Prompt(
+        id="probe", title="Probe", category="dev", function="general",
+        variants={"claude": LLMVariant(llm="claude", prompt=text)},
+    )
+    assert prompt.detect_variables() == ["NORMAL", "SPACE VAR", "a-b", "x/y", "ÉTÉ"]
+
+
+def test_declared_variables_are_preserved_on_load(library: PromptLibrary):
+    assert library.get_prompt("p002").variables == ["DECLARED_ONLY"]
+
+
+# ── GUI paths ────────────────────────────────────────────────────
+
+
+def test_gui_startup_loads_catalogue(window: PromptForgeGUI):
+    assert window.library.total_prompts == 15
+    assert window.prompt_list.count() == 15
+    assert window.cat_combo.count() == 16
+    assert window.fn_filter.count() == 15
+    assert window._watcher is not None
+
+
+def test_gui_selection_matches_visible_sorted_order(window: PromptForgeGUI):
+    window.favorites = {"p014"}
+    window._populate_prompt_list()
+    expected = [
+        window.prompt_list.item(row).data(Qt.ItemDataRole.UserRole)
+        for row in range(window.prompt_list.count())
+    ]
+    for row, pid in enumerate(expected):
+        window.prompt_list.setCurrentRow(row)
+        assert window.current_prompt.id == pid
+
+
+def _select(window: PromptForgeGUI, pid: str):
+    for row in range(window.prompt_list.count()):
+        item = window.prompt_list.item(row)
+        if item.data(Qt.ItemDataRole.UserRole) == pid:
+            window.prompt_list.setCurrentRow(row)
+            return
+    raise AssertionError(f"prompt {pid} not visible")
+
+
+def test_gui_variable_substitution_and_unknown_signal(window: PromptForgeGUI):
+    _select(window, "p000")
+    window.var_inputs["PROJECT"].setText("Alpha — β")
+    window.var_inputs["a-b"].setText("x/y")
+    window.var_inputs["ÉTÉ"].setText("été 2026")
+    window._generate()
+    text = window.preview.toPlainText()
+    assert "Alpha — β" in text
+    assert "x/y" in text
+    assert "été 2026" in text
+    assert "{{UNKNOWN}}" in text
+    assert "Unresolved variables: UNKNOWN" in window.statusBar().currentMessage()
+
+
+def test_gui_variable_values_survive_prompt_switch(window: PromptForgeGUI):
+    _select(window, "p000")
+    window.var_inputs["PROJECT"].setText("Kept value")
+    _select(window, "p001")
+    _select(window, "p000")
+    assert window.var_inputs["PROJECT"].text() == "Kept value"
+
+
+def test_gui_shows_declared_variable_without_variant_placeholder(window: PromptForgeGUI):
+    _select(window, "p002")
+    assert "DECLARED_ONLY" in window.var_inputs
+
+
+def test_gui_copy_and_export_return_real_result(window: PromptForgeGUI, tmp_path: Path, monkeypatch):
+    _select(window, "p001")
+    window.preview.setPlainText("Final copied — Δ — text")
+    window._copy()
+    assert QApplication.clipboard().text() == "Final copied — Δ — text"
+
+    out = tmp_path / "exported.md"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (str(out), ""))
+    window._export_prompt()
+    exported = out.read_text(encoding="utf-8")
+    assert window.current_prompt.best_variant().prompt in exported
+    assert window.current_prompt.expected_result in exported
+
+
+# ── Editor paths ─────────────────────────────────────────────────
+
+
+def test_editor_saves_live_variant_text(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    dialog = editor_module.PromptEditor(lib, lib.get_prompt("p001"))
+    dialog.var_prompt.setPlainText("EDITED — café — 100%")
+    dialog._save()
+    assert lib.get_prompt("p001").best_variant().prompt == "EDITED — café — 100%"
+
+
+def test_editor_preserves_research_function(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    p = next(p for p in lib.all_prompts if p.function == "research")
+    dialog = editor_module.PromptEditor(lib, p)
+    assert dialog.fn_combo.currentData() == "research"
+    dialog._save()
+    assert lib.get_prompt(p.id).function == "research"
+
+
+def test_editor_preserves_unknown_function(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    unknown = Prompt(
+        id="unknown_fn_probe",
+        title="Unknown Function Probe",
+        category="dev",
+        function="custom_unknown_fn",
+        variants={"claude": LLMVariant(llm="claude", prompt="Probe {{VALUE}}")},
+    )
+    dialog = editor_module.PromptEditor(lib, unknown)
+    assert dialog.fn_combo.currentData() == "custom_unknown_fn"
+    dialog._save()
+    assert lib.get_prompt("unknown_fn_probe").function == "custom_unknown_fn"
+
+
+def test_editor_preserves_id_when_title_changes(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    dialog = editor_module.PromptEditor(lib, lib.get_prompt("p003"))
+    dialog.title_edit.setText("Renamed Without ID Change")
+    dialog._save()
+    assert lib.get_prompt("p003").title == "Renamed Without ID Change"
+    assert lib.get_prompt("renamed_without_id_change") is None
+
+
+def test_editor_rejects_blank_new_prompt(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    before = lib.total_prompts
+    dialog = editor_module.PromptEditor(lib, None)
+    dialog.title_edit.setText("Blank Prompt")
+    dialog.id_edit.setText("blank_prompt")
+    dialog.var_prompt.setPlainText("")
+    dialog._save()
+    assert lib.total_prompts == before
+    assert dialog.result() != 1
+
+
+def test_editor_cancel_leaves_original_untouched(qapp, synthetic_data: Path, no_dialogs):
+    lib = PromptLibrary(synthetic_data / "library")
+    original = lib.get_prompt("p004").best_variant().prompt
+    dialog = editor_module.PromptEditor(lib, lib.get_prompt("p004"))
+    dialog.var_prompt.setPlainText("Must not be saved")
+    dialog.reject()
+    assert lib.get_prompt("p004").best_variant().prompt == original
+
+
+# ── Resilience ───────────────────────────────────────────────────
+
+
+def test_malformed_json_is_recorded_without_crash(synthetic_data: Path):
+    bad = synthetic_data / "library" / "prompts" / "dev" / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    lib = PromptLibrary(synthetic_data / "library")
+    assert lib.total_prompts == 15
+    assert any("bad.json" in error for error in lib._load_errors)
+
+
+def test_missing_directory_and_empty_category_are_safe(tmp_path: Path):
+    root = tmp_path / "missing"
+    lib = PromptLibrary(root)
+    assert lib.total_prompts == 0
+    empty = tmp_path / "empty"
+    (empty / "prompts" / "empty_cat").mkdir(parents=True)
+    lib2 = PromptLibrary(empty)
+    assert "empty_cat" in {c.id for c in lib2.categories}
+
+
+def test_unsafe_prompt_id_is_rejected(synthetic_data: Path):
+    unsafe = synthetic_data / "library" / "prompts" / "dev" / "unsafe.json"
+    unsafe.write_text(json.dumps({
+        "id": "../escape", "title": "Unsafe", "category": "dev",
+        "function": "general", "variants": {
+            "claude": {"llm": "claude", "prompt": "x"}
+        },
+    }), encoding="utf-8")
+    lib = PromptLibrary(synthetic_data / "library")
+    assert lib.get_prompt("../escape") is None
+    assert any("unsafe.json" in error for error in lib._load_errors)
+    with pytest.raises(PromptValidationError):
+        lib.delete_prompt("../escape")
+
+
+def test_unknown_function_is_preserved_by_library(library: PromptLibrary):
+    p = library.create_prompt({
+        "id": "unknown_fn_saved",
+        "title": "Unknown Fn Saved",
+        "category": "dev",
+        "function": "custom_unknown_fn",
+        "variants": {"claude": {"llm": "claude", "prompt": "Body"}},
+    })
+    assert p.function == "custom_unknown_fn"
+    assert library.filter(function="custom_unknown_fn") == [p]
+
+
+def test_markdown_expected_result_round_trips(synthetic_data: Path):
+    lib = PromptLibrary(synthetic_data / "library")
+    source = synthetic_data / "roundtrip.md"
+    source.write_text(
+        "# Round Trip\n\n**Source :** fixture\n\n"
+        "## Prompt\n\nUse {{NAME}}.\n\n"
+        "## Expected Result\n\nA clear expected answer.\n",
+        encoding="utf-8",
+    )
+    imported = lib.import_markdown(source, "dev")
+    assert imported.expected_result == "A clear expected answer."
+    out = synthetic_data / "export.md"
+    lib.export_prompts([imported], out)
+    reloaded = lib.import_markdown(out / f"{imported.id}_claude.md", "dev")
+    assert reloaded.expected_result == imported.expected_result

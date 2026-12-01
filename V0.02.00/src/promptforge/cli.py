@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PromptForge V0.02.00 — CLI Prompt Engineering Toolkit."""
+"""PromptForge v0.2.1 — CLI prompt engineering toolkit."""
 
 from __future__ import annotations
 
@@ -19,6 +19,23 @@ from promptforge.core.models import LLM_CHOICES, Prompt
 from promptforge.generator import LEVELS, generate
 
 console = Console()
+
+
+def _resolve_category_ids(library, value: str | None) -> list[str] | None:
+    """Resolve a CLI category argument to exact category IDs."""
+    if not value:
+        return None
+    needle = value.strip().lower()
+    ids = {
+        category.id
+        for category in library.categories
+        if category.id.lower() == needle or category.name.lower() == needle
+    }
+    return sorted(ids) if ids else [value.strip()]
+
+
+def _normalize_function(value: str | None) -> str | None:
+    return value.strip().lower() if value else None
 
 
 def _render_prompt(p: Prompt, llm: str | None = None, show_source: bool = False):
@@ -46,10 +63,8 @@ def cmd_list(args):
     lib = PromptLibrary()
     cats = lib.categories
 
-    if args.category:
-        cat_ids = [c.id for c in cats if args.category.lower() in c.name.lower()]
-    else:
-        cat_ids = [c.id for c in cats]
+    cat_ids = _resolve_category_ids(lib, args.category) or [c.id for c in cats]
+    function = _normalize_function(args.function)
 
     if args.llm:
         llm = args.llm.lower().strip()
@@ -68,7 +83,7 @@ def cmd_list(args):
     table.add_column("Variants", justify="right", style="green")
 
     for cid in cat_ids:
-        prompts = lib.filter(category=cid, llm=llm)
+        prompts = lib.filter(category=cid, function=function, llm=llm)
         for p in prompts:
             llm_list = ", ".join(k.capitalize() for k in p.variants)
             table.add_row(
@@ -92,11 +107,7 @@ def cmd_show(args):
             console.print(f"[red]Prompt '{args.id}' not found.[/]")
         return
 
-    prompts = lib.all_prompts
-    if args.category:
-        prompts = lib.filter(category=args.category)
-    if args.llm:
-        prompts = lib.filter(llm=args.llm)
+    prompts = lib.filter(category=args.category, llm=args.llm)
 
     if not prompts:
         console.print("[yellow]No prompts found.[/]")
@@ -126,16 +137,32 @@ def cmd_search(args):
 
 def cmd_export(args):
     lib = PromptLibrary()
-    prompts = lib.all_prompts
-    if args.category:
-        prompts = lib.filter(category=args.category)
-    if args.llm:
-        prompts = lib.filter(llm=args.llm)
-    if args.search:
-        prompts = lib.filter(search=args.search)
+    category_ids = _resolve_category_ids(lib, args.category)
+    function = _normalize_function(args.function)
+    if category_ids:
+        prompts = []
+        for category_id in category_ids:
+            prompts.extend(
+                lib.filter(
+                    category=category_id,
+                    function=function,
+                    llm=args.llm,
+                    search=args.search,
+                )
+            )
+    else:
+        prompts = lib.filter(
+            function=function,
+            llm=args.llm,
+            search=args.search,
+        )
 
     out = Path(args.output)
-    count = lib.export_prompts(prompts, out, fmt=args.format)
+    try:
+        count = lib.export_prompts(prompts, out, fmt=args.format)
+    except Exception as exc:
+        console.print(f"[red]Export error:[/] {exc}")
+        sys.exit(1)
     console.print(f"[green]Exported {count} file(s) to {out.resolve()}[/]")
 
 
@@ -146,11 +173,16 @@ def cmd_import(args):
         console.print(f"[red]File not found: {path}[/]")
         sys.exit(1)
 
-    p = lib.import_markdown(path, args.category)
+    try:
+        p = lib.import_markdown(path, args.category)
+    except Exception as exc:
+        console.print(f"[red]Import error:[/] {exc}")
+        sys.exit(1)
     if p:
         console.print(f"[green]Imported '{p.title}' (ID: {p.id})[/]")
     else:
         console.print("[red]Failed to import file.[/]")
+        sys.exit(1)
 
 
 def cmd_stats(args):
@@ -322,7 +354,8 @@ def main():
     sub = parser.add_subparsers(dest="command", help="Command")
 
     p_list = sub.add_parser("list", help="List all prompts")
-    p_list.add_argument("--category", "-c", help="Filter by category name")
+    p_list.add_argument("--category", "-c", help="Filter by category ID or exact name")
+    p_list.add_argument("--function", "-f", help="Filter by function")
     p_list.add_argument("--llm", "-l", help="Filter by LLM")
 
     p_show = sub.add_parser("show", help="Show prompt details")
@@ -335,10 +368,11 @@ def main():
 
     p_export = sub.add_parser("export", help="Export prompts to files")
     p_export.add_argument("output", help="Output directory")
-    p_export.add_argument("--category", "-c", help="Filter by category")
+    p_export.add_argument("--category", "-c", help="Filter by category ID or exact name")
+    p_export.add_argument("--function", help="Filter by function")
     p_export.add_argument("--llm", "-l", help="Filter by LLM")
     p_export.add_argument("--search", "-s", help="Search query filter")
-    p_export.add_argument("--format", "-f", choices=["md", "txt"], default="md", help="Output format")
+    p_export.add_argument("--format", choices=["md", "txt"], default="md", help="Output format")
 
     p_import = sub.add_parser("import", help="Import a markdown prompt file")
     p_import.add_argument("file", help="Markdown file path")

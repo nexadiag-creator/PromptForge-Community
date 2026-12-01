@@ -1,11 +1,11 @@
-# PromptForge V0.02.00
+# PromptForge v0.2.1
 
-**Professional Prompt Engineering Toolkit** — Browse, filter, and generate AI prompts organized by **category**, **function**, and **LLM**.
+**Local Prompt Engineering Toolkit** — create, organize, filter and export your own prompt text by **category**, **function** and **LLM label**. No provider is called.
 
 ```
   ╔══════════════════════════════════════════════════════════╗
-  ║  ◆ PromptForge  v0.2.0   86 prompts · 15 categories    ║
-  ║  Code-only distribution · 9 LLM providers · 51 tests (3 skipped) ║
+  ║  ◆ PromptForge  v0.2.1   Empty library · 9 LLM labels ║
+  ║  Free · Local-first · Code-only · No account required ║
   ╚══════════════════════════════════════════════════════════╝
 ```
 
@@ -16,12 +16,20 @@
 ### Multi-Dimensional Organization
 | Dimension | Description |
 |-----------|-------------|
-| **Category** | Domain: Architecture, Dev, Review, Security, Business, Workflow, Session, Database, GSM, Meta, DevOps, Quality, Testing, Performance, Observability |
-| **Function** | Purpose: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Test |
-| **LLM** | Target AI: Claude, GPT-4, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras |
+| **Category** | Generator-suggested and filter values: Architecture, Dev, Review, Security, Business, Workflow, Session, Database, GSM, Meta, DevOps, Quality, Testing, Performance, Observability |
+| **Function** | Generator-suggested and filter values: Audit, Review, Refactor, Generate, Debug, Plan, Design, Secure, Analyze, Optimize, Test, Deploy, Document, Migrate, Monitor, Research, Configure |
+| **LLM** | Built-in labels (no provider integration): Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot |
+
+> **No provider integration:** these values are labels for organizing and filtering your own text. PromptForge makes no API call, requires no key and does not qualify a provider.
 
 ### Cross-Filtering
 Combine any dimension to find the perfect prompt. Filter by **category × function × LLM** simultaneously.
+
+### Generator Hints
+The local generator recognizes `research` and `configure` alongside the other
+built-in functions, so descriptions such as “research market evidence” suggest
+the matching function. Functions that are not built in are preserved as-is when
+editing or re-saving user prompts instead of being silently replaced.
 
 ### Variable Injection
 Prompts with `{{PLACEHOLDERS}}` are detected automatically. Fill them in the GUI to generate a tailored prompt.
@@ -43,8 +51,11 @@ pip install .
 # Launch GUI
 promptforge-gui
 
-# Or use CLI
-promptforge
+# List CLI commands
+promptforge --help
+
+# Or start the interactive terminal mode
+promptforge interactive
 ```
 
 > **First run:** the public edition ships **no bundled prompts**. Your library starts
@@ -59,9 +70,10 @@ Browse by category sidebar → filter by LLM/function → select a prompt → fi
 
 ### CLI Mode
 ```bash
-promptforge
+promptforge interactive
 ```
 Interactive terminal: choose LLM → function → category → prompt → fill variables → see generated prompt.
+Use `promptforge --help` to list the non-interactive commands.
 
 ---
 
@@ -74,12 +86,10 @@ V0.02.00/
 │   ├── cli.py                # Terminal interface
 │   ├── core/
 │   │   ├── models.py         # Data models (Prompt, Category, LLMVariant)
-│   │   └── library.py        # Library engine (load, filter, search, migrate)
-│   └── assets/library/       # Prompt library (JSON format; source tree; excluded from code-only distributions)
-│       ├── categories.json   # Category definitions
-│       └── prompts/          # Prompts organized by category
+│   │   └── library.py        # Library engine (load, filter, search, import/export)
+│   └── assets/library/       # Empty in the public code-only edition
 ├── pyproject.toml            # Package metadata
-└── tests/                    # Test suite (51 passed, 3 skipped in code-only distribution)
+└── tests/                    # Test suite (results are recorded in the pre-launch report)
 ```
 
 ### Library Format
@@ -106,44 +116,20 @@ Each prompt is a JSON file with LLM-specific variants:
 
 ## Library Contents
 
-> The public (code-only) edition redistributes **no prompts**. The table below documents
-> the categories PromptForge understands and the JSON library format you can fill with your
-> own prompts.
+The public Community edition is **code-only**: it ships with no prompt JSON files and no
+bundled category manifest. A new installation starts with an empty user library. Categories
+are created as you add prompts, and the generator can suggest a category from the description.
+No library statistics are supplied; `promptforge stats` reports only prompts in your local user library.
 
-| Category | Count | Functions |
-|----------|-------|-----------|
-| Architecture | 5 | design, audit, plan |
-| Dev | 18 | audit, analyze, design, refactor, test, plan, document, debug, optimize |
-| Workflow | 12 | refactor, audit, general, improve |
-| Review | 10 | review, design, audit |
-| Business | 4 | plan, optimize, general |
-| Security | 6 | secure, audit, threat-model |
-| Session | 4 | general, onboard |
-| Database | 5 | design, migrate, optimize |
-| Meta | 3 | generate, test, general |
-| GSM | 2 | general |
-| DevOps | 4 | cicd, deploy, review |
-| Quality | 4 | analyze, test, review |
-| Testing | 3 | test, coverage |
-| Performance | 3 | profile, optimize |
-| Observability | 3 | monitor, trace, log |
-
-**Supported LLMs:** Claude, GPT-4, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot
+**Built-in LLM labels:** Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot. These strings organize variants; no provider is contacted and no compatibility is claimed.
 
 ---
 
 ## Development
 
-```bash
-# Run tests
-pytest tests/ -v
-
-# Migrate prompts from V0.01.00 markdown format
-python scripts/migrate.py
-
-# Generate LLM variants
-python scripts/generate_variants.py
-```
+Run tests from `V0.02.00` with `pytest tests/ -v` (use `QT_QPA_PLATFORM=offscreen` on
+headless Linux). Add your own prompts through the application or CLI; user data stays
+outside the installed package.
 
 ## Architecture
 
@@ -157,7 +143,7 @@ PromptLibrary (core/library.py)
   │  - search
   │  - detect/inject variables
   ▼
-assets/library/prompts/ (JSON files with LLM variants; source tree; code-only distributions exclude them)
+user data directory / library / prompts (user-managed JSON files; not bundled)
 ```
 
 ---
@@ -166,4 +152,4 @@ assets/library/prompts/ (JSON files with LLM variants; source tree; code-only di
 
 MIT License — see `LICENSE`.  
 Third-party components (PySide6/Qt) are distributed under their own licenses; see `THIRD_PARTY_NOTICES.md`.  
-Prompt library contents (86 prompts) are not part of the code license and are not redistributed in code-only distributions.
+User-created prompt libraries are user data and are not included in the public code-only distribution or covered by the code license.

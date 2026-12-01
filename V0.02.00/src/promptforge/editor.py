@@ -95,9 +95,13 @@ class PromptEditor(QDialog):
         meta_form.addRow(self.new_cat_edit)
 
         self.fn_combo = QComboBox()
-        self.fn_combo.addItem("General", "general")
-        for fn in FUNCTION_CHOICES:
-            self.fn_combo.addItem(fn.capitalize(), fn)
+        known_fns = ["general", *FUNCTION_CHOICES]
+        known_fns.extend(
+            fn for fn in self.library.functions
+            if fn and fn != "general" and fn not in known_fns
+        )
+        for fn in dict.fromkeys(known_fns):
+            self.fn_combo.addItem("General" if fn == "general" else fn.capitalize(), fn)
         meta_form.addRow("Function:", self.fn_combo)
 
         self.desc_edit = QLineEdit()
@@ -189,6 +193,8 @@ class PromptEditor(QDialog):
         if not self.prompt:
             return
         p = self.prompt
+        # Existing prompts keep their ID: editing the title must not rename files.
+        self._id_manually_edited = True
         self.title_edit.setText(p.title)
         self.id_edit.setText(p.id)
         self.desc_edit.setText(p.description)
@@ -203,6 +209,10 @@ class PromptEditor(QDialog):
         idx = self.fn_combo.findData(p.function)
         if idx >= 0:
             self.fn_combo.setCurrentIndex(idx)
+        elif p.function:
+            # Preserve values that are not part of FUNCTION_CHOICES or the library.
+            self.fn_combo.addItem(p.function.capitalize(), p.function)
+            self.fn_combo.setCurrentIndex(self.fn_combo.count() - 1)
 
         for _llm_key, v in p.variants.items():
             self._variant_data.append({
@@ -308,6 +318,8 @@ class PromptEditor(QDialog):
         self._refresh_variant_list()
 
     def _save(self):
+        # The live editor widgets are authoritative: never save the stale cache.
+        self._save_current_variant()
         title = self.title_edit.text().strip()
         if not title:
             QMessageBox.warning(self, "Validation", "Title is required.")
@@ -351,31 +363,40 @@ class PromptEditor(QDialog):
                 notes=vd.get("notes", ""),
                 system_prompt=vd.get("system_prompt", ""),
             )
+        if not variants:
+            QMessageBox.warning(self, "Validation", "At least one variant must contain prompt text.")
+            return
 
-        if self.prompt:
-            old_cat = self.prompt.category
-            old_id = self.prompt.id
-            if old_cat != cat or old_id != pid:
-                self.library.delete_prompt(old_id)
+        detected = {
+            name
+            for v in variants.values()
+            for name in re.findall(r"\{\{([^{}]+)\}\}", v.prompt)
+            if name.strip()
+        }
+        declared = set(self.prompt.variables) if self.prompt else set()
+        variables = sorted(detected | declared)
 
         tags = [t.strip() for t in self.tags_edit.text().split(",") if t.strip()]
 
-        data = {
-            "id": pid,
-            "title": title,
-            "category": cat,
-            "function": self.fn_combo.currentData() or "general",
-            "description": self.desc_edit.text().strip(),
-            "context": self.context_edit.toPlainText().strip(),
-            "source": self.source_edit.text().strip(),
-            "tags": tags,
-            "expected_result": self.expected_edit.toPlainText().strip(),
-            "variables": [],
-            "variants": variants,
-        }
+        new_prompt = Prompt(
+            id=pid,
+            title=title,
+            category=cat,
+            function=self.fn_combo.currentData() or "general",
+            description=self.desc_edit.text().strip(),
+            context=self.context_edit.toPlainText().strip(),
+            source=self.source_edit.text().strip(),
+            tags=tags,
+            expected_result=self.expected_edit.toPlainText().strip(),
+            variables=variables,
+            variants=variants,
+        )
 
         try:
-            self.library.create_prompt(data)
+            if self.prompt:
+                self.library.replace_prompt(self.prompt, new_prompt)
+            else:
+                self.library.save_prompt(new_prompt)
         except Exception as e:
             QMessageBox.warning(self, "Save Error", str(e))
             return

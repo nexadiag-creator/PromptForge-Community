@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you discover a security vulnerability in PromptForge, please report it privately to the maintainers rather than opening a public issue.
+If you discover a security vulnerability in PromptForge, please report it privately via [GitHub Security Advisories](https://github.com/nexadiag-creator/PromptForge-Community/security/advisories/new) rather than opening a public issue.
 
 Include:
 - a description of the vulnerability,
@@ -16,11 +16,11 @@ Security-relevant areas include:
 - path traversal and file handling in the library engine,
 - prompt import/export,
 - packaging and distribution (preventing leakage of private content),
-- dependency vulnerabilities (checked via `pip-audit`).
+- dependency vulnerabilities in third-party dependencies (checked with `pip-audit`). This audits dependencies only; the local PromptForge package is not published on PyPI and is not audited by that tool.
 
 ## Supported versions
 
-Only the latest `V0.02.00` line is currently supported.
+Only the latest 0.2.x release line is supported. The published v0.2.0 assets remain historical and are not replaced.
 
 ## Notes
 

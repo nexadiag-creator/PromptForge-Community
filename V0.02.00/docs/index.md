@@ -2,14 +2,14 @@
 
 **Boîte à outils professionnelle d'ingénierie de prompts.**
 
-Parcourez, filtrez, éditez, générez et exportez des prompts AI structurés — avec support multi-LLM (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, et plus).
+Parcourez, filtrez, éditez, générez et exportez des prompts structurés — avec neuf libellés LLM intégrés (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot). Aucun fournisseur n'est appelé.
 
 ---
 
 ## Fonctionnalités
 
-- **Bibliothèque de 86 prompts** classés dans 15 catégories (architecture, dev, review, security, performance, testing, devops, observability, database, business, workflow, session, gsm, meta, quality)
-- **Multi-LLM** : chaque prompt existe en 4 à 9 variantes selon le LLM cible
+- **Bibliothèque utilisateur vide au départ** : vous créez ou importez vos propres prompts ; les catégories apparaissent avec vos données
+- **Libellés LLM** : chaque prompt peut contenir une ou plusieurs variantes étiquetées par cible (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot) ; ce sont des libellés, pas des intégrations.
 - **Générateur de prompts** : décrivez votre besoin en langage naturel → prompt structuré niveau staff-engineer
 - **Interface graphique** (PySide6) : filtrage multi-critères, édition, favoris, export
 - **Interface CLI** (Rich) : listage, recherche, export, génération
@@ -45,4 +45,4 @@ promptforge-gui
 
 ---
 
-v0.02.00 - Licence MIT (code uniquement ; voir LICENSE et THIRD_PARTY_NOTICES.md)
+v0.2.1 - Licence MIT (code uniquement ; voir ../LICENSE et ../THIRD_PARTY_NOTICES.md)

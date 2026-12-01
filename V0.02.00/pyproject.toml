@@ -1,7 +1,8 @@
 [project]
 name = "promptforge"
-version = "0.2.0"
-description = "Professional Prompt Engineering Toolkit - browse, filter, and generate AI prompts by category, function, and LLM"
+version = "0.2.1"
+description = "Local prompt engineering toolkit that creates, organizes, filters and exports prompt text; no LLM provider is called"
+readme = "README.md"
 authors = [{ name = "PromptForge" }]
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
@@ -13,18 +14,20 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.6", "rich>=13"]
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.8", "pip-audit>=2.7", "build>=1.2", "setuptools>=75", "wheel>=0.40"]
+dev = ["pytest>=8", "ruff>=0.8", "pip-audit>=2.7", "build>=1.2", "setuptools>=77.0.3", "wheel>=0.40"]
 
 [project.scripts]
 promptforge = "promptforge.cli:main"
 promptforge-gui = "promptforge.gui:main"
 
-# [project.urls]
-# Homepage = ""
-# Documentation = ""
+[project.urls]
+Homepage = "https://github.com/nexadiag-creator/PromptForge-Community"
+Source = "https://github.com/nexadiag-creator/PromptForge-Community"
+Issues = "https://github.com/nexadiag-creator/PromptForge-Community/issues"
+Documentation = "https://github.com/nexadiag-creator/PromptForge-Community/tree/release/v0.2.1-prelaunch/V0.02.00/docs"
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -34,7 +37,7 @@ include-package-data = false
 where = ["src"]
 
 [tool.setuptools.package-data]
-# Core distribution is code-only by default; private library content stays in-repo.
+# Code-only distribution: prompt data is user-managed and never packaged.
 promptforge = ["assets/library/.gitkeep"]
 
 [tool.setuptools.exclude-package-data]

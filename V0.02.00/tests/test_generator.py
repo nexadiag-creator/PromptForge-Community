@@ -1,3 +1,7 @@
+import json
+
+import pytest
+
 from promptforge.core.models import LLM_CHOICES
 from promptforge.generator import LEVELS, _suggest_category, _suggest_function, _suggest_title, generate, suggest
 
@@ -111,10 +115,9 @@ def test_generate_invalid_llm_fallback():
 
 # ── Edge Cases ────────────────────────────────────────────────
 
-def test_empty_description():
-    r = generate("")
-    assert r.title
-    assert r.prompt
+def test_empty_description_is_rejected():
+    with pytest.raises(ValueError, match="non-empty string"):
+        generate("")
 
 
 def test_very_long_description():
@@ -128,3 +131,27 @@ def test_id_is_snake_case():
     r = generate("Audit My Project's Security!")
     assert "_" in r.id or r.id.islower()
     assert r.id == r.id.lower()
+
+
+def test_generated_prompt_includes_task_classification():
+    result = generate("Audit a payment API", category="security", function="audit")
+    assert "## Task classification" in result.prompt
+    assert "- Category: security" in result.prompt
+    assert "- Function: audit" in result.prompt
+
+
+def test_save_to_library_never_overwrites_duplicate_generated_ids(tmp_path):
+    first = generate("Create a reliable cache", category="dev", function="design")
+    second = generate("Create a reliable cache", category="dev", function="design")
+
+    first_path = first.save_to_library(tmp_path)
+    first_content = json.loads(first_path.read_text(encoding="utf-8"))
+    second_path = second.save_to_library(tmp_path)
+    second_content = json.loads(second_path.read_text(encoding="utf-8"))
+
+    assert first_path != second_path
+    assert first_path.is_file()
+    assert second_path.is_file()
+    assert first_content["id"] == first.id
+    assert second_content["id"] == second.id
+    assert second.id == f"{first.id}_2"

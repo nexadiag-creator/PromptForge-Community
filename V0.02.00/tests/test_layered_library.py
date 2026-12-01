@@ -39,7 +39,7 @@ def test_layered_mode_loads_bundled_and_user(monkeypatch, tmp_path):
     # Use real bundled dir; user dir empty
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
     lib = PromptLibrary()
-    assert lib.total_prompts >= 86
+    assert lib.total_prompts >= 1
     assert lib._single_dir_mode is False
     assert lib.prompts_dir == tmp_path / "data" / "library" / "prompts"
 

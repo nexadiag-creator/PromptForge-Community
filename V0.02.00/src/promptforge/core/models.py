@@ -11,6 +11,7 @@ FUNCTION_CHOICES = [
     "audit", "review", "refactor", "generate", "debug",
     "plan", "design", "secure", "analyze", "optimize",
     "test", "deploy", "document", "migrate", "monitor",
+    "research", "configure",
 ]
 
 _LLM_FALLBACK_ORDER = tuple(LLM_CHOICES)
@@ -74,9 +75,10 @@ class Prompt:
 
     def detect_variables(self, llm_key: str | None = None) -> list[str]:
         vars_set: set[str] = set()
+        pattern = r"\{\{([^{}]+)\}\}"
         if llm_key and llm_key in self.variants:
-            vars_set |= set(re.findall(r"\{\{(\w+)\}\}", self.variants[llm_key].prompt))
+            vars_set |= {name.strip() for name in re.findall(pattern, self.variants[llm_key].prompt)}
         else:
             for v in self.variants.values():
-                vars_set |= set(re.findall(r"\{\{(\w+)\}\}", v.prompt))
-        return sorted(vars_set)
+                vars_set |= {name.strip() for name in re.findall(pattern, v.prompt)}
+        return sorted(name for name in vars_set if name)

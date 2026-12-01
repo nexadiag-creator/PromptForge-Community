@@ -165,11 +165,13 @@ class PromptLibrary:
             variants: dict[str, LLMVariant] = {}
             for key, vdata in data.pop("variants", {}).items():
                 variants[key] = LLMVariant(**vdata)
+            pid = _validate_slug(str(data.pop("id", path.stem)), field="id")
+            category = _validate_slug(str(data.pop("category", "")), field="category")
             p = Prompt(
-                id=data.pop("id", path.stem),
+                id=pid,
                 title=data.pop("title", path.stem),
-                category=data.pop("category", ""),
-                function=data.pop("function", "general"),
+                category=category,
+                function=str(data.pop("function", "general") or "general"),
                 description=data.pop("description", ""),
                 context=data.pop("context", ""),
                 source=data.pop("source", ""),
@@ -202,9 +204,17 @@ class PromptLibrary:
         source = source_m.group(1) if source_m else ""
         context_m = re.search(r"\*\*Contexte :\*\*\s*(.+)", text)
         context = context_m.group(1) if context_m else ""
-        prompt_m = re.search(r"^## Prompt[^\n]*\n(.*?)(?=^## Résultat attendu|\Z)", text, re.MULTILINE | re.DOTALL)
+        prompt_m = re.search(
+            r"^## Prompt[^\n]*\n(.*?)(?=^## (?:Résultat attendu|Expected Result)|\Z)",
+            text,
+            re.MULTILINE | re.DOTALL | re.IGNORECASE,
+        )
         prompt_text = prompt_m.group(1).strip() if prompt_m else text
-        result_m = re.search(r"^## Résultat attendu\s*\n(.+?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
+        result_m = re.search(
+            r"^## (?:Résultat attendu|Expected Result)\s*\n(.+?)(?=^## |\Z)",
+            text,
+            re.MULTILINE | re.DOTALL | re.IGNORECASE,
+        )
         expected = result_m.group(1).strip() if result_m else ""
         tags: list[str] = []
         function = "general"
@@ -306,7 +316,8 @@ class PromptLibrary:
         if function:
             results = [p for p in results if p.function == function]
         if llm:
-            results = [p for p in results if llm in p.variants]
+            llm_key = str(llm).strip().lower()
+            results = [p for p in results if llm_key in p.variants]
         if tags:
             results = [p for p in results if any(t in p.tags for t in tags)]
         if search:
@@ -421,6 +432,28 @@ class PromptLibrary:
         self._load()
         return prompt
 
+    def replace_prompt(self, old_prompt: Prompt, prompt: Prompt) -> Prompt:
+        """Write the replacement first, then remove the old writable file.
+
+        This avoids deleting the original when validation or writing fails, and
+        never tries to remove read-only bundled prompts.
+        """
+        self.save_prompt(prompt)
+        try:
+            old_id = _validate_slug(old_prompt.id, field="id")
+            old_cat = _validate_slug(old_prompt.category, field="category")
+            new_id = _validate_slug(prompt.id, field="id")
+            new_cat = _validate_slug(prompt.category, field="category")
+            writable = self._prompts_dir()
+            old_path = _resolve_within(writable, old_cat, f"{old_id}.json")
+            new_path = _resolve_within(writable, new_cat, f"{new_id}.json")
+        except PromptValidationError:
+            return prompt
+        if old_path != new_path and old_path.is_file():
+            old_path.unlink()
+            self._load()
+        return prompt
+
     def delete_prompt(self, prompt_id: str) -> bool:
         """Delete a prompt by ID from writable library. Returns True if deleted."""
         pid = _validate_slug(prompt_id, field="id")
@@ -509,5 +542,7 @@ class PromptLibrary:
         cat = _validate_slug(raw_category.lower().replace(" ", "_").replace("-", "_"), field="category")
         p = self._load_prompt_md(path, cat)
         if p:
+            safe_id = re.sub(r"[^a-z0-9_-]+", "_", path.stem.lower()).strip("_")
+            p.id = _validate_slug(safe_id or "imported_prompt", field="id")
             self.save_prompt(p)
         return p
