@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PromptForge V0.02.00 — CLI Prompt Engineering Toolkit."""
+"""PromptForge v0.2.1 — CLI prompt engineering toolkit."""
 
 from __future__ import annotations
 

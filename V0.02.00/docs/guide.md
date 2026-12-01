@@ -10,15 +10,19 @@ L'interface CLI utilise la bibliothèque [Rich](https://rich.readthedocs.io/) po
 promptforge --version           # Version
 promptforge list                # Lister tous les prompts
 promptforge list --category dev --llm claude
-promptforge show <id>           # Afficher un prompt
+promptforge show ID            # Afficher un prompt (remplacer ID)
 promptforge list --category architecture
 promptforge search "<query>"    # Rechercher dans les prompts
-promptforge export <dossier>    # Exporter tous les prompts
-promptforge import <fichier>    # Importer un prompt Markdown
+promptforge export DOSSIER      # Exporter les prompts (un fichier par variante)
+promptforge import FICHIER      # Importer un prompt Markdown
 promptforge stats               # Statistiques de la bibliothèque
 promptforge generate "<desc>"   # Générer un prompt
 promptforge interactive         # Mode interactif
 ```
+
+Remplacez `ID`, `DOSSIER` et `FICHIER` par vos valeurs : les chevrons seraient
+interprétés comme une redirection par le shell. L'export CLI écrit un fichier par
+variante LLM (`ID_llm.md` ou `ID_llm.txt`).
 
 ### Génération de prompts
 
@@ -97,7 +101,7 @@ promptforge-gui
 4. **Changer de LLM** : utilisez le sélecteur en haut de la prévisualisation
 5. **Injecter des variables** : remplissez les champs dans la section Variables
 6. **Générer** : cliquez sur Generate pour substituer les variables
-7. **Éditer** : double-cliquez ou Ctrl+E pour ouvrir l'éditeur
+7. **Éditer** : Ctrl+E pour ouvrir l'éditeur
 8. **Favoris** : cliquez sur ☆ pour marquer un prompt
 
 ### Assistant de génération
@@ -106,7 +110,7 @@ L'onglet **Generator** vous permet de créer un prompt à partir d'une descripti
 
 1. Décrivez ce que vous voulez en langage naturel
 2. Choisissez le niveau (junior → staff)
-3. Cliquez **Auto-Suggest** pour détecter automatiquement catégorie et fonction
+3. Cliquez **Auto-Suggest** pour proposer une catégorie et une fonction (avec une bibliothèque vide, la suggestion s'affiche dans la barre de statut ; les listes restent vides)
 4. Cliquez **Generate Prompt** pour produire le prompt structuré
 5. Prévisualisez le résultat
 6. Cliquez **Save to Library** pour l'ajouter à votre bibliothèque

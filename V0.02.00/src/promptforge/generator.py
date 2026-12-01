@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PromptForge V0.02.00 — AI Prompt Generator.
+"""PromptForge v0.2.1 — local prompt generator.
 
 Takes a user description in natural language and generates a structured,
 production-ready prompt with optional level-based templates.

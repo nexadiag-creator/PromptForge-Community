@@ -1,34 +1,40 @@
 # PromptForge
 
 **PromptForge Community** is a free, local-first prompt engineering toolkit.
-Browse, filter and generate AI prompts by **category**, **function** and **LLM**.
+It creates, organizes, filters and exports prompt text on your machine. It is
+code-only: no prompt library is supplied and no LLM provider is called.
 
 - Free and open source (MIT, code only)
 - Runs entirely on your machine: no account, no network service, no telemetry
-- Creates prompts for LLM targets you already use (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot); no provider is called
-- Ships **without a prompt library**: you start from an empty library and add your own prompts
+- Nine built-in **LLM labels** (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot) organize variants and filters. They are not integrations, qualifications or API connections.
+- No inference request, API key or outbound LLM call is made; generated text is provider-neutral
+- Ships **without a prompt library**: your library starts empty and you add your own prompts
 
 ![PromptForge main window](docs/screenshots/main-window.png)
 
+*Illustrative screenshot using user-created demo prompts. No prompts are bundled with the package.*
+
 ## Requirements
 
-- Python 3.11 or newer
-- Windows, macOS or Linux
-- Internet access only to download the package (the app itself works offline)
+- Python 3.11 or 3.12. CI runs 3.12; other versions are not validated.
+- Windows: wheel installation and an offscreen GUI smoke check have been reported as successful.
+  Linux: CI and Qt offscreen tests. macOS: qualification not demonstrated.
+- Internet access is needed to download the package and its dependencies; the installed application works offline.
 
 ## Install
 
-### Option A — from a release (recommended)
+### Option A - from a release
 
-1. Download `promptforge-0.2.0-py3-none-any.whl` from the
-   [latest release](https://github.com/nexadiag-creator/PromptForge-Community/releases/latest).
-2. Install it:
+The maintainer will attach `promptforge-0.2.1-py3-none-any.whl` to the v0.2.1 release after review.
+Until then, install from source below. The historical v0.2.0 assets are not replaced.
+
+[Releases](https://github.com/nexadiag-creator/PromptForge-Community/releases)
 
 ```bash
-pip install promptforge-0.2.0-py3-none-any.whl
+pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
-### Option B — from source
+### Option B - from source
 
 ```bash
 git clone https://github.com/nexadiag-creator/PromptForge-Community.git
@@ -58,7 +64,8 @@ Add prompts in any of these ways:
 | CLI generate | `promptforge generate "Audit a REST API" --save` |
 | Manual | drop a JSON file in `<user data dir>/library/prompts/<category>/` |
 
-Where is my data directory?
+Replace `<user data dir>` with the path for your platform; the angle brackets are
+documentation placeholders, not literal shell syntax.
 
 | Platform | Path |
 |---|---|
@@ -70,16 +77,18 @@ Override with `PROMPTFORGE_DATA_DIR` if you want your library somewhere else.
 
 ![Prompt detail and variables](docs/screenshots/prompt-detail.png)
 
+*Illustrative screenshot using user-created demo prompts. No prompts are bundled with the package.*
+
 ## Documentation
 
-- `V0.02.00/README.md` — features and library format
-- `V0.02.00/docs/` — user guide, tutorial, generator, development notes
+- `V0.02.00/README.md` - features and library format
+- `V0.02.00/docs/` - user guide, tutorial, generator, development notes
 
 ## Feedback and bug reports
 
 Found a bug or have an idea? Please
 [open an issue](https://github.com/nexadiag-creator/PromptForge-Community/issues/new/choose).
-Bug reports and feature requests templates are provided.
+Bug reports and feature request templates are provided.
 
 For security issues, follow `SECURITY.md` instead of opening a public issue.
 
@@ -92,8 +101,11 @@ ruff check .
 pytest -q
 ```
 
+On headless Linux, run `QT_QPA_PLATFORM=offscreen pytest -q`; PySide6 also needs
+the Qt runtime libraries listed in `.github/workflows/ci.yml`.
+
 ## License
 
-Code: MIT — see `V0.02.00/LICENSE`.
+Code: MIT - see `LICENSE` at the repository root and `V0.02.00/LICENSE`.
 Third-party components: see `V0.02.00/THIRD_PARTY_NOTICES.md` (PySide6/Qt under LGPL/GPL).
 The prompt library is user data and is not covered by the code license.

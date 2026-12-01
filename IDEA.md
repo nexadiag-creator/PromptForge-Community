@@ -1,6 +1,6 @@
 # PromptForge — Professional Prompt Engineering Toolkit
 
-**Statut :** v0.02.00 — édition Community, code uniquement.
+**Statut :** v0.2.1 — édition Community, code uniquement.
 
 PromptForge est un outil local de création et de gestion de prompts structurés,
 organisés par **catégorie**, **fonction** et **cible LLM**. Il fournit une interface

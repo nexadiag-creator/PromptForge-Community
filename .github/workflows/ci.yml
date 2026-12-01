@@ -14,8 +14,9 @@ jobs:
       run:
         working-directory: V0.02.00
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Node 24 actions replace the retired Node 20 releases.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       # PySide6 wheels bundle Qt but link against distro EGL/GL runtime libraries.
@@ -45,5 +46,35 @@ jobs:
           python -m build --no-isolation --outdir /tmp/pf-ci-build/dist
       - name: Asset integrity (code-only)
         run: python -c "from pathlib import Path; p=list(Path('src/promptforge/assets/library/prompts').rglob('*.json')); print('bundled prompts:', len(p)); assert len(p)==0"
-      - name: Dependency audit
-        run: python -m pip_audit --progress-spinner off
+      - name: Dependency audit (audited dependencies only)
+        # pip-audit does not audit the local PromptForge package: it is not on PyPI.
+        run: python -m pip_audit --progress-spinner off --skip-editable
+      - name: Install check
+        run: python -m pip check
+      - name: Wheel and sdist integrity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import tarfile
+          import zipfile
+
+          dist = Path('/tmp/pf-ci-build/dist')
+          wheel = next(dist.glob('promptforge-*.whl'))
+          sdist = next(dist.glob('promptforge-*.tar.gz'))
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+              assert not any(n.endswith('.json') and 'assets/library/prompts/' in n for n in names), names
+              assert not any('site-packages' in n for n in names), names
+          with tarfile.open(sdist) as archive:
+              names = archive.getnames()
+              assert not any(n.endswith('.json') and 'assets/library/prompts/' in n for n in names), names
+          print('artifact integrity: wheel and sdist are code-only')
+          PY
+      - name: Clean-venv wheel smoke
+        run: |
+          python -m venv /tmp/pf-ci-venv
+          /tmp/pf-ci-venv/bin/python -m pip install --upgrade pip
+          /tmp/pf-ci-venv/bin/python -m pip install /tmp/pf-ci-build/dist/promptforge-*.whl
+          QT_QPA_PLATFORM=offscreen /tmp/pf-ci-venv/bin/promptforge --version
+          QT_QPA_PLATFORM=offscreen /tmp/pf-ci-venv/bin/promptforge stats
+          /tmp/pf-ci-venv/bin/python -m pip check

@@ -1,11 +1,11 @@
-# Third-Party Notices — PromptForge V0.02.00
+# Third-Party Notices — PromptForge v0.2.1
 
 PromptForge depends on third-party components distributed under their own licenses.
 
 ## PySide6 / Qt (runtime dependency)
 
 - Components: PySide6, PySide6_Addons, PySide6_Essentials, PySide6_Pdf, PySide6_WebEngine, shiboken6
-- Version observed: 6.12.0
+- Tested with: 6.12.x (actual version depends on the environment)
 - License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 - Source: Qt for Python (PySide6) — https://www.qt.io/qt-for-python
 - Obligations: redistribution must comply with LGPL/GPL terms (notices, license text, and mode of distribution as applicable). Review before any binary redistribution.
@@ -13,7 +13,7 @@ PromptForge depends on third-party components distributed under their own licens
 ## Rich (runtime dependency)
 
 - Component: rich
-- Version observed: 15.0.0
+- Tested with: 15.x (actual version depends on the environment)
 - License: MIT
 
 ## Build / development tools (not shipped in runtime)
@@ -22,4 +22,4 @@ PromptForge depends on third-party components distributed under their own licens
 
 ## Prompt library contents
 
-The historical private prompt corpus is not part of the MIT-licensed code and is not included in this public repository or its distributions. User-created prompt libraries remain user data and are not covered by the code license.
+This distribution contains code only. User-created prompt libraries remain user data and are not covered by the code license.

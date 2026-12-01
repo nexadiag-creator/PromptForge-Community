@@ -77,7 +77,7 @@ supprimés, ce qui explique `systme` dans l’exemple.
 
 ## Ciblage LLM
 
-Le fournisseur choisi (`llm`) est enregistré comme variante cible dans les métadonnées.
+Le libellé LLM choisi (`llm`) est enregistré comme variante cible dans les métadonnées.
 Le corps du prompt reste volontairement **neutre vis-à-vis du fournisseur** : PromptForge
 n'appelle aucun service LLM et n'adapte pas automatiquement le style aux modèles Claude,
 GPT, Gemini ou Mistral. L'utilisateur peut personnaliser chaque variante dans l'éditeur.
@@ -102,7 +102,7 @@ Tous les prompts générés suivent le schéma JSON standard :
     "claude": {
       "llm": "claude",
       "prompt": "...",
-      "notes": "Staff engineer — style conversationnel",
+      "notes": "Claude — staff level",
       "system_prompt": ""
     }
   }

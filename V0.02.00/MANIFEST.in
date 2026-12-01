@@ -1,4 +1,4 @@
-# Code-only distribution: exclude private library content and local artifacts.
+# Code-only distribution: exclude local prompt data, user data and build artifacts.
 include LICENSE
 include THIRD_PARTY_NOTICES.md
 prune src/promptforge/assets/library/prompts

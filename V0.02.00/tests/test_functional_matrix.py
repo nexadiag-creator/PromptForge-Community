@@ -1,7 +1,7 @@
-"""Functional compatibility matrix using a synthetic 98-prompt catalogue.
+"""Functional compatibility matrix using a deterministic synthetic catalogue.
 
-No private prompt content is copied into the public repository. The fixture
-reproduces only the structural shape documented for the private catalogue.
+All prompts are generated in temporary directories by the fixtures below. This
+file contains no private prompt content and does not describe a private library.
 """
 
 from __future__ import annotations

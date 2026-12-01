@@ -5,10 +5,13 @@
 ```bash
 git clone https://github.com/nexadiag-creator/PromptForge-Community.git
 cd PromptForge-Community/V0.02.00
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 Cette commande installe le paquet en mode développement et crée les entrées `promptforge` (CLI) et `promptforge-gui` (GUI).
+
+Sous Linux sans affichage, utilisez `QT_QPA_PLATFORM=offscreen pytest -q` et installez les
+bibliothèques Qt indiquées dans `.github/workflows/ci.yml`.
 
 ## Structure du projet
 
@@ -31,13 +34,16 @@ src/promptforge/
 # Données utilisateur (favoris, géométrie, bibliothèque utilisateur) :
 # écrites dans le répertoire utilisateur plateforme (voir core/paths.py,
 # PROMPTFORGE_DATA_DIR), pas dans les assets packagés.
-            # Categories exist only in the user-managed library.
 tests/
 ├── test_library.py           # Tests bibliothèque/CRUD/export/import (isolés)
 ├── test_generator.py         # Tests du générateur
 ├── test_security.py          # Tests sécurité/chemins/IDs
 ├── test_layered_library.py   # Tests stockage layered Core/Library
-└── test_packaging_leak.py    # Tests non-fuite packaging code-only
+├── test_packaging_leak.py    # Tests non-fuite packaging code-only
+├── test_functional_matrix.py # Matrice fonctionnelle (fixture synthétique)
+├── test_cli_filters.py       # Filtres CLI --function/--llm
+├── test_gui_ordering.py      # Ordre d'affichage GUI
+└── test_release_metadata.py  # Version 0.2.1 et bibliothèque vide
 ```
 
 ## Stockage Core/Library (layered)

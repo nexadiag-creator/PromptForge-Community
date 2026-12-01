@@ -36,13 +36,13 @@ dans les exemples il est noté `<id>`.
 ```bash
 promptforge list --category performance
 promptforge search "cache Redis"
-promptforge show <id>
+promptforge show ID
 ```
 
 Pour afficher une variante spécifique :
 
 ```bash
-promptforge show <id> --llm claude
+promptforge show ID --llm claude
 ```
 
 ## 4. Utiliser l’interface graphique
@@ -65,7 +65,7 @@ PromptForge ne contacte aucun fournisseur : il produit uniquement le texte du pr
 
 1. Allez dans l’onglet **Generator**.
 2. Décrivez le besoin en langage naturel.
-3. Cliquez sur **Auto-Suggest** pour obtenir une catégorie et une fonction.
+3. Cliquez sur **Auto-Suggest** pour proposer une catégorie et une fonction (avec une bibliothèque vide, la suggestion s'affiche dans la barre de statut).
 4. Cliquez sur **Generate Prompt**, puis sur **Save to Library**.
 
 ## 5. Exporter
@@ -116,5 +116,6 @@ plateforme ; voir `core/paths.py`, surcharge possible via `PROMPTFORGE_DATA_DIR`
 promptforge import mon_prompt.md --category dev
 ```
 
-Le format attendu est un titre Markdown (`# Titre`) suivi du contenu du prompt.
-Un `## Expected Result` optionnel peut être inclus.
+Le format attendu est un titre Markdown (`# Titre`), une section `## Prompt` contenant
+le corps du prompt, et une section `## Expected Result` optionnelle. Sans section
+`## Prompt`, tout le fichier est importé comme corps de prompt.

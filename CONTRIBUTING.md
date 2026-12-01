@@ -24,6 +24,8 @@ ruff check .
 pytest -q
 ```
 
+On headless Linux, run `QT_QPA_PLATFORM=offscreen pytest -q`.
+
 ## Pull requests
 
 - Keep changes minimal and focused.
@@ -34,4 +36,4 @@ pytest -q
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License (see `V0.02.00/LICENSE`).
+By contributing, you agree that your contributions will be licensed under the MIT License (see `LICENSE` at the repository root; `V0.02.00/LICENSE` is identical).
