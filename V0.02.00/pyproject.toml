@@ -24,7 +24,7 @@ promptforge-gui = "promptforge.gui:main"
 Homepage = "https://github.com/nexadiag-creator/PromptForge-Community"
 Source = "https://github.com/nexadiag-creator/PromptForge-Community"
 Issues = "https://github.com/nexadiag-creator/PromptForge-Community/issues"
-Documentation = "https://github.com/nexadiag-creator/PromptForge-Community/tree/release/v0.2.1-prelaunch/V0.02.00/docs"
+Documentation = "https://github.com/nexadiag-creator/PromptForge-Community/tree/main/V0.02.00/docs"
 
 [build-system]
 requires = ["setuptools>=77.0.3"]
