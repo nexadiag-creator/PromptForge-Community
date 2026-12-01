@@ -26,7 +26,7 @@ code-only: no prompt library is supplied and no LLM provider is called.
 ### Option A - from a release
 
 The maintainer will attach `promptforge-0.2.1-py3-none-any.whl` to the v0.2.1 release after review.
-Until then, install from the prelaunch branch below. The historical v0.2.0 assets are not replaced.
+The v0.2.1 release assets are being prepared. The historical v0.2.0 assets remain available and unchanged.
 
 [Releases](https://github.com/nexadiag-creator/PromptForge-Community/releases)
 
@@ -34,15 +34,15 @@ Until then, install from the prelaunch branch below. The historical v0.2.0 asset
 pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
-### Option B - from the v0.2.1 prelaunch branch
+### Option B - from the public source
 
 ```bash
-git clone --branch release/v0.2.1-prelaunch --single-branch https://github.com/nexadiag-creator/PromptForge-Community.git
+git clone https://github.com/nexadiag-creator/PromptForge-Community.git
 cd PromptForge-Community/V0.02.00
 pip install .
 ```
 
-After the candidate is merged, the maintainer will update these instructions to use the default branch.
+The default branch contains the merged v0.2.1 Community code.
 
 ## Start PromptForge
 
