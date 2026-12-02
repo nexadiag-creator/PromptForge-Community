@@ -23,10 +23,11 @@ L'alternative UniGetUI a également été évaluée pendant la Phase 3. Contrair
 
 ## 5.4 Découvertes PyPI
 
-L'analyse de la situation concernant PyPI a confirmé les faits suivants :
+L'analyse de la situation concernant PyPI (état de référence du projet, **non re-vérifié en direct** lors de cette passe) :
 
-- Le package pip 'promptforge' n'est **pas** répertorié sur PyPI. Il n'y a aucun package published sous ce nom.
-- La raison est que PromptForge est distribué sous forme de package local/code-only : le `pyproject.toml` déclare `version = "0.2.1"`, et les builds locaux (wheel et sdist) portent tous deux cette version 0.2.1.
+- Le nom PyPI `promptforge` est **occupé par un projet tiers**. Il ne doit **pas** être présenté comme disponible pour PromptForge Community.
+- PromptForge Community n'est **pas publié** sur PyPI sous un nom vérifié.
+- Le projet est distribué sous forme de package local/code-only : le `pyproject.toml` déclare `version = "0.2.1"`.
 - L'outil `pip-audit` ne concerne que les dépendances tierces ; le package local PromptForge n'est pas publié sur PyPI et n'est pas audité par cet outil (comme indiqué dans SECURITY.md).
 - Aucun fichier `setup.py` ou configuration de publication PyPI n'a été configuré.
 
@@ -44,8 +45,8 @@ Les noms qui pourraient être envisagés à l'avenir (non réservés pour l'inst
 En conclusion, l'analyse de la Phase 3 montre que :
 
 - Il n'existe **aucun** manifeste WinGet ni profile UniGetUI pour PromptForge.
-- Le package 'promptforge' n'est **pas** disponible sur PyPI.
-- Les builds locales (wheel et sdist) portent toujours la version **0.2.1**.
+- Le nom PyPI `promptforge` est **occupé par un tiers** (état de référence du projet, non re-vérifié en direct) ; PromptForge Community n'est **pas publié** sur PyPI.
+- Les builds locales (wheel et sdist) portent la version **0.2.1** selon les métadonnées du projet.
 - Aucune soumission de manifest n'a été effectuée sur aucun des trois canaux examinés.
 - Le statut actuel est **GO SOUS CONDITIONS** : la release v0.2.1 est qualifiée en tant que distribution locale uniquement. Toute future publication sur WinGet, UniGetUI ou PyPI nécessiterait la création de manifests/formats appropriés, la validation que les contenus privés ne fuient pas dans l'archive, et une décision explicite sur le moment et la manière de procéder.
 

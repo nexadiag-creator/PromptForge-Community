@@ -8,11 +8,12 @@
 - Branche : `main`
 - Working tree : modifications locales non committées (corrections Phase 1-3)
 
-#### État actuel — PR #3
+#### État historique — PR #3 (clôturée)
 - Branche : `fix/phase3-hardening`
-- Commit source : `5d183439d1510c3dfc3f002b47b8c96f9dabbf3a`
+- Commit source (PR #3) : `5d183439d1510c3dfc3f002b47b8c96f9dabbf3a`
 - Commit cible : `cabc743b7189712eb9db815499249c14f2096187` (main / v0.2.1)
-- Pull Request : #3, ouverte, non fusionnée
+- Pull Request : #3 — **MERGED** dans `main` (commit `4919ce2896223568fd74fa28c5f6adf724ceef73`).
+- PR #4 (correction GUI) — **MERGED** dans `main` (commit `6625a4b2b7fb301c7e3ea05089ef495c3fb8f970`).
 
 ### Corrections appliquées (11 modifications)
 1. **B2** : Éditeur — sauvegarde variantes avant changement (`editor.py`)
@@ -36,8 +37,9 @@
 | Tests ciblés Phase 3 | `17 passed, 1 skipped in 2.75s` |
 | Installation CLI (wheel) | Réussie, `pip check` OK, PySide6 absent |
 | Installation GUI (wheel + `[gui]`) | Réussie, PySide6 6.12.1 installé, `pip check` OK, smoke test `GUI_SMOKE_OK` |
-| Build wheel | Construit, 41 465 octets, SHA-256 vérifié |
-| Build sdist | Construit, 57 751 octets, SHA-256 vérifié |
+| Build wheel | Construit (local, rapporté Phase 3), 41 465 octets, SHA-256 `45CD8554...` |
+| Build sdist | Construit (local, rapporté Phase 3), 57 751 octets, SHA-256 `7D22A920...` |
+| Divergence assets release GitHub v0.2.1 | **Constatée (non arbitrée)** : `gh release view` signale wheel 39 062 octets / SHA-256 `8b6bfb12...` et sdist 50 412 octets / SHA-256 `dd694106...`. Sources distinctes à réconcilier. |
 | pip-audit | `No known vulnerabilities found` (paquet local non sur PyPI) |
 
 ### Risques résiduels
@@ -95,7 +97,7 @@ Une future candidate v0.2.2 doit inclure :
 - **Visibilité UniGetUI** : Non confirmée (dépend WinGet + PyPI).
 - **Installation CLI testée** : Oui — installation locale `python -m pip install -e .` OK (développement).
 - **Installation GUI testée** : Oui — installation locale `python -m pip install -e ".[gui]"` OK (développement).
-- **PyPI** : nom `promptforge` occupé par un tiers tiers ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
+- **PyPI** : nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct) ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
 
 ## Installation
 ### Installation CLI (recommandée)

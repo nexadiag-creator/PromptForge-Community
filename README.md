@@ -23,15 +23,14 @@ code-only: no prompt library is supplied and no LLM provider is called.
 
 ## Install
 
-### Option A - from a release
+### Option A - from the v0.2.1 release (local wheel / sdist)
 
-The maintainer will attach `promptforge-0.2.1-py3-none-any.whl` to the v0.2.1 release after review.
-The v0.2.1 release assets are being prepared. The historical v0.2.0 assets remain available and unchanged.
+The [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) provides published distribution assets (wheel and source distribution). GitHub may also display auto-generated source archives (zip/tar.gz) for the tag; those are repository snapshots, not the Python distribution packages.
 
-[Releases](https://github.com/nexadiag-creator/PromptForge-Community/releases)
+After downloading a release asset:
 
 ```bash
-pip install promptforge-0.2.1-py3-none-any.whl
+python -m pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
 ### Option B - from the public source
@@ -39,7 +38,7 @@ pip install promptforge-0.2.1-py3-none-any.whl
 ```bash
 git clone https://github.com/nexadiag-creator/PromptForge-Community.git
 cd PromptForge-Community/V0.02.00
-pip install .
+python -m pip install -e ".[gui]"
 ```
 
 The default branch contains the merged v0.2.1 Community code.

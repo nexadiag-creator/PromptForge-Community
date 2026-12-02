@@ -133,7 +133,8 @@
 - **Tests ciblés Phase 3** (`test_phase3_hardening.py`) : `17 passed, 1 skipped in 2.75s`.
 - **Installation CLI propre depuis les sources** : `pip check` OK, PySide6 absent, `promptforge --version`/`stats` fonctionnels, `promptforge-gui` message explicite + code 2.
 - **Installation GUI propre depuis les sources + `[gui]`** : PySide6 6.12.1 installé, `pip check` OK, smoke test Qt réel (`GUI_SMOKE_OK`).
-- **Build** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`).
+- **Build (rapporté Phase 3, preuve locale)** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`).
+- **Divergence constatée (non arbitrée)** : les assets de la release GitHub `v0.2.1` observés via `gh release view` présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Source à réconcilier avant toute affirmation unique de checksum.
 - **pip-audit** : `No known vulnerabilities found` (paquet local non audité car absent de PyPI).
 
 ## Limites de qualification restantes

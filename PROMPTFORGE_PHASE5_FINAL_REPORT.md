@@ -20,6 +20,15 @@ Le projet PromptForge Community est, au moment de la clôture, **techniquement p
 
 Ces éléments ne sont pas des anomalies de code : ils relèvent de limites d'environnement et de validation terrain.
 
+### Nature des preuves
+
+| Catégorie | Description |
+|---|---|
+| **Faits vérifiés sur GitHub** | État PR #3/#4/#5, HEAD `origin/main`, tag `v0.2.1`, assets release v0.2.1 observés via `gh`. |
+| **Résultats rapportés (exécution locale)** | Tests pytest/ruff exécutés localement dans cette clôture ; builds Phase 3 consignés dans les rapports précédents. |
+| **Non reproductibles depuis l'environnement courant** | Qualification Windows physique, tests persistance/désinstallation/mise à jour, validation visuelle GUI. |
+| **Hypothèses / limites** | Toute affirmation non vérifiée en direct est marquée comme telle ; les divergences de checksums sont consignées sans arbitrage. |
+
 ---
 
 ## 2. État initial du dépôt local (inventaire)
@@ -73,7 +82,7 @@ Ces éléments ne sont pas des anomalies de code : ils relèvent de limites d'en
 | Fichier de test | `V0.02.00/tests/test_phase3_hardening.py` |
 | Test mis à jour | `test_gui_without_pyside6_reports_clear_message` |
 
-### Résultats réels des contrôles exécutés
+### Résultats rapportés (exécution locale documentée dans cette clôture)
 
 | Commande | Résultat |
 |---|---|
@@ -89,42 +98,56 @@ Le présent document constitue la trace de clôture de la Phase 5.
 
 ---
 
-## 8. Fichiers modifiés dans le cadre de cette clôture
+## 8. Fichiers modifiés dans le cadre de cette clôture (PR #5)
 
-| Fichier | Type |
-|---|---|
-| `PROMPTFORGE_PHASE5_FINAL_REPORT.md` | **Nouveau** (document de clôture) |
+| Fichier | Type | Portée |
+|---|---|---|
+| `PROMPTFORGE_PHASE5_FINAL_REPORT.md` | Nouveau | Rapport final de clôture Phase 5. |
+| `README.md` | Modifié | Positionnement, installation (release v0.2.1 assets, CLI/GUI/source), avertissement PyPI/promptforge. |
+| `PROMPTFORGE_RELEASE_READINESS.md` | Modifié | Positionnement, état PR #3/#4 historique, divergence checksums signalée, typo PyPI. |
+| `PROMPTFORGE_REMEDIATION_REPORT.md` | Modifié | Positionnement, divergence checksums signalée. |
+| `PROMPTFORGE_TEST_REPORT.md` | Modifié | Positionnement, divergence checksums signalée. |
+| `PROMPTFORGE_WINGET_DISTRIBUTION_PLAN.md` | Modifié | Cohérence PyPI (promptforge occupé par tiers, état de référence non re-vérifié en direct), candidats non réservés. |
+| `CONTRIBUTING.md` | Modifié | Alignement positionnement (doc-only). |
 
-Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`) n'a été modifié dans le cadre de cette clôture documentaire.
+Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`), aucune dépendance, aucun workflow CI, aucun asset/binaire de release n'a été modifié.
 
 ---
 
-## 9. Tests exécutés et résultats
+## 9. Tests et contrôles
 
-| Test / Contrôle | Résultat réel | Détail |
+### Résultats rapportés (exécution locale documentée dans cette clôture)
+
+| Test / Contrôle | Résultat | Détail |
 |---|---|---|
 | `test_gui_without_pyside6_reports_clear_message` | ✅ **1 passed** | 0.62 s |
 | `test_cli_runs_without_pyside6` | ✅ **1 passed** | 0.71 s |
 | `ruff check` (src + tests) | ✅ **All checks passed!** | — |
 
-### Contrôles non exécutables — et pourquoi
+### Contrôles non exécutables dans l'environnement courant
 
 | Contrôle | Statut |
 |---|---|
 | Qualification Windows physique (écran, interaction GUI) | ❌ **NON VÉRIFIÉ** — absence d'écran Windows réel dans l'environnement |
 | Tests persistance / désinstallation / mise à jour | ❌ **NON VÉRIFIÉ** — hors périmètre de l'environnement |
+| Validation visuelle Windows 11 | ❌ **NON VÉRIFIÉ** |
+| Validation PySide6 `>=6.6` minimale | ❌ **NON VÉRIFIÉ** (PySide6 6.12.1 observé) |
+| Installateur Windows natif (EXE/MSI/MSIX) | ❌ **NON QUALIFIÉ** |
+| Manifeste WinGet avec artefacts réels | ❌ **NON CRÉÉ / NON SOUMIS** |
 
 ---
 
 ## 10. Distribution et préparation
 
-| Canal | État |
-|---|---|
-| Builds Python (wheel + sdist) | ✅ Confirmés (SHA-256 vérifiés lors de la release v0.2.1) |
-| PyPI | ❌ **Non publié** — nom `promptforge` occupé par un tiers |
-| WinGet | ❌ **Aucun manifeste soumis** |
-| UniGetUI | ❌ **Non vérifié** (dépend de WinGet + PyPI) |
-| Installation Windows native | ❌ **Non créée** |
+| Canal | État | Preuve / nature |
+|---|---|---|
+| Release GitHub `v0.2.1` | ✅ **Vérifié (GitHub)** | `gh release view v0.2.1` : 2 assets uploadés (wheel + sdist), non draft, non prerelease, tag sur `cabc743b7189712eb9db815499249c14f2096187`. |
+| Assets uploadés (observés GitHub) | ✅ **Vérifié (GitHub API)** | `promptforge-0.2.1-py3-none-any.whl` (39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2`), `promptforge-0.2.1.tar.gz` (50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). |
+| Builds locaux Phase 3 (rapportés) | ⚠️ **Rapporté, divergence** | Rapports Phase 3 consignent wheel 41 465 octets / SHA-256 `45CD8554...` et sdist 57 751 octets / SHA-256 `7D22A920...`. **Divergence avec les assets GitHub observés — non arbitrée.** |
+| PyPI | ❌ **Non publié** | Nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct). |
+| WinGet | ❌ **Aucun manifeste soumis** | Aucun manifeste créé/soumis. |
+| UniGetUI | ❌ **Non vérifié** | Dépend de WinGet + PyPI. |
+| Installation Windows native | ❌ **Non qualifiée** | Aucun installateur EXE/MSI/MSIX qualifié. |
 
 ---
 
@@ -147,15 +170,15 @@ Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`) n'a été modifié d
 
 ## 13. Confirmation finale — opérations distantes
 
-Dans le cadre de cette mission de clôture :
+Dans le cadre de cette mission de clôture (passe audit + stabilisation documentaire) :
 
-- ✅ Branche `docs/promptforge-phase5-closure` créée.
-- ✅ Commit dédié au rapport final créé.
-- ✅ Branche poussée.
-- ✅ PR documentaire créée vers `main`.
+- ✅ Branche `docs/promptforge-phase5-closure` utilisée (PR #5).
+- ✅ Commits documentaires dédiés créés et poussés.
+- ✅ PR #5 mise à jour (aucune nouvelle PR créée).
 - ❌ **Fusion de la PR non effectuée** (aucune autorisation distincte).
 - ❌ Aucune release, aucun tag modifié, aucune publication PyPI/WinGet.
-- ❌ Aucun fichier applicatif modifié dans cette clôture.
+- ❌ Aucun fichier applicatif, test, dépendance, workflow CI ou binaire de release modifié.
+- ❌ Aucun force-push.
 
 ---
 
