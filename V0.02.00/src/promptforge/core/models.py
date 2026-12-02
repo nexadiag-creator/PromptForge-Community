@@ -78,7 +78,13 @@ class Prompt:
         pattern = r"\{\{([^{}]+)\}\}"
         if llm_key and llm_key in self.variants:
             vars_set |= {name.strip() for name in re.findall(pattern, self.variants[llm_key].prompt)}
+            # Inclure également les variables du system_prompt de cette variante
+            if self.variants[llm_key].system_prompt:
+                vars_set |= {name.strip() for name in re.findall(pattern, self.variants[llm_key].system_prompt)}
         else:
             for v in self.variants.values():
                 vars_set |= {name.strip() for name in re.findall(pattern, v.prompt)}
+                # Inclure également les variables du system_prompt de chaque variante
+                if v.system_prompt:
+                    vars_set |= {name.strip() for name in re.findall(pattern, v.system_prompt)}
         return sorted(name for name in vars_set if name)

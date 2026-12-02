@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -188,6 +189,10 @@ class PromptEditor(QDialog):
         layout.addLayout(btn_row)
 
         self._variant_data: list[dict] = []
+        # Explicit index of the variant currently shown in the editor widgets.
+        # We cannot rely on variant_list.currentRow() after a clear(), and the
+        # rowChanged signal already exposes the *new* row when it fires.
+        self._current_variant_row = -1
 
     def _populate(self):
         if not self.prompt:
@@ -229,34 +234,54 @@ class PromptEditor(QDialog):
         pid = re.sub(r"[^a-z0-9_]", "_", text.lower().replace(" ", "_").replace("—", "")).strip("_")
         pid = re.sub(r"_+", "_", pid)
         if not pid:
-            pid = f"prompt_{hash(text) % 10000}"
+            pid = f"prompt_{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
         self.id_edit.setText(pid)
 
     def _on_cat_changed(self, idx):
         is_new = self.cat_combo.currentData() == "__new__"
         self.new_cat_edit.setVisible(is_new)
 
-    def _refresh_variant_list(self):
+    def _refresh_variant_list(self, select_row: int | None = None):
+        """Rebuild the list and re-select a variant without losing widget edits.
+
+        ``select_row`` defaults to the variant currently shown. The selection is
+        restored before signals are unblocked, then the widgets are repopulated
+        explicitly so no stale text is left behind.
+        """
+        target = self._current_variant_row if select_row is None else select_row
+
         self.variant_list.blockSignals(True)
         self.variant_list.clear()
         for vd in self._variant_data:
             item = QListWidgetItem(vd["llm"].capitalize())
             self.variant_list.addItem(item)
-        self.variant_list.blockSignals(False)
-        if self._variant_data:
-            self.variant_list.setCurrentRow(0)
-        else:
+
+        if not self._variant_data:
+            self.variant_list.blockSignals(False)
+            self._current_variant_row = -1
             self.llm_combo.setEnabled(False)
             self.var_prompt.setPlainText("")
             self.var_prompt.setEnabled(False)
+            self.del_var_btn.setEnabled(False)
+            return
 
-    def _on_variant_selected(self, row):
+        if target < 0 or target >= len(self._variant_data):
+            target = 0
+        self.variant_list.setCurrentRow(target)
+        self.variant_list.blockSignals(False)
+        self._current_variant_row = target
+        self._load_variant(target)
+
+    def _load_variant(self, row: int):
+        """Show variant ``row`` in the editor widgets."""
         self.del_var_btn.setEnabled(row >= 0 and len(self._variant_data) > 1)
         if row < 0 or row >= len(self._variant_data):
+            self._current_variant_row = -1
             self.var_prompt.setPlainText("")
             self.var_prompt.setEnabled(False)
             return
         vd = self._variant_data[row]
+        self.llm_combo.setEnabled(True)
         self.llm_combo.blockSignals(True)
         idx = self.llm_combo.findData(vd["llm"])
         if idx >= 0:
@@ -266,6 +291,15 @@ class PromptEditor(QDialog):
         self.var_notes.setText(vd.get("notes", ""))
         self.var_system_prompt.setPlainText(vd.get("system_prompt", ""))
         self.var_prompt.setEnabled(True)
+
+    def _on_variant_selected(self, row):
+        # The rowChanged signal exposes the NEW row, so save the widgets against
+        # the previously displayed row (tracked explicitly) before switching.
+        if row == self._current_variant_row:
+            return
+        self._save_current_variant()
+        self._current_variant_row = row
+        self._load_variant(row)
 
     def _add_variant(self):
         # Save current variant data before switching
@@ -277,13 +311,12 @@ class PromptEditor(QDialog):
             return
         llm = available[0]
         self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": ""})
-        self._refresh_variant_list()
-        self.variant_list.setCurrentRow(len(self._variant_data) - 1)
+        self._refresh_variant_list(select_row=len(self._variant_data) - 1)
 
     def _on_variant_llm_changed(self, idx):
         """Validate LLM uniqueness when the variant LLM combo changes."""
-        row = self.variant_list.currentRow()
-        if row < 0:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data):
             return
         new_llm = self.llm_combo.currentData()
         if not new_llm:
@@ -298,11 +331,12 @@ class PromptEditor(QDialog):
                     self.llm_combo.setCurrentIndex(idx2)
                 self.llm_combo.blockSignals(False)
                 return
+        self._save_current_variant()
         self._variant_data[row]["llm"] = new_llm
-        self._refresh_variant_list()
+        self._refresh_variant_list(select_row=row)
 
     def _save_current_variant(self):
-        row = self.variant_list.currentRow()
+        row = self._current_variant_row
         if row < 0 or row >= len(self._variant_data):
             return
         self._variant_data[row]["prompt"] = self.var_prompt.toPlainText()
@@ -310,12 +344,12 @@ class PromptEditor(QDialog):
         self._variant_data[row]["system_prompt"] = self.var_system_prompt.toPlainText()
 
     def _remove_variant(self):
-        row = self.variant_list.currentRow()
+        row = self._current_variant_row
         if row < 0 or len(self._variant_data) <= 1:
             return
         self._save_current_variant()
         self._variant_data.pop(row)
-        self._refresh_variant_list()
+        self._refresh_variant_list(select_row=min(row, len(self._variant_data) - 1))
 
     def _save(self):
         # The live editor widgets are authoritative: never save the stale cache.
@@ -327,7 +361,7 @@ class PromptEditor(QDialog):
 
         pid = self.id_edit.text().strip() or re.sub(r"[^a-z0-9_]", "_", title.lower().replace(" ", "_").replace("—", "")).strip("_")
         if not pid:
-            pid = f"prompt_{hash(title) % 10000}"
+            pid = f"prompt_{hashlib.sha256(title.encode('utf-8')).hexdigest()[:8]}"
         pid = re.sub(r"_+", "_", pid)
 
         # Check for duplicate ID on new prompts
@@ -370,7 +404,8 @@ class PromptEditor(QDialog):
         detected = {
             name
             for v in variants.values()
-            for name in re.findall(r"\{\{([^{}]+)\}\}", v.prompt)
+            for text in (v.prompt, v.system_prompt)
+            for name in re.findall(r"\{\{([^{}]+)\}\}", text)
             if name.strip()
         }
         declared = set(self.prompt.variables) if self.prompt else set()

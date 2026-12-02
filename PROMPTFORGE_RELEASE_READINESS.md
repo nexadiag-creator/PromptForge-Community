@@ -1,0 +1,118 @@
+# PromptForge Community v0.2.1 — Prêtitude à la release (Phase 3 clôturée)
+
+## État technique actuel
+
+### Head et branche
+- Commit de référence : `cabc743b7189712eb9db815499249c14f2096187`
+- Branche : `main`
+- Working tree : modifié (11 corrections appliquées + 1 nouveau fichier `_gui_app.py` + 1 fichier de tests `test_phase3_hardening.py`)
+- Release existante : v0.2.1 (non modifiée, assets préservés sur GitHub Releases)
+
+### Corrections appliquées (11 modifications)
+1. **B2** : Éditeur — sauvegarde variantes avant changement (`editor.py`)
+2. **B3** : ID déterministe (SHA-256 vs hash()) (`editor.py`)
+3. **B4** : Correction format couleur Qt (`theme.py`, `_gui_app.py`)
+4. **C1** : Export inclut system_prompt et notes (`library.py`)
+5. **C2** : detect_variables inclut system_prompt (`models.py`)
+6. **C3** : Générateur fusionne variables description + prompt_text (`generator.py`)
+7. **C4** : save_prompt_json utilise fichiers tmp uniques (uuid) (`library.py`)
+8. **A4** : _load_prompts_dir et _load_categories_fs vérifient les liens symboliques (`library.py`)
+9. **A5** : _load_prompt_json limite la taille à 2 Mo (`library.py`)
+10. **D1** : PySide6 en extra facultatif `[gui]` (`pyproject.toml`, `gui.py`, `_gui_app.py`, `editor.py`)
+11. **Correction Windows** : normalisation chemins étendus dans `_resolve_within()` (`library.py`)
+
+### Validation technique
+| Validation | Résultat |
+|---|---|
+| Ruff | `All checks passed!` |
+| Suite GUI (PySide6 6.12.1, offscreen) | `101 passed, 4 skipped in 23.96s` |
+| Suite CLI-only (sans PySide6) | `68 passed, 14 skipped in 20.11s` |
+| Tests ciblés Phase 3 | `17 passed, 1 skipped in 2.75s` |
+| Installation CLI (wheel) | Réussie, `pip check` OK, PySide6 absent |
+| Installation GUI (wheel + `[gui]`) | Réussie, PySide6 6.12.1 installé, `pip check` OK, smoke test `GUI_SMOKE_OK` |
+| Build wheel | Construit, 41 465 octets, SHA-256 vérifié |
+| Build sdist | Construit, 57 751 octets, SHA-256 vérifié |
+| pip-audit | `No known vulnerabilities found` (paquet local non sur PyPI) |
+
+### Risques résiduels
+1. **Validation visuelle humaine** : non effectuée sur écran Windows réel.
+2. **Version minimale PySide6** : testé uniquement avec 6.12.1 ; la borne `>=6.6` non validée.
+3. **Windows 11** : non testé.
+4. **Installateur Windows** : aucun installateur natif (EXE/MSI/MSIX) créé ni qualifié.
+5. **Mises à jour / désinstallation / persistance** : non testées.
+6. **Manifeste WinGet** : aucun créé ni validé (nécessite installateur Windows réel avec URL/SHA-256).
+7. **PyPI** : nom `promptforge` déjà occupé ; `promptforge-community` non réservé.
+
+### Compatibilité
+- **Descendante** : Oui. Les données créées avec v0.2.1 restent lisibles après corrections.
+- **Champs manquants** : Les exports incluent maintenant system_prompt et notes ; imports compatibles.
+- **IDs** : Déterministes via SHA-256 ; IDs existants inchangés (correction pour nouveaux IDs).
+- **Variables** : Détection inclut system_prompt ; prompts existants recomplétés au rechargement.
+- **Symlinks** : Ignorés dans `_load_prompts_dir` et `_load_categories_fs` avec avertissement log.
+- **Taille JSON** : Fichiers > 2 Mo déclenchent `PromptValidationError` lors du chargement.
+- **PySide6** : Installation CLI sans PySide6 possible ; GUI via `pip install "promptforge[gui]"`.
+
+## Verdict
+**GO SOUS CONDITIONS** — Le code local est qualifié techniquement avec toutes les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte.
+
+Conditions **obligatoires** avant une éventuelle candidate v0.2.2 :
+1. Créer et qualifier un installateur Windows natif (EXE/MSI/MSIX) avec installation, mise à jour, désinstallation, persistance données.
+2. Valider visuellement la GUI sur écran Windows (Windows 10 et 11).
+3. Tester la version minimale `PySide6>=6.6` compatible.
+4. Préparer un manifeste WinGet avec artefacts réels (URL + SHA-256 vérifiés) et valider localement.
+5. Décider du nom PyPI (éviter `promptforge` occupé) et préparer la publication si souhaité.
+
+Conditions **optionnelles** :
+- Documenter les commandes d'installation CLI vs GUI.
+- Valider scénarios de mise à jour depuis v0.2.1.
+
+## Chemin vers v0.2.2
+Une future candidate v0.2.2 doit inclure :
+- Installateur Windows qualifié.
+- Manifeste WinGet prêt pour soumission (sans la soumettre).
+- Métadonnées version mises à jour (si autorisation de publication).
+- Tests de régression complets sur les deux suites.
+
+## Rapports associés
+- `PROMPTFORGE_REMEDIATION_REPORT.md`
+- `PROMPTFORGE_TEST_REPORT.md`
+- `PROMPTFORGE_WINGET_DISTRIBUTION_PLAN.md`
+- `PROMPTFORGE_V0.2.1_AUDIT_CONTRADICTOIRE.md`
+
+## État de la distribution Windows / WinGet / UniGetUI / PyPI
+- **Paquet Windows** : Non créé.
+- **Manifeste WinGet** : Non créé.
+- **Visibilité UniGetUI** : Non confirmée (dépend WinGet + PyPI).
+- **Installation CLI testée** : Oui — `pip install promptforge` OK.
+- **Installation GUI testée** : Oui — `pip install "promptforge[gui]"` OK.
+- **PyPI** : Nom `promptforge` occupé par un tiers ; `promptforge-community` candidat non réservé.
+
+## Installation
+### Installation CLI (recommandée)
+```bash
+pip install promptforge
+```
+Installation légère (~10 Mo), fonctionnalités CLI et traitement de base.
+
+### Installation GUI (optionnelle)
+```bash
+pip install "promptforge[gui]"
+```
+Ajoute PySide6 (~150 Mo) et active l'interface graphique complète.
+
+### Vérification
+```bash
+promptforge --version
+promptforge stats
+promptforge-gui  # message explicite + code 2 si PySide6 absent
+```
+
+## Conditions avant création de la candidate v0.2.2
+1. Installateur Windows qualifié (voir §7–8 plan WinGet).
+2. Validation visuelle GUI sur Windows 10/11.
+3. Test `PySide6>=6.6` minimal.
+4. Manifeste WinGet préparé avec artefacts réels.
+5. Décision nom PyPI et procédure publication (Trusted Publishing recommandée).
+6. Autorisation explicite de publication (commit, tag, release, PyPI, WinGet PR).
+
+**Aucune publication ne doit être effectuée sans autorisation explicite.**

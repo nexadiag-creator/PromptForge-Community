@@ -5,11 +5,10 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+import pytest
 
 import promptforge
 from promptforge.core.library import PromptLibrary
-from promptforge.gui import PromptForgeGUI
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,6 +28,11 @@ def test_empty_user_library_has_no_prompts(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_gui_starts_with_empty_library(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("PySide6.QtWidgets", reason="GUI extra not installed")
+    from PySide6.QtWidgets import QApplication
+
+    from promptforge.gui import PromptForgeGUI
+
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("PROMPTFORGE_CACHE_DIR", str(tmp_path / "cache"))
