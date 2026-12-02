@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import uuid
 from pathlib import Path
 
 from promptforge.core.models import (
@@ -41,15 +43,37 @@ def _validate_slug(value: str, *, field: str) -> str:
     return slug
 
 
+def _windows_normalized(path: Path) -> str:
+    """Normalize a path for containment checks on Windows.
+
+    ``Path.resolve()`` may return an extended-length path (``\\\\?\\C:\\...``)
+    for non-existent children, which is not comparable with the short form of
+    its parent. Strip the prefix and use ``normcase`` so containment checks are
+    stable while keeping symlink resolution.
+    """
+    text = str(path)
+    if text.startswith("\\\\?\\"):
+        text = text[4:]
+    return os.path.normcase(text)
+
+
 def _resolve_within(base: Path, *parts: str) -> Path:
     base_resolved = base.resolve()
     candidate = base_resolved.joinpath(*parts)
     resolved = candidate.resolve()
     try:
         resolved.relative_to(base_resolved)
-    except ValueError as exc:
-        raise PromptValidationError(f"Path escapes allowed directory: {candidate}") from exc
-    return resolved
+        return resolved
+    except ValueError:
+        pass
+
+    normalized_base = _windows_normalized(base_resolved)
+    normalized_resolved = _windows_normalized(resolved)
+    if normalized_resolved == normalized_base or normalized_resolved.startswith(
+        normalized_base + os.sep
+    ):
+        return resolved
+    raise PromptValidationError(f"Path escapes allowed directory: {candidate}")
 
 
 def _find_library_dir() -> Path:
@@ -129,6 +153,9 @@ class PromptLibrary:
         prompts_dir = base / "prompts"
         if prompts_dir.is_dir():
             for d in sorted(prompts_dir.iterdir()):
+                if d.is_symlink():
+                    logger.warning("Symlink skipped for category directory: %s", d)
+                    continue
                 if d.is_dir() and (override or d.name not in self._categories):
                     self._categories[d.name] = Category(
                         id=d.name, name=d.name.replace("_", " ").title()
@@ -136,12 +163,20 @@ class PromptLibrary:
 
     def _load_prompts_dir(self, prompts_dir: Path, override: bool = False):
         for cat_dir in sorted(prompts_dir.iterdir()):
+            # Vérifier les liens symboliques au niveau des catégories
+            if cat_dir.is_symlink():
+                logger.warning("Symlink skipped for category directory: %s", cat_dir)
+                continue
             if not cat_dir.is_dir():
                 continue
             cid = cat_dir.name
             if cid not in self._categories:
                 self._categories[cid] = Category(id=cid, name=cid.replace("_", " ").title())
             for f in sorted(cat_dir.iterdir()):
+                # Vérifier les liens symboliques au niveau des fichiers
+                if f.is_symlink():
+                    logger.warning("Symlink skipped for prompt file: %s", f)
+                    continue
                 if f.suffix == ".json":
                     p = self._load_prompt_json(f)
                 elif f.suffix == ".md":
@@ -160,7 +195,16 @@ class PromptLibrary:
                     self._prompts.append(p)
 
     def _load_prompt_json(self, path: Path) -> Prompt | None:
+        # Limite de taille : 2 Mo maximum pour éviter le Dénie de Service.
+        # The check lives inside the try block so an oversized file is recorded
+        # as a load error instead of aborting the whole library load.
+        max_size = 2 * 1024 * 1024  # 2 Mo
         try:
+            size = path.stat().st_size
+            if size > max_size:
+                raise PromptValidationError(
+                    f"File too large: {path.name} ({size} bytes > {max_size} bytes maximum)"
+                )
             data = json.loads(path.read_text(encoding="utf-8"))
             variants: dict[str, LLMVariant] = {}
             for key, vdata in data.pop("variants", {}).items():
@@ -398,7 +442,8 @@ class PromptLibrary:
             },
         }
         out_path = _resolve_within(cat_dir, f"{pid}.json")
-        tmp_path = out_path.with_suffix(".tmp")
+        # Utiliser un nom de fichier temporaire unique pour éviter les collisions d'écriture concurrentes
+        tmp_path = out_path.with_name(f".{out_path.name}.tmp.{uuid.uuid4().hex[:8]}")
         try:
             tmp_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
             tmp_path.replace(out_path)
@@ -524,6 +569,10 @@ class PromptLibrary:
                 if p.description:
                     lines.append(f"> {p.description}\n")
                 lines.append(v.prompt)
+                if v.system_prompt:
+                    lines.append(f"\n**System Prompt:**\n{v.system_prompt}")
+                if v.notes:
+                    lines.append(f"\n**Notes:**\n{v.notes}")
                 if p.expected_result:
                     lines.append(f"\n\n---\n## Expected Result\n{p.expected_result}")
                 ext = ".md" if fmt == "md" else ".txt"

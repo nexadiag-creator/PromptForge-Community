@@ -327,7 +327,10 @@ def generate(
     prompt_text = _build_prompt(description, level, cat, fn, llm)
     title = _suggest_title(description)
     pid = _validate_slug(_suggest_id(title), field="id")
-    variables = _detect_variables(description) or _detect_variables(prompt_text)
+    # Union des variables détectées dans description ET prompt_text (pas de court-circuit)
+    detected_desc = set(_detect_variables(description))
+    detected_prompt = set(_detect_variables(prompt_text))
+    variables = sorted(detected_desc | detected_prompt)
 
     tags = [cat, fn, level]
     if level == "staff":

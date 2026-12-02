@@ -10,15 +10,18 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
-from promptforge import PromptLibrary
-from promptforge import editor as editor_module
-from promptforge.core.library import PromptValidationError
-from promptforge.core.models import LLMVariant, Prompt
-from promptforge.generator import _detect_variables, generate, suggest
-from promptforge.gui import PromptForgeGUI
+pytest.importorskip("PySide6.QtWidgets", reason="GUI extra not installed")
+
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
+
+from promptforge import PromptLibrary  # noqa: E402
+from promptforge import editor as editor_module  # noqa: E402
+from promptforge.core.library import PromptValidationError  # noqa: E402
+from promptforge.core.models import LLMVariant, Prompt  # noqa: E402
+from promptforge.generator import _detect_variables, generate, suggest  # noqa: E402
+from promptforge.gui import PromptForgeGUI  # noqa: E402
 
 CATEGORIES = [
     "architecture", "business", "database", "dev", "devops", "gsm", "meta",
