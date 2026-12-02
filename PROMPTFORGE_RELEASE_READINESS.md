@@ -3,10 +3,16 @@
 ## État technique actuel
 
 ### Head et branche
+#### État historique — Phase 3 (avant création de la branche dédiée)
 - Commit de référence : `cabc743b7189712eb9db815499249c14f2096187`
 - Branche : `main`
-- Working tree : modifié (11 corrections appliquées + 1 nouveau fichier `_gui_app.py` + 1 fichier de tests `test_phase3_hardening.py`)
-- Release existante : v0.2.1 (non modifiée, assets préservés sur GitHub Releases)
+- Working tree : modifications locales non committées (corrections Phase 1-3)
+
+#### État actuel — PR #3
+- Branche : `fix/phase3-hardening`
+- Commit source : `5d183439d1510c3dfc3f002b47b8c96f9dabbf3a`
+- Commit cible : `cabc743b7189712eb9db815499249c14f2096187` (main / v0.2.1)
+- Pull Request : #3, ouverte, non fusionnée
 
 ### Corrections appliquées (11 modifications)
 1. **B2** : Éditeur — sauvegarde variantes avant changement (`editor.py`)
@@ -50,7 +56,7 @@
 - **Variables** : Détection inclut system_prompt ; prompts existants recomplétés au rechargement.
 - **Symlinks** : Ignorés dans `_load_prompts_dir` et `_load_categories_fs` avec avertissement log.
 - **Taille JSON** : Fichiers > 2 Mo déclenchent `PromptValidationError` lors du chargement.
-- **PySide6** : Installation CLI sans PySide6 possible ; GUI via `pip install "promptforge[gui]"`.
+- **PySide6** : Installation CLI sans PySide6 possible ; GUI via `python -m pip install -e ".[gui]"`.
 
 ## Verdict
 **GO SOUS CONDITIONS** — Le code local est qualifié techniquement avec toutes les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte.
@@ -83,20 +89,20 @@ Une future candidate v0.2.2 doit inclure :
 - **Paquet Windows** : Non créé.
 - **Manifeste WinGet** : Non créé.
 - **Visibilité UniGetUI** : Non confirmée (dépend WinGet + PyPI).
-- **Installation CLI testée** : Oui — `pip install promptforge` OK.
-- **Installation GUI testée** : Oui — `pip install "promptforge[gui]"` OK.
-- **PyPI** : Nom `promptforge` occupé par un tiers ; `promptforge-community` candidat non réservé.
+- **Installation CLI testée** : Oui — installation locale `python -m pip install -e .` OK (développement).
+- **Installation GUI testée** : Oui — installation locale `python -m pip install -e ".[gui]"` OK (développement).
+- **PyPI** : nom `promptforge` occupé par un tiers tiers ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
 
 ## Installation
 ### Installation CLI (recommandée)
 ```bash
-pip install promptforge
+python -m pip install -e .
 ```
 Installation légère (~10 Mo), fonctionnalités CLI et traitement de base.
 
 ### Installation GUI (optionnelle)
 ```bash
-pip install "promptforge[gui]"
+python -m pip install -e ".[gui]"
 ```
 Ajoute PySide6 (~150 Mo) et active l'interface graphique complète.
 

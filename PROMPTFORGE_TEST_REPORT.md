@@ -2,7 +2,7 @@
 
 ## Environnement de test
 - Système : Windows 10 (WSL2/WSL1), Python 3.12.10
-- PySide6 : Indisponible dans cet environnement de base (installable via `pip install "promptforge[gui]"`)
+- PySide6 : Indisponible dans cet environnement de base (installable localement via `python -m pip install -e ".[gui]"`)
 - Dépendances installées : ruff 0.17.6, pytest 9.2.0, rich 15.0.0
 
 ## Tests exécutés
@@ -17,7 +17,7 @@
 - Tests inclus : toutes les suites GUI (variantes, sauvegarde, couleurs, rechargements, symlinks, taille JSON, export, variables, écritures concurrentes, tests sans PySide6).
 
 ### 3. Suite CLI-only (sans PySide6)
-- Environnement : `pip install promptforge` (sans `gui` extra).
+- Environnement : installation de base `python -m pip install .` (sans `gui` extra).
 - Résultat : `68 passed, 14 skipped in 20.11s`.
 - Tests inclus : toutes les suites CLI (filtrage, génération, sauvegarde, variables, export, stats, CLI sans GUI).
 
@@ -43,15 +43,15 @@
   - `test_gui_without_pyside6_reports_clear_message`
   - `test_cli_runs_without_pyside6`
 
-### 5. Installation CLI propre depuis le wheel
-- `pip install promptforge` (wheel) : aucune dépendance cassée.
+### 5. Installation CLI propre depuis les sources
+- `python -m pip install .` (depuis le répertoire `V0.02.00`) : aucune dépendance cassée.
 - PySide6 absent.
 - `promptforge --version` : `PromptForge v0.2.1`.
 - `promptforge stats` : fonctionne avec une bibliothèque vide.
 - `promptforge-gui` : message explicite et code de sortie 2.
 
-### 5. Installation GUI propre depuis le wheel
-- `pip install "promptforge[gui]"` : installe PySide6 6.12.1 et ses dépendances.
+### 5. Installation GUI propre depuis les sources
+- `python -m pip install -e ".[gui]"` : installe PySide6 6.12.1 et ses dépendances.
 - `pip check` : aucune dépendance cassée.
 - Smoke test Qt réel : `GUI_SMOKE_OK` (fenêtre, un prompt chargé, sélection, fermeture).
 
