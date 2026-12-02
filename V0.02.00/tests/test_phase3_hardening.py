@@ -561,7 +561,7 @@ def test_gui_without_pyside6_reports_clear_message(tmp_path: Path):
     )
     assert result.returncode == 0, result.stderr
     assert "D1_OK" in result.stdout
-    assert 'pip install "promptforge[gui]"' in result.stderr
+    assert 'python -m pip install -e ".[gui]"' in result.stderr
 
 
 def test_cli_runs_without_pyside6(tmp_path: Path):
