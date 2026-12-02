@@ -35,9 +35,9 @@ L'analyse de la situation concernant PyPI a confirmé les faits suivants :
 Aucun nom de package candidat n'a été officiellement enregistré ni réservé sur les trois canaux examine (WinGet, UniGetUI, PyPI). La volonté actuelle est de garder la distribution en tant que package local, sans publication externe sur ces canaux pour le moment.
 
 Les noms qui pourraient être envisagés à l'avenir (non réservés pour l'instant) :
-- `promptforge` (déjà existant sur PyPI mais vide/pourrait être réutilisé)
-- `promptforge-gui` (pour la variante avec interface graphique)
-- `promptforge.cli` (pour la variante CLI uniquement)
+- `promptforge` (déjà occupé sur PyPI par un tiers ; **ne pas présenter comme disponible pour PromptForge Community**)
+- `promptforge-community` (candidat non réservé)
+- `NexaDiag.PromptForgeCommunity` (candidat non réservé pour WinGet)
 
 ## 5.6 Conclusion WinGet / UniGetUI
 

@@ -146,6 +146,10 @@
 - Préparation et validation d'un manifeste WinGet réel (URL/SHA-256 d'un installateur Windows).
 - Aucune soumission WinGet / PyPI effectuée.
 
+## Positionnement
+- PromptForge Community se positionne comme un **espace de travail local** pour structurer, organiser, versionner et réutiliser des prompts.
+- Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
+
 ## Non corrigés (hors scope)
 
 - D2–D5 : Packaging avancé, CI, documentation.

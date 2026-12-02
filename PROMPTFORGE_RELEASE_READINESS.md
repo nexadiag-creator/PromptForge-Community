@@ -49,6 +49,10 @@
 6. **Manifeste WinGet** : aucun créé ni validé (nécessite installateur Windows réel avec URL/SHA-256).
 7. **PyPI** : nom `promptforge` déjà occupé ; `promptforge-community` non réservé.
 
+### Positionnement
+- PromptForge Community se positionne comme un **espace de travail local** pour structurer, organiser, versionner et réutiliser des prompts.
+- Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
+
 ### Compatibilité
 - **Descendante** : Oui. Les données créées avec v0.2.1 restent lisibles après corrections.
 - **Champs manquants** : Les exports incluent maintenant system_prompt et notes ; imports compatibles.

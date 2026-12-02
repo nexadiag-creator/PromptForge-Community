@@ -71,6 +71,10 @@
 - Tests installation, mise à jour, désinstallation, persistance des données utilisateur.
 - Préparation et validation d'un manifeste WinGet réel (URL/SHA-256 d'un installateur Windows).
 
+## Positionnement
+- PromptForge Community se positionne comme un **espace de travail local** pour structurer, organiser, versionner et réutiliser des prompts.
+- Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
+
 ## Non exécutés (limitation d'environnement)
 - Tests GUI/éditeur nécessitant un écran réel (pas offscreen).
 - Tests de persistance sur système de fichiers avec bibliothèque de prompts.

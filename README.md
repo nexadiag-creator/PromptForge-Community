@@ -1,6 +1,6 @@
 # PromptForge
 
-**PromptForge Community** is a free, local-first prompt engineering toolkit.
+**PromptForge Community** is a free, local-first workspace for structuring, organizing, versioning and reusing prompts.
 It creates, organizes, filters and exports prompt text on your machine. It is
 code-only: no prompt library is supplied and no LLM provider is called.
 
