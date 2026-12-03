@@ -11,9 +11,17 @@ PromptForge Community is a free, local-first workspace for structuring, organizi
 
 ## Development setup
 
+From the repository root:
+
 ```bash
 cd V0.02.00
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
+```
+
+For GUI development, install the optional GUI extra as well:
+
+```bash
+python -m pip install -e ".[gui]"
 ```
 
 ## Running tests
