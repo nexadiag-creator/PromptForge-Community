@@ -35,13 +35,28 @@ python -m pip install promptforge-0.2.1-py3-none-any.whl
 
 ### Option B - from the public source
 
+Clone the repository and enter the project directory:
+
 ```bash
 git clone https://github.com/nexadiag-creator/PromptForge-Community.git
 cd PromptForge-Community/V0.02.00
+```
+
+For the lightweight CLI installation:
+
+```bash
+python -m pip install -e .
+```
+
+To add the desktop GUI, install the optional extra:
+
+```bash
 python -m pip install -e ".[gui]"
 ```
 
-The default branch contains the merged v0.2.1 Community code.
+The GUI extra adds PySide6; it is not required for CLI use. These editable
+commands are intended for a local source checkout. The default branch contains
+the merged v0.2.1 Community code.
 
 ## Start PromptForge
 
@@ -97,7 +112,7 @@ For security issues, follow `SECURITY.md` instead of opening a public issue.
 
 ```bash
 cd V0.02.00
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ruff check .
 pytest -q
 ```
