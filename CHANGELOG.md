@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.2.1 - prelaunch candidate
+## 0.2.1 - published release
 
-This entry describes the candidate prepared on `release/v0.2.1-prelaunch`. The
-release, tag and public artifacts are **not** published by this preparation.
+PromptForge Community v0.2.1 is published as a GitHub release. Its wheel and
+source distribution were built from the clean Git archive of tag `v0.2.1`,
+pointing to commit `cabc743b7189712eb9db815499249c14f2096187`.
 
-### Functional corrections inherited from the qualification branch
+This entry documents the contents and changes of that published release. It
+does not describe later documentation or hardening changes on the default
+branch.
+
+### Functional corrections
 
 - CLI `list`, `export` and GUI filters honour `--function` / function selection.
 - Generated prompts no longer overwrite existing prompts when deterministic IDs collide.
@@ -16,24 +21,31 @@ release, tag and public artifacts are **not** published by this preparation.
 
 ### Documentation and metadata
 
-- One consistent description: a free, local-first, code-only prompt engineering tool.
-- LLM names are described as built-in labels, not provider integrations or qualifications.
-- Explicit statement that no LLM provider is called, no key is required and generated text is provider-neutral.
-- Platform claims narrowed: Windows wheel/GUI smoke, Linux CI and Qt offscreen, macOS not qualified.
-- All documented CLI commands and links reviewed; import, export and GUI editing notes corrected.
+- Product positioning describes a free, local-first, code-only prompt workspace.
+- LLM names are built-in labels, not provider integrations or qualifications.
+- No LLM provider is called, no API key is required and generated text is provider-neutral.
+- Platform claims are limited to the demonstrated checks: Windows wheel installation
+  and offscreen GUI smoke, Linux CI and Qt offscreen; macOS is not qualified.
+- CLI commands and links were reviewed; import, export and GUI editing notes corrected.
 - Repository root `LICENSE` added, identical to `V0.02.00/LICENSE`.
 - Project URL metadata added to `pyproject.toml`; no documentation site was invented.
 
 ### Packaging and CI
 
-- Version bumped from 0.2.0 to 0.2.1 in package metadata and user-facing documentation.
+- Package version updated from 0.2.0 to 0.2.1 in metadata and user-facing documentation.
 - Build floor raised to `setuptools>=77.0.3` for valid `project.license` metadata.
 - CI actions upgraded to `actions/checkout@v7` and `actions/setup-python@v7` (Node 24).
 - Dependency audit explicitly limited to audited dependencies; the local package is not on PyPI.
-- Added install check, artifact integrity and clean-venv wheel smoke steps to CI.
+- Install check, artifact integrity and clean-venv wheel smoke steps added to CI.
 
-### Release safety
+### Release contents and limitations
 
-- Historical `v0.2.0` release, tag and assets are unchanged.
-- No prompt library, user data, private report, manifest, secret or API key is included.
-- The Community library starts empty; screenshots are illustrative user-created demo data.
+- The published v0.2.1 release contains the wheel and source distribution listed on
+  the [GitHub release page](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1).
+- No prompt library is bundled; the Community library starts empty.
+- Screenshots are illustrative and use user-created demo data.
+- The release's Windows GUI qualification is limited to the reported offscreen smoke
+  check; physical desktop interaction, Windows 11 and the declared minimum PySide6
+  version have not been fully qualified.
+- Later hardening and documentation updates on `main` are not retroactively part
+  of the immutable v0.2.1 release assets.

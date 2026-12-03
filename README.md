@@ -100,6 +100,7 @@ Override with `PROMPTFORGE_DATA_DIR` if you want your library somewhere else.
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md) - changes included in the published releases
 - `V0.02.00/README.md` - features and library format
 - `V0.02.00/docs/` - user guide, tutorial, generator, development notes
 
