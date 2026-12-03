@@ -1,6 +1,6 @@
 # PromptForge
 
-**PromptForge Community** is a free, local-first prompt engineering toolkit.
+**PromptForge Community** is a free, local-first workspace for structuring, organizing, versioning and reusing prompts.
 It creates, organizes, filters and exports prompt text on your machine. It is
 code-only: no prompt library is supplied and no LLM provider is called.
 
@@ -23,26 +23,43 @@ code-only: no prompt library is supplied and no LLM provider is called.
 
 ## Install
 
-### Option A - from a release
+### Option A - from the v0.2.1 release (local wheel / sdist)
 
-The maintainer will attach `promptforge-0.2.1-py3-none-any.whl` to the v0.2.1 release after review.
-The v0.2.1 release assets are being prepared. The historical v0.2.0 assets remain available and unchanged.
+The [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) provides published distribution assets (wheel and source distribution). GitHub may also display auto-generated source archives (zip/tar.gz) for the tag; those are repository snapshots, not the Python distribution packages.
 
-[Releases](https://github.com/nexadiag-creator/PromptForge-Community/releases)
+After downloading a release asset:
 
 ```bash
-pip install promptforge-0.2.1-py3-none-any.whl
+python -m pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
+The published v0.2.1 wheel matches tag `v0.2.1` and includes PySide6. Post-release
+hardening and GUI guidance fixes merged into `main` are available through Option B.
+
 ### Option B - from the public source
+
+Clone the repository and enter the project directory:
 
 ```bash
 git clone https://github.com/nexadiag-creator/PromptForge-Community.git
 cd PromptForge-Community/V0.02.00
-pip install .
 ```
 
-The default branch contains the merged v0.2.1 Community code.
+For the lightweight CLI installation:
+
+```bash
+python -m pip install -e .
+```
+
+To add the desktop GUI, install the optional extra:
+
+```bash
+python -m pip install -e ".[gui]"
+```
+
+The GUI extra adds PySide6; it is not required for CLI use. These editable
+commands are intended for a local source checkout. The default branch contains
+the v0.2.1 Community code plus post-release hardening and GUI guidance fixes.
 
 ## Start PromptForge
 
@@ -83,6 +100,7 @@ Override with `PROMPTFORGE_DATA_DIR` if you want your library somewhere else.
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md) - changes included in the published releases
 - `V0.02.00/README.md` - features and library format
 - `V0.02.00/docs/` - user guide, tutorial, generator, development notes
 
@@ -98,7 +116,7 @@ For security issues, follow `SECURITY.md` instead of opening a public issue.
 
 ```bash
 cd V0.02.00
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ruff check .
 pytest -q
 ```

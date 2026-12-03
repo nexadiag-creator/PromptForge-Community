@@ -4,16 +4,24 @@ Thank you for your interest in contributing.
 
 ## Scope
 
-PromptForge is a local-first, free prompt engineering toolkit. Contributions should preserve:
+PromptForge Community is a free, local-first workspace for structuring, organizing, versioning and reusing prompts. Contributions should preserve:
 - the code-only packaging model (no private prompt content in distributions),
 - the separation between code and user library data,
 - keeping user prompt libraries separate from the public code repository; do not add private prompt content or user data.
 
 ## Development setup
 
+From the repository root:
+
 ```bash
 cd V0.02.00
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
+```
+
+For GUI development, install the optional GUI extra as well:
+
+```bash
+python -m pip install -e ".[gui]"
 ```
 
 ## Running tests

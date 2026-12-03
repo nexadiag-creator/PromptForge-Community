@@ -8,11 +8,12 @@
 - Branche : `main`
 - Working tree : modifications locales non committées (corrections Phase 1-3)
 
-#### État actuel — PR #3
+#### État historique — PR #3 (clôturée)
 - Branche : `fix/phase3-hardening`
-- Commit source : `5d183439d1510c3dfc3f002b47b8c96f9dabbf3a`
+- Commit source (PR #3) : `5d183439d1510c3dfc3f002b47b8c96f9dabbf3a`
 - Commit cible : `cabc743b7189712eb9db815499249c14f2096187` (main / v0.2.1)
-- Pull Request : #3, ouverte, non fusionnée
+- Pull Request : #3 — **MERGED** dans `main` (commit `4919ce2896223568fd74fa28c5f6adf724ceef73`).
+- PR #4 (correction GUI) — **MERGED** dans `main` (commit `6625a4b2b7fb301c7e3ea05089ef495c3fb8f970`).
 
 ### Corrections appliquées (11 modifications)
 1. **B2** : Éditeur — sauvegarde variantes avant changement (`editor.py`)
@@ -28,6 +29,11 @@
 11. **Correction Windows** : normalisation chemins étendus dans `_resolve_within()` (`library.py`)
 
 ### Validation technique
+
+Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ** (communiqué par OpenCode ou l'utilisateur, non reproduit dans cette passe), **NON VÉRIFIÉ** (contrôle non effectué), **RÉSERVE** (limite connue empêchant une qualification plus forte).
+
+Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des assets GitHub, **CONFIRMÉE** via `gh release view` dans cette passe. Les contrôles réexécutés le 2026-12-03 sont détaillés dans `PROMPTFORGE_FINAL_CLOSURE_REPORT.md` : suite complète en venv propre `101 passed, 4 skipped`, Ruff et `pip check` OK.
+
 | Validation | Résultat |
 |---|---|
 | Ruff | `All checks passed!` |
@@ -36,9 +42,12 @@
 | Tests ciblés Phase 3 | `17 passed, 1 skipped in 2.75s` |
 | Installation CLI (wheel) | Réussie, `pip check` OK, PySide6 absent |
 | Installation GUI (wheel + `[gui]`) | Réussie, PySide6 6.12.1 installé, `pip check` OK, smoke test `GUI_SMOKE_OK` |
-| Build wheel | Construit, 41 465 octets, SHA-256 vérifié |
-| Build sdist | Construit, 57 751 octets, SHA-256 vérifié |
+| Build wheel | Construit (local, rapporté Phase 3), 41 465 octets, SHA-256 `45CD8554...` |
+| Build sdist | Construit (local, rapporté Phase 3), 57 751 octets, SHA-256 `7D22A920...` |
+| Divergence assets release GitHub v0.2.1 | **Expliquée (artefacts retrouvés)** : `gh release view` signale wheel 39 062 octets / SHA-256 `8b6bfb12...` et sdist 50 412 octets / SHA-256 `dd694106...` ; les builds locaux Phase 3 (41 465 / 57 751) ont été retrouvés hors dépôt et correspondent à un snapshot source ultérieur (`5d1834`/`4919ce`). Commit exact du build local non unique. |
 | pip-audit | `No known vulnerabilities found` (paquet local non sur PyPI) |
+
+**RÉSERVE — traçabilité des artefacts** : les fichiers `.whl` / `.tar.gz` des builds locaux ont été retrouvés **hors dépôt** (répertoire local d'artefacts `pf-dist-phase3`) ; leurs tailles et SHA-256 recalculés correspondent aux valeurs rapportées. Le wheel GitHub est équivalent au source du tag `cabc743` (normalisation CRLF) ; le build local correspond à un snapshot source ultérieur compatible avec `5d1834`/`4919ce`. Divergence expliquée ; le commit exact du build local n'est pas unique. Aucun asset remplacé.
 
 ### Risques résiduels
 1. **Validation visuelle humaine** : non effectuée sur écran Windows réel.
@@ -47,7 +56,11 @@
 4. **Installateur Windows** : aucun installateur natif (EXE/MSI/MSIX) créé ni qualifié.
 5. **Mises à jour / désinstallation / persistance** : non testées.
 6. **Manifeste WinGet** : aucun créé ni validé (nécessite installateur Windows réel avec URL/SHA-256).
-7. **PyPI** : nom `promptforge` déjà occupé ; `promptforge-community` non réservé.
+7. **PyPI** : nom `promptforge` signalé comme occupé par un tiers (état de référence, **non re-vérifié en direct**) ; `promptforge-community` candidat non réservé ; `NexaDiag.PromptForgeCommunity` candidat WinGet non soumis.
+
+### Positionnement
+- PromptForge Community est un espace de travail **gratuit et local-first** pour structurer, organiser, versionner et réutiliser des prompts.
+- Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
 
 ### Compatibilité
 - **Descendante** : Oui. Les données créées avec v0.2.1 restent lisibles après corrections.
@@ -58,19 +71,27 @@
 - **Taille JSON** : Fichiers > 2 Mo déclenchent `PromptValidationError` lors du chargement.
 - **PySide6** : Installation CLI sans PySide6 possible ; GUI via `python -m pip install -e ".[gui]"`.
 
-## Verdict
-**GO SOUS CONDITIONS** — Le code local est qualifié techniquement avec toutes les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte.
+## Interprétation des verdicts — Phase 3 et Phase 5
+
+Le verdict **GO SOUS CONDITIONS** ci-dessous est le verdict historique de préparation technique Phase 3, fondé sur des résultats rapportés. Il ne constitue ni une approbation de distribution générale, ni une qualification Windows native, ni le verdict de clôture documentaire Phase 5.
+
+La Phase 5 documentaire utilise son propre verdict : **DOCUMENTATION PARTIELLEMENT CORRIGÉE — RÉSERVES**. Ces évaluations portent sur des périmètres et des dates différents et ne doivent pas être fusionnées.
+
+## Verdict historique Phase 3
+**GO SOUS CONDITIONS** — Sur la base de résultats **RAPPORTÉS** (non reproduits indépendamment dans cette passe), le code local est décrit comme techniquement prêt avec les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte. **NON VÉRIFIÉ** : qualification Windows physique, installation/désinstallation/persistance.
 
 Conditions **obligatoires** avant une éventuelle candidate v0.2.2 :
 1. Créer et qualifier un installateur Windows natif (EXE/MSI/MSIX) avec installation, mise à jour, désinstallation, persistance données.
 2. Valider visuellement la GUI sur écran Windows (Windows 10 et 11).
 3. Tester la version minimale `PySide6>=6.6` compatible.
 4. Préparer un manifeste WinGet avec artefacts réels (URL + SHA-256 vérifiés) et valider localement.
-5. Décider du nom PyPI (éviter `promptforge` occupé) et préparer la publication si souhaité.
+5. Décider d'un nom PyPI (éviter `promptforge`, signalé occupé par un tiers — état de référence non re-vérifié en direct) ; `promptforge-community` reste un candidat non réservé, et préparer la publication si souhaité.
 
-Conditions **optionnelles** :
-- Documenter les commandes d'installation CLI vs GUI.
-- Valider scénarios de mise à jour depuis v0.2.1.
+Documentation désormais présente dans ce dossier :
+- Les commandes CLI et GUI sont documentées ci-dessous ; cela ne vaut pas qualification sur une machine Windows physique.
+
+Condition restant à traiter avant une candidate :
+- Valider les scénarios de mise à jour depuis v0.2.1.
 
 ## Chemin vers v0.2.2
 Une future candidate v0.2.2 doit inclure :
@@ -89,9 +110,9 @@ Une future candidate v0.2.2 doit inclure :
 - **Paquet Windows** : Non créé.
 - **Manifeste WinGet** : Non créé.
 - **Visibilité UniGetUI** : Non confirmée (dépend WinGet + PyPI).
-- **Installation CLI testée** : Oui — installation locale `python -m pip install -e .` OK (développement).
-- **Installation GUI testée** : Oui — installation locale `python -m pip install -e ".[gui]"` OK (développement).
-- **PyPI** : nom `promptforge` occupé par un tiers tiers ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
+- **Installation CLI rapportée** : Oui (**RAPPORTÉ**) — installation locale `python -m pip install -e .` OK (développement).
+- **Installation GUI rapportée** : Oui (**RAPPORTÉ**) — installation locale `python -m pip install -e ".[gui]"` OK (développement).
+- **PyPI** : nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct) ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
 
 ## Installation
 ### Installation CLI (recommandée)

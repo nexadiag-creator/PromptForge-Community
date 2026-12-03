@@ -1,5 +1,7 @@
 # Audit contradictoire indépendant de PromptForge Community v0.2.1 - Version finale
 
+> **Note de périmètre (2026-12-03)** : ce document est un audit **historique** de la Phase 3. Les correctifs décrits ont été appliqués localement puis intégrés à `main` via la PR #3, **après** le tag `v0.2.1`. Les assets publiés de la release `v0.2.1` correspondent au tag `cabc743` et n'incluent pas ces correctifs. Le verdict global de qualification est `QUALIFICATION INCOMPLÈTE` (voir `PROMPTFORGE_FINAL_CLOSURE_REPORT.md`).
+
 ## Verdict global
 **AUDIT TERMINÉ** — Les 23 constats de l'audit externe ont été analysés, 18 conclusions motivées ont été formulées.
 
