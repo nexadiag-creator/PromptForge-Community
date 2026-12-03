@@ -71,7 +71,13 @@ Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des 
 - **Taille JSON** : Fichiers > 2 Mo déclenchent `PromptValidationError` lors du chargement.
 - **PySide6** : Installation CLI sans PySide6 possible ; GUI via `python -m pip install -e ".[gui]"`.
 
-## Verdict
+## Interprétation des verdicts — Phase 3 et Phase 5
+
+Le verdict **GO SOUS CONDITIONS** ci-dessous est le verdict historique de préparation technique Phase 3, fondé sur des résultats rapportés. Il ne constitue ni une approbation de distribution générale, ni une qualification Windows native, ni le verdict de clôture documentaire Phase 5.
+
+La Phase 5 documentaire utilise son propre verdict : **DOCUMENTATION PARTIELLEMENT CORRIGÉE — RÉSERVES**. Ces évaluations portent sur des périmètres et des dates différents et ne doivent pas être fusionnées.
+
+## Verdict historique Phase 3
 **GO SOUS CONDITIONS** — Sur la base de résultats **RAPPORTÉS** (non reproduits indépendamment dans cette passe), le code local est décrit comme techniquement prêt avec les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte. **NON VÉRIFIÉ** : qualification Windows physique, installation/désinstallation/persistance.
 
 Conditions **obligatoires** avant une éventuelle candidate v0.2.2 :
@@ -81,9 +87,11 @@ Conditions **obligatoires** avant une éventuelle candidate v0.2.2 :
 4. Préparer un manifeste WinGet avec artefacts réels (URL + SHA-256 vérifiés) et valider localement.
 5. Décider d'un nom PyPI (éviter `promptforge`, signalé occupé par un tiers — état de référence non re-vérifié en direct) ; `promptforge-community` reste un candidat non réservé, et préparer la publication si souhaité.
 
-Conditions **optionnelles** :
-- Documenter les commandes d'installation CLI vs GUI.
-- Valider scénarios de mise à jour depuis v0.2.1.
+Documentation désormais présente dans ce dossier :
+- Les commandes CLI et GUI sont documentées ci-dessous ; cela ne vaut pas qualification sur une machine Windows physique.
+
+Condition restant à traiter avant une candidate :
+- Valider les scénarios de mise à jour depuis v0.2.1.
 
 ## Chemin vers v0.2.2
 Une future candidate v0.2.2 doit inclure :
