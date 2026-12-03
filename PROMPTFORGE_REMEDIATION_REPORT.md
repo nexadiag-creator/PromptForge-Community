@@ -1,6 +1,9 @@
 # PromptForge Community v0.2.1 — Rapport de remédiation technique (Phase 3 clôturée)
 
-## État initial
+## État initial historique — Phase 3
+
+> Cette section décrit l'état observé au début des travaux Phase 1–3. Elle ne décrit pas l'état actuel du working tree ni la branche courante de la PR documentaire Phase 5.
+
 - Dépôt : `E:\Projects\21_11-DEV_Concurrentiel (PromptForge)`
 - Commit de référence : `cabc743b7189712eb9db815499249c14f2096187`
 - Branche : `main`
@@ -126,6 +129,8 @@
 | Correction Windows | implicite via tests de sauvegarde |
 
 ## Résultats de validation RAPPORTÉS (Phase 3 — non reproduits dans cette passe)
+
+Tous les résultats et tailles/checksums de builds locaux ci-dessous sont des éléments historiques rapportés. Ils ne représentent pas une exécution de tests ni une reconstruction d'artefacts pendant la Phase 5.
 
 Niveaux de preuve : **CONFIRMÉ** (preuve directe), **RAPPORTÉ** (communiqué, non reproduit ici), **NON VÉRIFIÉ**, **RÉSERVE**.
 
