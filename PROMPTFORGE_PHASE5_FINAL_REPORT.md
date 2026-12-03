@@ -7,7 +7,7 @@
 
 ## 1. Résumé exécutif
 
-La Phase 5 s'est achevée sur les plans suivants : synchronisation GitHub, vérification des intégrations, qualification technique ciblée, cohérence du positionnement et préparation de la distribution.
+La Phase 5 documentaire a consolidé la synchronisation GitHub, la traçabilité des changements, la cohérence du positionnement public et la préparation documentaire de la distribution. Elle n'a pas achevé la qualification Windows physique ni qualifié les canaux PyPI/WinGet/UniGetUI.
 
 ### Verdict unique
 
@@ -33,7 +33,9 @@ Ces éléments ne sont pas des anomalies de code identifiées : ils relèvent de
 
 ---
 
-## 2. État initial du dépôt local (inventaire)
+## 2. État historique de référence du dépôt local (inventaire)
+
+> Les valeurs ci-dessous décrivent le point de référence `main` utilisé pour la clôture des PR #3 et #4. Elles ne représentent pas le HEAD actuel de la branche documentaire de la PR #5.
 
 | Élément | Valeur |
 |---|---|
