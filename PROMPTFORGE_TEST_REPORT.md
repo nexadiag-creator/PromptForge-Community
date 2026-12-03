@@ -7,7 +7,7 @@
 
 ## Tests exécutés (résultats RAPPORTÉS de Phase 3)
 
-Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ** (communiqué par OpenCode ou l'utilisateur, non reproduit dans cette passe), **NON VÉRIFIÉ** (contrôle non effectué), **RÉSERVE** (limite connue empêchant une qualification plus forte). Les résultats ci-dessous sont **RAPPORTÉS** ; aucun test n'a été rejoué dans cette passe documentaire.
+Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ** (communiqué par OpenCode ou l'utilisateur, non reproduit dans cette passe), **NON VÉRIFIÉ** (contrôle non effectué), **RÉSERVE** (limite connue empêchant une qualification plus forte). Les résultats ci-dessous sont les valeurs **RAPPORTÉES** de la Phase 3. Les contrôles réellement réexécutés le 2026-12-03 sont consignés dans `PROMPTFORGE_FINAL_CLOSURE_REPORT.md` ; la suite GUI y a été reproduite à l'identique en nombre (`101 passed, 4 skipped`).
 
 ### 1. Ruff (linting)
 - Résultat : `All checks passed!` sur `src` et `tests`.
@@ -57,9 +57,9 @@ Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ*
 - Smoke test Qt réel : `GUI_SMOKE_OK` (fenêtre, un prompt chargé, sélection, fermeture).
 
 ### 7. Build réel
-- Wheel : `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`) — **build local rapporté en Phase 3**.
-- Sdist : `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`) — **build local rapporté en Phase 3**.
-- **Divergence constatée (non arbitrée)** : les assets de la release GitHub `v0.2.1` observés via `gh release view` (2 assets uploadés) présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Les deux ensembles sont consignés comme sources distinctes ; aucune valeur n’est retenue comme unique vérité sans réconciliation. **RÉSERVE** : aucun `.whl` / `.tar.gz` local correspondant n'est présent dans le dépôt ; les chiffres Phase 3 ne sont pas recomputables ici.
+- Wheel : `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`) — **fichier historique retrouvé hors dépôt (`pf-dist-phase3`) ; empreinte recalculée identique**.
+- Sdist : `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`) — **fichier historique retrouvé hors dépôt ; empreinte recalculée identique**.
+- **Divergence constatée (expliquée)** : les assets de la release GitHub `v0.2.1` observés via `gh release view` (2 assets uploadés) présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Les fichiers Phase 3 ont été retrouvés hors dépôt avec les empreintes rapportées. Le wheel GitHub est équivalent au source du tag `cabc743` (CRLF normalisé) ; le build local provient d'un snapshot ultérieur compatible avec `5d1834`/`4919ce`. **RÉSERVE** : commit exact du build local non unique ; aucun asset remplacé.
 
 ### 8. pip-audit
 - Résultat : `No known vulnerabilities found`.
@@ -89,6 +89,6 @@ Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ*
 - Tests ciblés : 17 passed, 1 skipped.
 - Installation CLI : OK.
 - Installation GUI : OK.
-- Build : wheel et sdist **RAPPORTÉS** Phase 3 ; SHA-256 consignés mais non revérifiés ici (artefacts absents du dépôt). Divergence avec les assets GitHub — arbitrage non effectué.
+- Build : wheel et sdist Phase 3 **CONFIRMÉS** (fichiers retrouvés hors dépôt ; tailles/SHA-256 recalculés identiques aux valeurs rapportées). Le wheel GitHub est équivalent au source du tag `cabc743` (CRLF normalisé) ; le build local provient d'un snapshot ultérieur compatible avec `5d1834`/`4919ce`. Commit exact du build local **NON VÉRIFIÉ** ; aucun asset remplacé.
 - Audits : pip-audit OK.
 - Aucun test existant n'a été cassé par les corrections.

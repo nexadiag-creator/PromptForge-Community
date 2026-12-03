@@ -4,7 +4,7 @@
 
 > Cette section décrit l'état observé au début des travaux Phase 1–3. Elle ne décrit pas l'état actuel du working tree ni la branche courante de la PR documentaire Phase 5.
 
-- Dépôt : `E:\Projects\21_11-DEV_Concurrentiel (PromptForge)`
+- Dépôt : checkout local de PromptForge Community (chemin absolu retiré de la documentation publique)
 - Commit de référence : `cabc743b7189712eb9db815499249c14f2096187`
 - Branche : `main`
 - Version : v0.2.1 (release publique inchangée)
@@ -130,7 +130,7 @@
 
 ## Résultats de validation RAPPORTÉS (Phase 3 — non reproduits dans cette passe)
 
-Tous les résultats et tailles/checksums de builds locaux ci-dessous sont des éléments historiques rapportés. Ils ne représentent pas une exécution de tests ni une reconstruction d'artefacts pendant la Phase 5.
+Tous les résultats et tailles/checksums de builds locaux ci-dessous sont des éléments historiques rapportés. Ils ne représentent pas une exécution de tests ni une reconstruction d'artefacts pendant la Phase 5. Les contrôles réexécutés le 2026-12-03 sont consignés dans `PROMPTFORGE_FINAL_CLOSURE_REPORT.md`.
 
 Niveaux de preuve : **CONFIRMÉ** (preuve directe), **RAPPORTÉ** (communiqué, non reproduit ici), **NON VÉRIFIÉ**, **RÉSERVE**.
 
@@ -140,8 +140,8 @@ Niveaux de preuve : **CONFIRMÉ** (preuve directe), **RAPPORTÉ** (communiqué, 
 - **Tests ciblés Phase 3** (`test_phase3_hardening.py`) : `17 passed, 1 skipped in 2.75s`.
 - **Installation CLI propre depuis les sources** : `pip check` OK, PySide6 absent, `promptforge --version`/`stats` fonctionnels, `promptforge-gui` message explicite + code 2.
 - **Installation GUI propre depuis les sources + `[gui]`** : PySide6 6.12.1 installé, `pip check` OK, smoke test Qt réel (`GUI_SMOKE_OK`).
-- **Build (RAPPORTÉ Phase 3 — communiqué, non reproduit ici)** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`). Artefacts locaux absents du dépôt : chiffres non recomputables ici ; divergence documentée — arbitrage non effectué.
-- **Divergence constatée (non arbitrée)** : les assets de la release GitHub `v0.2.1` observés via `gh release view` présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Source à réconcilier avant toute affirmation unique de checksum.
+- **Build (Phase 3)** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`). Fichiers retrouvés hors dépôt (`pf-dist-phase3`) ; tailles et empreintes recalculées identiques aux valeurs rapportées.
+- **Divergence avec les assets GitHub (expliquée)** : les assets de la release `v0.2.1` observés via `gh release view` présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Le wheel GitHub est équivalent au source du tag `cabc743` (normalisation CRLF) ; le build local provient d'un snapshot source ultérieur compatible avec `5d1834`/`4919ce`. Commit exact du build local **NON VÉRIFIÉ** ; aucun asset remplacé.
 - **pip-audit** : `No known vulnerabilities found` (paquet local non audité car absent de PyPI).
 
 ## Limites de qualification restantes

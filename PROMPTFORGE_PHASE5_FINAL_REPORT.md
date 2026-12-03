@@ -17,7 +17,7 @@ La clôture porte sur la documentation Phase 5 : les documents sont cohérents e
 
 1. la **qualification Windows réelle sur écran physique** (NON VÉRIFIÉ) ;
 2. les **tests de persistance / désinstallation / mise à jour** sur système réel (NON VÉRIFIÉ) ;
-3. la **divergence des checksums** entre builds locaux rapportés et assets GitHub observés (arbitrage non effectué) ;
+3. la **provenance des artefacts** : divergence expliquée par deux builds distincts, mais commit exact du build local historique **NON VÉRIFIÉ** ;
 4. l'absence d'installateur natif qualifié et de manifeste WinGet soumis (RÉSERVE).
 
 Ces éléments ne sont pas des anomalies de code identifiées : ils relèvent de limites d'environnement, de preuve et de validation terrain.
@@ -147,8 +147,8 @@ Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`), aucune dépendance,
 |---|---|---|
 | Release GitHub `v0.2.1` | ✅ **Vérifié (GitHub)** | `gh release view v0.2.1` : 2 assets uploadés (wheel + sdist), non draft, non prerelease, tag sur `cabc743b7189712eb9db815499249c14f2096187`. |
 | Assets uploadés (observés GitHub) | ✅ **Vérifié (GitHub API)** | `promptforge-0.2.1-py3-none-any.whl` (39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2`), `promptforge-0.2.1.tar.gz` (50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). |
-| Builds locaux Phase 3 (rapportés) | ⚠️ **RAPPORTÉ — divergence** | Rapports Phase 3 consignent wheel 41 465 octets / SHA-256 `45CD8554...` et sdist 57 751 octets / SHA-256 `7D22A920...`. **Divergence avec les assets GitHub observés — arbitrage non effectué.** |
-| Artefacts locaux Phase 3 | ⚠️ **NON VÉRIFIÉ** | Aucun fichier `.whl` / `.tar.gz` correspondant n'est présent dans le dépôt (`git ls-files` et recherche récursive sans résultat) : l'identité exacte des builds locaux ne peut pas être réétablie ici. Divergence documentée — arbitrage non effectué. |
+| Builds locaux Phase 3 | ✅ **CONFIRMÉ (fichiers)** | Fichiers retrouvés hors dépôt dans le répertoire local d'artefacts `pf-dist-phase3` : wheel 41 465 octets / SHA-256 `45CD8554...` et sdist 57 751 octets / SHA-256 `7D22A920...` ; tailles et empreintes recalculées identiques aux valeurs rapportées. |
+| Provenance des artefacts | ⚠️ **RÉSERVE — commit exact** | Le wheel GitHub est équivalent au source du tag `cabc743` (normalisation CRLF) ; le build local correspond à un snapshot source ultérieur, compatible avec `5d1834`/`4919ce`. Divergence expliquée ; le commit exact du build local n'est pas unique. Aucun asset remplacé. |
 | PyPI | ❌ **Non publié** | Nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct). |
 | WinGet | ❌ **Aucun manifeste soumis** | Aucun manifeste créé/soumis. |
 | UniGetUI | ❌ **Non vérifié** | Dépend de WinGet + PyPI. |
@@ -168,7 +168,7 @@ Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`), aucune dépendance,
 **DOCUMENTATION PARTIELLEMENT CORRIGÉE — RÉSERVES**
 
 - La documentation Phase 5 est finalisée, cohérente et traçable ; la PR #5 reste ouverte et non fusionnée.
-- Les réserves (Windows physique, persistance, provenance des artefacts, distribution) demeurent et relèvent d'une future étape de qualification dédiée.
+- Les réserves (Windows physique, persistance, commit exact du build local, distribution) demeurent et relèvent d'une future étape de qualification dédiée. Le verdict global est `QUALIFICATION INCOMPLÈTE` (voir `PROMPTFORGE_FINAL_CLOSURE_REPORT.md`).
 - Aucune fusion, publication, modification de tag ou de release n'a été effectuée dans le cadre de la clôture.
 
 ---

@@ -32,7 +32,7 @@
 
 Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ** (communiqué par OpenCode ou l'utilisateur, non reproduit dans cette passe), **NON VÉRIFIÉ** (contrôle non effectué), **RÉSERVE** (limite connue empêchant une qualification plus forte).
 
-Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des assets GitHub, **CONFIRMÉE** via `gh release view` dans cette passe.
+Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des assets GitHub, **CONFIRMÉE** via `gh release view` dans cette passe. Les contrôles réexécutés le 2026-12-03 sont détaillés dans `PROMPTFORGE_FINAL_CLOSURE_REPORT.md` : suite complète en venv propre `101 passed, 4 skipped`, Ruff et `pip check` OK.
 
 | Validation | Résultat |
 |---|---|
@@ -44,10 +44,10 @@ Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des 
 | Installation GUI (wheel + `[gui]`) | Réussie, PySide6 6.12.1 installé, `pip check` OK, smoke test `GUI_SMOKE_OK` |
 | Build wheel | Construit (local, rapporté Phase 3), 41 465 octets, SHA-256 `45CD8554...` |
 | Build sdist | Construit (local, rapporté Phase 3), 57 751 octets, SHA-256 `7D22A920...` |
-| Divergence assets release GitHub v0.2.1 | **Constatée (non arbitrée)** : `gh release view` signale wheel 39 062 octets / SHA-256 `8b6bfb12...` et sdist 50 412 octets / SHA-256 `dd694106...`. Sources distinctes à réconcilier. |
+| Divergence assets release GitHub v0.2.1 | **Expliquée (artefacts retrouvés)** : `gh release view` signale wheel 39 062 octets / SHA-256 `8b6bfb12...` et sdist 50 412 octets / SHA-256 `dd694106...` ; les builds locaux Phase 3 (41 465 / 57 751) ont été retrouvés hors dépôt et correspondent à un snapshot source ultérieur (`5d1834`/`4919ce`). Commit exact du build local non unique. |
 | pip-audit | `No known vulnerabilities found` (paquet local non sur PyPI) |
 
-**RÉSERVE — traçabilité des artefacts** : aucun `.whl` / `.tar.gz` correspondant aux builds locaux n'est présent dans le dépôt ; les chiffres locaux ne peuvent pas être recomputés ici. Divergence documentée — arbitrage non effectué.
+**RÉSERVE — traçabilité des artefacts** : les fichiers `.whl` / `.tar.gz` des builds locaux ont été retrouvés **hors dépôt** (répertoire local d'artefacts `pf-dist-phase3`) ; leurs tailles et SHA-256 recalculés correspondent aux valeurs rapportées. Le wheel GitHub est équivalent au source du tag `cabc743` (normalisation CRLF) ; le build local correspond à un snapshot source ultérieur compatible avec `5d1834`/`4919ce`. Divergence expliquée ; le commit exact du build local n'est pas unique. Aucun asset remplacé.
 
 ### Risques résiduels
 1. **Validation visuelle humaine** : non effectuée sur écran Windows réel.

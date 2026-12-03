@@ -33,6 +33,9 @@ After downloading a release asset:
 python -m pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
+The published v0.2.1 wheel matches tag `v0.2.1` and includes PySide6. Post-release
+hardening and GUI guidance fixes merged into `main` are available through Option B.
+
 ### Option B - from the public source
 
 Clone the repository and enter the project directory:
@@ -56,7 +59,7 @@ python -m pip install -e ".[gui]"
 
 The GUI extra adds PySide6; it is not required for CLI use. These editable
 commands are intended for a local source checkout. The default branch contains
-the merged v0.2.1 Community code.
+the v0.2.1 Community code plus post-release hardening and GUI guidance fixes.
 
 ## Start PromptForge
 
