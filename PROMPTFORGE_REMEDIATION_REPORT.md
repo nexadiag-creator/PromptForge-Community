@@ -125,15 +125,17 @@
 | D1 | `test_gui_without_pyside6_reports_clear_message`, `test_cli_runs_without_pyside6` (sous-processus isolés) |
 | Correction Windows | implicite via tests de sauvegarde |
 
-## Résultats de validation réels (Phase 3)
+## Résultats de validation RAPPORTÉS (Phase 3 — non reproduits dans cette passe)
 
-- **Ruff** : `All checks passed!` sur `src` et `tests`.
+Niveaux de preuve : **CONFIRMÉ** (preuve directe), **RAPPORTÉ** (communiqué, non reproduit ici), **NON VÉRIFIÉ**, **RÉSERVE**.
+
+- **Ruff** : `All checks passed!` sur `src` et `tests` (**RAPPORTÉ**).
 - **Suite GUI (PySide6 6.12.1, `QT_QPA_PLATFORM=offscreen`)** : `101 passed, 4 skipped in 23.96s`.
 - **Suite CLI-only (sans PySide6)** : `68 passed, 14 skipped in 20.11s`.
 - **Tests ciblés Phase 3** (`test_phase3_hardening.py`) : `17 passed, 1 skipped in 2.75s`.
 - **Installation CLI propre depuis les sources** : `pip check` OK, PySide6 absent, `promptforge --version`/`stats` fonctionnels, `promptforge-gui` message explicite + code 2.
 - **Installation GUI propre depuis les sources + `[gui]`** : PySide6 6.12.1 installé, `pip check` OK, smoke test Qt réel (`GUI_SMOKE_OK`).
-- **Build (rapporté Phase 3, preuve locale)** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`).
+- **Build (RAPPORTÉ Phase 3 — communiqué, non reproduit ici)** : wheel `promptforge-0.2.1-py3-none-any.whl` (41 465 octets, SHA-256 `45CD8554266DBB33A1520EF29C96326FDA792C02BDF0538EE17EB280432A0B6B`), sdist `promptforge-0.2.1.tar.gz` (57 751 octets, SHA-256 `7D22A9203B85E8B9058157F07FE00C03234CE6AAF6015860AD28DB85EEBC3881`). Artefacts locaux absents du dépôt : chiffres non recomputables ici ; divergence documentée — arbitrage non effectué.
 - **Divergence constatée (non arbitrée)** : les assets de la release GitHub `v0.2.1` observés via `gh release view` présentent des tailles/digests différents (wheel 39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2` ; sdist 50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). Source à réconcilier avant toute affirmation unique de checksum.
 - **pip-audit** : `No known vulnerabilities found` (paquet local non audité car absent de PyPI).
 
@@ -148,7 +150,7 @@
 - Aucune soumission WinGet / PyPI effectuée.
 
 ## Positionnement
-- PromptForge Community se positionne comme un **espace de travail local** pour structurer, organiser, versionner et réutiliser des prompts.
+- PromptForge Community est un espace de travail **gratuit et local-first** pour structurer, organiser, versionner et réutiliser des prompts.
 - Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
 
 ## Non corrigés (hors scope)

@@ -29,6 +29,11 @@
 11. **Correction Windows** : normalisation chemins étendus dans `_resolve_within()` (`library.py`)
 
 ### Validation technique
+
+Niveaux de preuve : **CONFIRMÉ** (preuve directe vérifiable ici), **RAPPORTÉ** (communiqué par OpenCode ou l'utilisateur, non reproduit dans cette passe), **NON VÉRIFIÉ** (contrôle non effectué), **RÉSERVE** (limite connue empêchant une qualification plus forte).
+
+Les résultats ci-dessous sont **RAPPORTÉS** (Phase 3), sauf la divergence des assets GitHub, **CONFIRMÉE** via `gh release view` dans cette passe.
+
 | Validation | Résultat |
 |---|---|
 | Ruff | `All checks passed!` |
@@ -42,6 +47,8 @@
 | Divergence assets release GitHub v0.2.1 | **Constatée (non arbitrée)** : `gh release view` signale wheel 39 062 octets / SHA-256 `8b6bfb12...` et sdist 50 412 octets / SHA-256 `dd694106...`. Sources distinctes à réconcilier. |
 | pip-audit | `No known vulnerabilities found` (paquet local non sur PyPI) |
 
+**RÉSERVE — traçabilité des artefacts** : aucun `.whl` / `.tar.gz` correspondant aux builds locaux n'est présent dans le dépôt ; les chiffres locaux ne peuvent pas être recomputés ici. Divergence documentée — arbitrage non effectué.
+
 ### Risques résiduels
 1. **Validation visuelle humaine** : non effectuée sur écran Windows réel.
 2. **Version minimale PySide6** : testé uniquement avec 6.12.1 ; la borne `>=6.6` non validée.
@@ -49,10 +56,10 @@
 4. **Installateur Windows** : aucun installateur natif (EXE/MSI/MSIX) créé ni qualifié.
 5. **Mises à jour / désinstallation / persistance** : non testées.
 6. **Manifeste WinGet** : aucun créé ni validé (nécessite installateur Windows réel avec URL/SHA-256).
-7. **PyPI** : nom `promptforge` déjà occupé ; `promptforge-community` non réservé.
+7. **PyPI** : nom `promptforge` signalé comme occupé par un tiers (état de référence, **non re-vérifié en direct**) ; `promptforge-community` candidat non réservé ; `NexaDiag.PromptForgeCommunity` candidat WinGet non soumis.
 
 ### Positionnement
-- PromptForge Community se positionne comme un **espace de travail local** pour structurer, organiser, versionner et réutiliser des prompts.
+- PromptForge Community est un espace de travail **gratuit et local-first** pour structurer, organiser, versionner et réutiliser des prompts.
 - Il **n'exécute pas** de requêtes LLM et **n'évalue pas** les sorties de modèles.
 
 ### Compatibilité
@@ -65,14 +72,14 @@
 - **PySide6** : Installation CLI sans PySide6 possible ; GUI via `python -m pip install -e ".[gui]"`.
 
 ## Verdict
-**GO SOUS CONDITIONS** — Le code local est qualifié techniquement avec toutes les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte.
+**GO SOUS CONDITIONS** — Sur la base de résultats **RAPPORTÉS** (non reproduits indépendamment dans cette passe), le code local est décrit comme techniquement prêt avec les corrections de sécurité, fiabilité et packaging appliquées. La release publique v0.2.1 reste intacte. **NON VÉRIFIÉ** : qualification Windows physique, installation/désinstallation/persistance.
 
 Conditions **obligatoires** avant une éventuelle candidate v0.2.2 :
 1. Créer et qualifier un installateur Windows natif (EXE/MSI/MSIX) avec installation, mise à jour, désinstallation, persistance données.
 2. Valider visuellement la GUI sur écran Windows (Windows 10 et 11).
 3. Tester la version minimale `PySide6>=6.6` compatible.
 4. Préparer un manifeste WinGet avec artefacts réels (URL + SHA-256 vérifiés) et valider localement.
-5. Décider du nom PyPI (éviter `promptforge` occupé) et préparer la publication si souhaité.
+5. Décider d'un nom PyPI (éviter `promptforge`, signalé occupé par un tiers — état de référence non re-vérifié en direct) ; `promptforge-community` reste un candidat non réservé, et préparer la publication si souhaité.
 
 Conditions **optionnelles** :
 - Documenter les commandes d'installation CLI vs GUI.
@@ -95,8 +102,8 @@ Une future candidate v0.2.2 doit inclure :
 - **Paquet Windows** : Non créé.
 - **Manifeste WinGet** : Non créé.
 - **Visibilité UniGetUI** : Non confirmée (dépend WinGet + PyPI).
-- **Installation CLI testée** : Oui — installation locale `python -m pip install -e .` OK (développement).
-- **Installation GUI testée** : Oui — installation locale `python -m pip install -e ".[gui]"` OK (développement).
+- **Installation CLI rapportée** : Oui (**RAPPORTÉ**) — installation locale `python -m pip install -e .` OK (développement).
+- **Installation GUI rapportée** : Oui (**RAPPORTÉ**) — installation locale `python -m pip install -e ".[gui]"` OK (développement).
 - **PyPI** : nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct) ; PromptForge Community n'est pas publié sur PyPI. Les noms `promptforge-community` et `NexaDiag.PromptForgeCommunity` sont des candidats non réservés.
 
 ## Installation

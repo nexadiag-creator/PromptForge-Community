@@ -11,23 +11,25 @@ La Phase 5 s'est achevée sur les plans suivants : synchronisation GitHub, véri
 
 ### Verdict unique
 
-**QUALIFIÉ SOUS CONDITIONS**
+**DOCUMENTATION PARTIELLEMENT CORRIGÉE — RÉSERVES**
 
-Le projet PromptForge Community est, au moment de la clôture, **techniquement propre, documenté honnêtement et synchronisé avec GitHub** sur les points vérifiés. Les conditions résiduelles non comblées concernent exclusivement :
+La clôture porte sur la documentation Phase 5 : les documents sont cohérents et traçables sur les points vérifiés, mais le produit n'est **pas** qualifié pour une distribution générale. Les réserves explicitement documentées concernent :
 
-1. la **qualification Windows réelle sur écran physique** ;
-2. les **tests de persistance / désinstallation / mise à jour** sur système réel.
+1. la **qualification Windows réelle sur écran physique** (NON VÉRIFIÉ) ;
+2. les **tests de persistance / désinstallation / mise à jour** sur système réel (NON VÉRIFIÉ) ;
+3. la **divergence des checksums** entre builds locaux rapportés et assets GitHub observés (arbitrage non effectué) ;
+4. l'absence d'installateur natif qualifié et de manifeste WinGet soumis (RÉSERVE).
 
-Ces éléments ne sont pas des anomalies de code : ils relèvent de limites d'environnement et de validation terrain.
+Ces éléments ne sont pas des anomalies de code identifiées : ils relèvent de limites d'environnement, de preuve et de validation terrain.
 
 ### Nature des preuves
 
-| Catégorie | Description |
-|---|---|
-| **Faits vérifiés sur GitHub** | État PR #3/#4/#5, HEAD `origin/main`, tag `v0.2.1`, assets release v0.2.1 observés via `gh`. |
-| **Résultats rapportés (exécution locale)** | Tests pytest/ruff exécutés localement dans cette clôture ; builds Phase 3 consignés dans les rapports précédents. |
-| **Non reproductibles depuis l'environnement courant** | Qualification Windows physique, tests persistance/désinstallation/mise à jour, validation visuelle GUI. |
-| **Hypothèses / limites** | Toute affirmation non vérifiée en direct est marquée comme telle ; les divergences de checksums sont consignées sans arbitrage. |
+| Niveau | Définition | Application dans ce rapport |
+|---|---|---|
+| **CONFIRMÉ** | Preuve directement disponible et vérifiable ici. | État GitHub (PR #3/#4/#5, `origin/main`, tag `v0.2.1`, assets release observés via `gh`) et contenu des documents du dépôt. |
+| **RAPPORTÉ** | Résultat communiqué par OpenCode ou l'utilisateur, non reproduit indépendamment dans cette passe. | Tests pytest/ruff locaux de la clôture précédente ; builds Phase 3 consignés dans les rapports. |
+| **NON VÉRIFIÉ** | Contrôle non effectué ou preuve absente. | Qualification Windows physique, tests persistance/désinstallation/mise à jour, validation visuelle GUI, version minimale PySide6. |
+| **RÉSERVE** | Limite connue empêchant une qualification plus forte. | Divergence checksums non arbitrée, absence d'installateur natif, absence de manifeste WinGet, noms PyPI/WinGet non revérifiés en direct. |
 
 ---
 
@@ -143,7 +145,8 @@ Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`), aucune dépendance,
 |---|---|---|
 | Release GitHub `v0.2.1` | ✅ **Vérifié (GitHub)** | `gh release view v0.2.1` : 2 assets uploadés (wheel + sdist), non draft, non prerelease, tag sur `cabc743b7189712eb9db815499249c14f2096187`. |
 | Assets uploadés (observés GitHub) | ✅ **Vérifié (GitHub API)** | `promptforge-0.2.1-py3-none-any.whl` (39 062 octets, SHA-256 `8b6bfb12a76b4099a5cdcf0577e443d2eafd034392a7254180a7c44d675357f2`), `promptforge-0.2.1.tar.gz` (50 412 octets, SHA-256 `dd6941061dc96266e50d6ebf4da64c9705335c7e390c28ff5d77ec79296de46b`). |
-| Builds locaux Phase 3 (rapportés) | ⚠️ **Rapporté, divergence** | Rapports Phase 3 consignent wheel 41 465 octets / SHA-256 `45CD8554...` et sdist 57 751 octets / SHA-256 `7D22A920...`. **Divergence avec les assets GitHub observés — non arbitrée.** |
+| Builds locaux Phase 3 (rapportés) | ⚠️ **RAPPORTÉ — divergence** | Rapports Phase 3 consignent wheel 41 465 octets / SHA-256 `45CD8554...` et sdist 57 751 octets / SHA-256 `7D22A920...`. **Divergence avec les assets GitHub observés — arbitrage non effectué.** |
+| Artefacts locaux Phase 3 | ⚠️ **NON VÉRIFIÉ** | Aucun fichier `.whl` / `.tar.gz` correspondant n'est présent dans le dépôt (`git ls-files` et recherche récursive sans résultat) : l'identité exacte des builds locaux ne peut pas être réétablie ici. Divergence documentée — arbitrage non effectué. |
 | PyPI | ❌ **Non publié** | Nom `promptforge` occupé par un tiers (état de référence du projet, non re-vérifié en direct). |
 | WinGet | ❌ **Aucun manifeste soumis** | Aucun manifeste créé/soumis. |
 | UniGetUI | ❌ **Non vérifié** | Dépend de WinGet + PyPI. |
@@ -160,11 +163,11 @@ Aucun fichier applicatif (`V0.02.00/src`, `V0.02.00/tests`), aucune dépendance,
 
 ## 12. Décision finale
 
-**QUALIFIÉ SOUS CONDITIONS**
+**DOCUMENTATION PARTIELLEMENT CORRIGÉE — RÉSERVES**
 
-- Le code, la documentation et les tests sont prêts sur le plan technique vérifié.
-- Les conditions résiduelles (Windows physique, persistance) restent à traiter avant toute distribution publique.
-- Aucune fusion, publication ou release n'a été effectuée dans le cadre de la clôture.
+- La documentation Phase 5 est finalisée, cohérente et traçable ; la PR #5 reste ouverte et non fusionnée.
+- Les réserves (Windows physique, persistance, provenance des artefacts, distribution) demeurent et relèvent d'une future étape de qualification dédiée.
+- Aucune fusion, publication, modification de tag ou de release n'a été effectuée dans le cadre de la clôture.
 
 ---
 
