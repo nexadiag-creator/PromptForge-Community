@@ -592,6 +592,17 @@ class PromptLibrary:
         p = self._load_prompt_md(path, cat)
         if p:
             safe_id = re.sub(r"[^a-z0-9_-]+", "_", path.stem.lower()).strip("_")
-            p.id = _validate_slug(safe_id or "imported_prompt", field="id")
+            pid = _validate_slug(safe_id or "imported_prompt", field="id")
+            p.id = pid
+            # Collision safety: never silently overwrite an existing prompt.
+            # Atomic `.tmp -> .replace` in save_prompt_json is not logical
+            # protection; check before any write and refuse explicitly.
+            out_path = _resolve_within(self._prompts_dir(), p.category, f"{pid}.json")
+            existing = self.get_prompt(pid)
+            if out_path.is_file() or existing is not None:
+                raise PromptValidationError(
+                    f"import collision: id '{pid}' already exists in category "
+                    f"'{p.category}'; existing prompt not overwritten"
+                )
             self.save_prompt(p)
         return p
