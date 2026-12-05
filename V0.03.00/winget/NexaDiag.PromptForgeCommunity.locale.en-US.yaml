@@ -1,0 +1,9 @@
+PackageIdentifier: NexaDiag.PromptForgeCommunity
+PackageVersion: 0.2.1
+PackageLocale: en-US
+PackageName: PromptForge Community
+Publisher: PromptForge
+ShortDescription: Local-first prompt generation and structured library.
+License: MIT
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

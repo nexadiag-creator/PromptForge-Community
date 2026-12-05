@@ -1,0 +1,13 @@
+# Code-only distribution: exclude local prompt data, user data and build artifacts.
+include LICENSE
+include THIRD_PARTY_NOTICES.md
+prune src/promptforge/assets/library/prompts
+exclude src/promptforge/assets/library/categories.json
+exclude src/promptforge/assets/library/geometry.json
+exclude src/promptforge/assets/library/favorites.json
+prune remediation
+prune docs
+prune scripts
+exclude typsoft-classifier.html
+exclude .gitignore
+global-exclude __pycache__ *.py[cod] .DS_Store
