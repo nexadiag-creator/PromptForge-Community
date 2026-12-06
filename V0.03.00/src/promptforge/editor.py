@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -19,8 +20,10 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from promptforge.core.library import (
@@ -44,8 +47,8 @@ class PromptEditor(QDialog):
         self._dirty = False
         self._base_title = t("editor.title.edit") if prompt else t("editor.title.new")
         self.setWindowTitle(self._base_title)
-        self.resize(900, 700)
-        self.setMinimumSize(700, 500)
+        self.resize(640, 620)
+        self.setMinimumSize(560, 460)
         pal = self._pal = design_palette(get_theme())
         # Single source of truth: the shared design-system stylesheet. The
         # editor no longer re-declares per-widget rules (which used to drift
@@ -61,7 +64,19 @@ class PromptEditor(QDialog):
         QShortcut(QKeySequence("Ctrl+S"), self, self._save)
 
     def _build_ui(self) -> None:
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(8, 8, 8, 8)
+        outer.setSpacing(8)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        scroll.setWidget(content)
+        outer.addWidget(scroll, stretch=1)
 
         # ── Metadata form ──
         meta_group = QGroupBox(t("editor.metadata"))
@@ -182,7 +197,7 @@ class PromptEditor(QDialog):
         save_btn.clicked.connect(self._save)
         save_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
         btn_row.addWidget(save_btn)
-        layout.addLayout(btn_row)
+        outer.addLayout(btn_row)
 
         self._variant_data: list[dict[str, Any]] = []
         # Explicit index of the variant currently shown in the editor widgets.
