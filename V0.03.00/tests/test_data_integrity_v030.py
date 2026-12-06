@@ -476,17 +476,44 @@ def test_markdown_loader_normalizes_and_rejects_reserved(tmp_path):
         assert any("con.md" in e for e in lib.get_load_errors())
 
 
-def test_variant_key_uppercase_load_error(tmp_path):
+def test_variant_key_uppercase_normalized_on_load_with_warning(tmp_path, caplog):
+    lib = _lib(tmp_path)
+    d = tmp_path / "lib" / "prompts" / "dev"
+    d.mkdir(parents=True)
+    src = d / "x.json"
+    src.write_text(json.dumps({
+        "id": "x", "title": "X", "category": "dev", "function": "general",
+        "variants": {"Claude": {"llm": "Claude", "prompt": "x"}},
+    }), encoding="utf-8")
+    with caplog.at_level("WARNING"):
+        lib.reload()
+    p = lib.get_prompt("x")
+    assert p is not None
+    assert set(p.variants.keys()) == {"claude"}
+    assert p.variants["claude"].llm == "claude"
+    # Original file preserved (no silent migration/write).
+    raw = json.loads(src.read_text(encoding="utf-8"))
+    assert list(raw["variants"].keys()) == ["Claude"]
+    assert not lib.get_load_errors()
+    assert "normalized legacy variant key" in caplog.text
+    assert "source file unchanged" in caplog.text
+
+
+def test_variant_key_case_collision_after_normalization_rejected(tmp_path):
     lib = _lib(tmp_path)
     d = tmp_path / "lib" / "prompts" / "dev"
     d.mkdir(parents=True)
     (d / "x.json").write_text(json.dumps({
         "id": "x", "title": "X", "category": "dev", "function": "general",
-        "variants": {"Claude": {"llm": "claude", "prompt": "x"}},
+        "variants": {
+            "Claude": {"llm": "claude", "prompt": "x"},
+            "claude": {"llm": "claude", "prompt": "y"},
+        },
     }), encoding="utf-8")
     lib.reload()
     assert lib.get_prompt("x") is None
-    assert lib.get_load_errors()
+    errs = "\n".join(lib.get_load_errors())
+    assert "collision after normalization" in errs
 
 
 def test_export_prevalidation_no_partial(tmp_path):

@@ -4,6 +4,7 @@
 > Package version intentionally remains `0.2.1` until qualification. v0.2.1 unchanged.
 
 ### Hardening pass (this session)
+- Compatibility (read-tolerant, safe): legacy variant keys/LLM fields with uppercase letters (e.g. `"Claude"`) are normalized to lowercase on load with a warning log; the source file is never modified on load. Ambiguous collisions after normalization are rejected explicitly. Added compatibility/non-regression tests.
 - Fixed a real defect: `_gui_app.py` was double-encoded (mojibake) — all French
   GUI strings and box-drawing rendered as `Ã©`/`â€`. Re-saved as clean UTF-8 and
   added `tests/test_source_encoding.py` to fail on any future mojibake.

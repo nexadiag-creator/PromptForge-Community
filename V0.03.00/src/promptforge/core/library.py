@@ -53,6 +53,24 @@ def _validate_slug(value: str, *, field: str) -> str:
     return slug
 
 
+def _normalize_legacy_slug(value: str, *, field: str) -> tuple[str, bool]:
+    """Accept legacy case-variant slugs by normalizing to lowercase.
+
+    Read-tolerant only: returns (normalized_slug, was_normalized). The original
+    file is never modified here. Collisions after normalization must be rejected
+    by the caller. Non-case issues remain strict validation errors.
+    """
+    if not isinstance(value, str):
+        raise PromptValidationError(f"{field} must be a string")
+    raw = value.strip()
+    lowered = raw.lower()
+    if raw == lowered:
+        return _validate_slug(raw, field=field), False
+    # Only normalize when the lowercased form is a valid slug.
+    normalized = _validate_slug(lowered, field=field)
+    return normalized, True
+
+
 def _windows_normalized(path: Path) -> str:
     """Normalize a path for containment checks on Windows.
 
@@ -432,14 +450,30 @@ class PromptLibrary:
                 raise PromptValidationError("variants must be a non-empty object")
             variants: dict[str, LLMVariant] = {}
             for key, vdata in variants_raw.items():
-                vkey = _validate_slug(key, field="variant key")
+                vkey, key_norm = _normalize_legacy_slug(key, field="variant key")
+                if key_norm:
+                    logger.warning(
+                        "%s: normalized legacy variant key %r -> %r on load (source file unchanged)",
+                        path.name, key, vkey,
+                    )
+                if vkey in variants:
+                    raise PromptValidationError(
+                        f"variant key collision after normalization: {key!r} -> {vkey!r}"
+                    )
                 if not isinstance(vdata, dict):
                     raise PromptValidationError(f"variant {key!r} must be an object")
                 allowed = {"llm", "prompt", "notes", "system_prompt"}
                 if set(vdata) - allowed:
                     raise PromptValidationError(f"unknown variant fields in {key!r}: {sorted(set(vdata) - allowed)}")
+                llm_raw = _expect_str(vdata.get("llm", vkey), f"variant {key!r}.llm", allow_empty=False)
+                llm_norm_value, llm_norm = _normalize_legacy_slug(llm_raw, field="variant.llm")
+                if llm_norm:
+                    logger.warning(
+                        "%s: normalized legacy variant llm %r -> %r on load (source file unchanged)",
+                        path.name, llm_raw, llm_norm_value,
+                    )
                 variants[vkey] = LLMVariant(
-                    llm=_validate_slug(_expect_str(vdata.get("llm", vkey), f"variant {key!r}.llm", allow_empty=False), field="variant.llm"),
+                    llm=llm_norm_value,
                     prompt=_expect_str(vdata.get("prompt", ""), f"variant {key!r}.prompt"),
                     notes=_expect_str(vdata.get("notes", ""), f"variant {key!r}.notes"),
                     system_prompt=_expect_str(vdata.get("system_prompt", ""), f"variant {key!r}.system_prompt"),

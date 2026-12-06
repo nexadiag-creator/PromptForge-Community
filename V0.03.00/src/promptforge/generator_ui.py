@@ -284,11 +284,11 @@ class GeneratorUIMixin(_GeneratorHost):
         self.gen_choices_summary.setWordWrap(True)
         footer.addWidget(self.gen_choices_summary, stretch=1)
         clear_btn = QPushButton("Tout désélectionner" if _lang == 'fr' else "Clear selections")
-        clear_btn.setToolTip("Décoche toutes les options assistées" if _lang == 'fr' else "Uncheck all assisted options")
-        clear_btn.clicked.connect(self._reset_generator_options)
+        clear_btn.setToolTip("Décoche toutes les cases assistées (les listes déroulantes sont conservées)" if _lang == 'fr' else "Uncheck assisted checkboxes (dropdown selections are kept)")
+        clear_btn.clicked.connect(self._clear_generator_selections)
         footer.addWidget(clear_btn)
         reset = QPushButton("Réinitialiser" if _lang == 'fr' else "Reset")
-        reset.setToolTip("Efface les options assistées (le texte libre est conservé)" if _lang == 'fr' else "Clear assisted options (free text is preserved)")
+        reset.setToolTip("Réinitialise toutes les options assistées (le texte libre est conservé)" if _lang == 'fr' else "Reset all assisted options (free text is preserved)")
         reset.clicked.connect(self._reset_generator_options)
         footer.addWidget(reset)
         v.addLayout(footer)
@@ -360,7 +360,8 @@ class GeneratorUIMixin(_GeneratorHost):
             self.gen_composed_preview.clear()
             self.gen_composed_preview.setVisible(False)
 
-    def _reset_generator_options(self) -> None:
+    def _clear_generator_selections(self) -> None:
+        """Uncheck assisted checkboxes only; keep dropdown choices and free text."""
         for cb in getattr(self, 'gen_task_checks', []):
             cb.blockSignals(True)
             cb.setChecked(False)
@@ -369,6 +370,11 @@ class GeneratorUIMixin(_GeneratorHost):
             cb.blockSignals(True)
             cb.setChecked(False)
             cb.blockSignals(False)
+        self._update_gen_choices_summary()
+
+    def _reset_generator_options(self) -> None:
+        """Reset assisted checkboxes and dropdowns; keep free text fields."""
+        self._clear_generator_selections()
         for name in ('gen_format', 'gen_detail', 'gen_audience'):
             w = getattr(self, name, None)
             if w is not None:
