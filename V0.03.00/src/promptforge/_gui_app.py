@@ -1397,7 +1397,12 @@ class PromptForgeGUI(QMainWindow):
         self.gen_composed_preview.setStyleSheet(f"color:{self._pal.text_dim}; font-size:10px; padding:2px 2px;")
         self.gen_composed_preview.setVisible(False)
         gen_layout.addWidget(self.gen_composed_preview)
+        self.gen_dirty_label = QLabel("")
+        self._style_meta_label(self.gen_dirty_label)
+        self.gen_dirty_label.setVisible(False)
+        gen_layout.addWidget(self.gen_dirty_label)
         self.gen_description.textChanged.connect(self._update_gen_composed_preview)
+        self.gen_description.textChanged.connect(self._mark_generator_dirty)
 
         # Assisted choices (optional) - compact, non-blocking
         self._build_generator_options(gen_layout)
@@ -1591,7 +1596,11 @@ class PromptForgeGUI(QMainWindow):
         self._style_meta_label(self.gen_choices_summary)
         self.gen_choices_summary.setWordWrap(True)
         footer.addWidget(self.gen_choices_summary, stretch=1)
-        reset = QPushButton("Réinitialiser les choix" if _lang == 'fr' else "Reset choices")
+        clear_btn = QPushButton("Tout désélectionner" if _lang == 'fr' else "Clear selections")
+        clear_btn.setToolTip("Décoche toutes les options assistées" if _lang == 'fr' else "Uncheck all assisted options")
+        clear_btn.clicked.connect(self._reset_generator_options)
+        footer.addWidget(clear_btn)
+        reset = QPushButton("Réinitialiser" if _lang == 'fr' else "Reset")
         reset.setToolTip("Efface les options assistées (le texte libre est conservé)" if _lang == 'fr' else "Clear assisted options (free text is preserved)")
         reset.clicked.connect(self._reset_generator_options)
         footer.addWidget(reset)
@@ -1635,6 +1644,17 @@ class PromptForgeGUI(QMainWindow):
             prefix = "Choix actifs" if get_language() == 'fr' else "Active choices"
             self.gen_choices_summary.setText(f"{prefix} ({len(active)}): {', '.join(active)}")
         self._update_gen_composed_preview()
+        self._mark_generator_dirty()
+
+    def _mark_generator_dirty(self, *_args: object) -> None:
+        if hasattr(self, 'gen_dirty_label'):
+            self.gen_dirty_label.setText("● Modifications non enregistrées" if get_language() == 'fr' else "● Unsaved changes")
+            self.gen_dirty_label.setVisible(True)
+
+    def _clear_generator_dirty(self) -> None:
+        if hasattr(self, 'gen_dirty_label'):
+            self.gen_dirty_label.clear()
+            self.gen_dirty_label.setVisible(False)
 
     def _update_gen_composed_preview(self, *_args: object) -> None:
         if not hasattr(self, 'gen_composed_preview') or not hasattr(self, 'gen_description'):
@@ -1734,6 +1754,7 @@ class PromptForgeGUI(QMainWindow):
             self.right_tabs.setTabText(1, "Generator")
             self.library.reload()
             self._refresh_after_change()
+            self._clear_generator_dirty()
             self.statusBar().showMessage(f"Saved to library: {path.name}")
             QTimer.singleShot(2000, lambda: self.gen_save_btn.setText(t("generator.save")))
         except Exception as e:
