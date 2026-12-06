@@ -13,6 +13,14 @@
 
 ---
 
+## Screenshot (real app window, v0.3.0rc1)
+
+![PromptForge v0.3.0rc1 on Windows 10](assets/promptforge-v0.3.0rc1-windows10.png)
+
+_Captured from the actual PromptForge v0.3.0rc1 desktop window (real execution, not a mockup) launched from the rc1 wheel in an isolated temp environment with synthetic demo data only. No personal prompts and no `%APPDATA%\PromptForge` data were used._
+
+---
+
 ## Features
 
 ### Multi-Dimensional Organization
