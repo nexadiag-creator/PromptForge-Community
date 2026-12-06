@@ -1,7 +1,7 @@
 # Changelog
 
-## [0.3.0-dev] — unreleased, not qualified
-> Package version intentionally remains `0.2.1` until qualification. v0.2.1 unchanged.
+## [0.3.0rc1] - candidate, not published
+> Candidate package version is `0.3.0rc1` (qualification/pre-release preparation). Public released version remains `v0.2.1` unchanged (`main`/tag untouched). No GitHub release/tag/publication performed by this mission.
 
 ### Hardening pass (this session)
 - Compatibility (read-tolerant, safe): legacy variant keys/LLM fields with uppercase letters (e.g. `"Claude"`) are normalized to lowercase on load with a warning log; the source file is never modified on load. Ambiguous collisions after normalization are rejected explicitly. Added compatibility/non-regression tests.

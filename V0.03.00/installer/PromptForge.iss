@@ -10,14 +10,14 @@
 ;
 ; Build (requires Windows + Inno Setup `iscc`, run in a temp output dir,
 ; NOT inside the repo):
-;   iscc /DAppVersion=0.2.1 /DStageDir=<stage> /DOutputDir=<out> PromptForge.iss
+;   iscc /DAppVersion=0.3.0rc1 /DStageDir=<stage> /DOutputDir=<out> PromptForge.iss
 ;
-; Version is supplied at build time (default 0.2.1). NOT bumped.
+; Version is supplied at build time (default 0.3.0rc1 for this candidate).
 ; NOT SIGNED: no digital certificate configured (documented reserve).
 ; ─────────────────────────────────────────────────────────────────
 
 #ifndef AppVersion
-  #define AppVersion "0.2.1"
+  #define AppVersion "0.3.0rc1"
 #endif
 
 #ifndef StageDir

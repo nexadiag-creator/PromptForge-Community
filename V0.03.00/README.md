@@ -1,12 +1,12 @@
-# PromptForge v0.2.1
+# PromptForge v0.3.0rc1 (candidate)
 
-> **v0.3.0-dev (not qualified).** Independent `V0.03.00/`; `V0.02.00/` + released **v0.2.1 unchanged**; PR #6 not merged; **package version intentionally not bumped to 0.3.0 before qualification**. Added data-integrity policy + native JSON + backup/restoration + safe GUI/CLI; see `ARCHITECTURE_DATA_INTEGRITY.md`, `GUI_CLI_MATRIX.md`, `NATIVE_JSON_SCHEMA.md`, `PROMPTFORGE_V030_RELEASE_READINESS.md`. Physical GUI/Windows 11/min Qt/lifecycle not qualified.
+> **v0.3.0rc1 (release candidate, not published).** Independent `V0.03.00/` candidate; released **v0.2.1 remains unchanged** (tag/`main` untouched). Package metadata is bumped to `0.3.0rc1` for candidate qualification. Includes data-integrity policy + native JSON + backup/restoration + safe GUI/CLI; see `ARCHITECTURE_DATA_INTEGRITY.md`, `GUI_CLI_MATRIX.md`, `NATIVE_JSON_SCHEMA.md`, `PROMPTFORGE_V030_RELEASE_READINESS.md`. Windows 10 visual validation reported on a local controlled build; Windows 11 / DPI 125-150% / native installer / Authenticode remain NOT TESTED or NOT PROVEN.
 
 **Local Prompt Engineering Toolkit** — create, organize, filter and export your own prompt text by **category**, **function** and **LLM label**. No provider is called.
 
 ```
   ╔══════════════════════════════════════════════════════════╗
-  ║  ◆ PromptForge  v0.2.1   Empty library · 9 LLM labels ║
+  ║  ◆ PromptForge  v0.3.0rc1 Empty library · 9 LLM labels ║
   ║  Free · Local-first · Code-only · No account required ║
   ╚══════════════════════════════════════════════════════════╝
 ```
