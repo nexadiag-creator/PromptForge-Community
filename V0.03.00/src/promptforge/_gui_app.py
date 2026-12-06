@@ -197,29 +197,59 @@ class PromptForgeGUI(QMainWindow):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Header bar ──
+        # ── Header / command bar (dev-first: compact, keyboard-friendly) ──
         header = QFrame()
-        header.setFixedHeight(48)
-        header.setStyleSheet(f"background:{self._pal.darker_bg}; border-bottom:1px solid {self._pal.border};")
+        header.setObjectName("commandBar")
+        header.setFixedHeight(52)
+        header.setStyleSheet(
+            f"QFrame#commandBar{{background:{self._pal.darker_bg}; border-bottom:1px solid {self._pal.border};}}"
+        )
         hl = QHBoxLayout(header)
-        hl.setContentsMargins(16, 0, 16, 0)
+        hl.setContentsMargins(12, 6, 12, 6)
+        hl.setSpacing(8)
 
         title = QLabel("◆ PromptForge")
-        title.setStyleSheet(f"color:{self._pal.accent}; font-size:16px; font-weight:700;")
+        title.setStyleSheet(f"color:{self._pal.accent}; font-size:15px; font-weight:800; padding-right:6px;")
         hl.addWidget(title)
+        ver = QLabel(f"v{__version__}")
+        ver.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; padding-top:4px;")
+        hl.addWidget(ver)
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText(t("search.placeholder") + "  (Ctrl+K)")
+        self.search_input.textChanged.connect(self._refresh)
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.setMinimumWidth(220)
+        self.search_input.setMaximumWidth(420)
+        hl.addWidget(self.search_input, stretch=1)
+
+        self.tags_input = QLineEdit()
+        self.tags_input.setPlaceholderText(t("tags.placeholder"))
+        self.tags_input.textChanged.connect(self._refresh)
+        self.tags_input.setClearButtonEnabled(True)
+        self.tags_input.setMaximumWidth(180)
+        hl.addWidget(self.tags_input)
+
+        self.llm_filter = QComboBox()
+        self.llm_filter.addItem(t("filter.all_llms"), "")
+        for llm in LLM_CHOICES:
+            self.llm_filter.addItem(llm.capitalize(), llm)
+        self.llm_filter.currentIndexChanged.connect(self._refresh)
+        self.llm_filter.setFixedWidth(130)
+        hl.addWidget(self.llm_filter)
+
+        self.fn_filter = QComboBox()
+        self.fn_filter.addItem(t("filter.all_functions"), "")
+        self.fn_filter.currentIndexChanged.connect(self._refresh)
+        self.fn_filter.setFixedWidth(140)
+        hl.addWidget(self.fn_filter)
 
         hl.addStretch()
-
-        about_btn = QPushButton("?")
-        about_btn.setFixedWidth(28)
-        about_btn.setStyleSheet(f"background:transparent; color:{self._pal.text_dim}; border:1px solid {self._pal.border}; border-radius:4px; font-weight:700; font-size:12px;")
-        about_btn.clicked.connect(self._show_about)
-        hl.addWidget(about_btn)
 
         new_btn = QPushButton(t("header.new_prompt"))
         new_btn.setToolTip("Create a new prompt (Ctrl+N)")
         new_btn.clicked.connect(self._new_prompt)
-        new_btn.setStyleSheet(f"background:{self._pal.green}; color:{self._pal.darker_bg}; font-weight:700; border:none; border-radius:4px; padding:6px 14px; font-size:11px;")
+        new_btn.setStyleSheet(f"background:{self._pal.green}; color:{self._pal.darker_bg}; font-weight:700; border:none; border-radius:4px; padding:6px 12px; font-size:11px;")
         hl.addWidget(new_btn)
 
         data_btn = QPushButton(t("header.data"))
@@ -236,6 +266,12 @@ class PromptForgeGUI(QMainWindow):
         data_btn.setMenu(data_menu)
         hl.addWidget(data_btn)
 
+        about_btn = QPushButton("?")
+        about_btn.setFixedWidth(28)
+        about_btn.setStyleSheet(f"background:transparent; color:{self._pal.text_dim}; border:1px solid {self._pal.border}; border-radius:4px; font-weight:700; font-size:12px;")
+        about_btn.clicked.connect(self._show_about)
+        hl.addWidget(about_btn)
+
         # ── Preferences menu (theme / language) ──
         prefs_menu = self.menuBar().addMenu(t("menu.preferences"))
         theme_menu = prefs_menu.addMenu(t("prefs.theme"))
@@ -244,22 +280,6 @@ class PromptForgeGUI(QMainWindow):
         lang_menu = prefs_menu.addMenu(t("prefs.language"))
         lang_menu.addAction("Français", lambda: self._set_language("fr"))
         lang_menu.addAction("English", lambda: self._set_language("en"))
-
-        self.llm_filter = QComboBox()
-        self.llm_filter.addItem(t("filter.all_llms"), "")
-        for llm in LLM_CHOICES:
-            self.llm_filter.addItem(llm.capitalize(), llm)
-        self.llm_filter.currentIndexChanged.connect(self._refresh)
-        self.llm_filter.setFixedWidth(130)
-        hl.addWidget(QLabel(t("filter.llm")))
-        hl.addWidget(self.llm_filter)
-
-        self.fn_filter = QComboBox()
-        self.fn_filter.addItem(t("filter.all_functions"), "")
-        self.fn_filter.currentIndexChanged.connect(self._refresh)
-        self.fn_filter.setFixedWidth(140)
-        hl.addWidget(QLabel(t("filter.function")))
-        hl.addWidget(self.fn_filter)
 
         # ── Main content ──
         content = QWidget()
@@ -281,49 +301,72 @@ class PromptForgeGUI(QMainWindow):
             }}
         """)
 
-        # ── LEFT: Category sidebar ──
-        left = QWidget()
-        left.setMinimumWidth(320)
-        left.setStyleSheet(f"background:{self._pal.darker_bg}; border-right:1px solid {self._pal.border};")
+        # ── LEFT: Sidebar (categories / navigation) ──
+        left = QFrame()
+        left.setObjectName("sidebar")
+        left.setMinimumWidth(220)
+        left.setMaximumWidth(340)
+        left.setStyleSheet(f"QFrame#sidebar{{background:{self._pal.darker_bg}; border-right:1px solid {self._pal.border};}}")
         ll = QVBoxLayout(left)
-        ll.setContentsMargins(8, 8, 8, 8)
-        ll.setSpacing(6)
+        ll.setContentsMargins(10, 10, 10, 10)
+        ll.setSpacing(8)
 
-        self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText(t("search.placeholder"))
-        self.search_input.textChanged.connect(self._refresh)
-        ll.addWidget(self.search_input)
+        nav_label = QLabel("WORKSPACE")
+        nav_label.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; font-weight:700; letter-spacing:1px;")
+        ll.addWidget(nav_label)
 
-        self.tags_input = QLineEdit()
-        self.tags_input.setPlaceholderText(t("tags.placeholder"))
-        self.tags_input.textChanged.connect(self._refresh)
-        ll.addWidget(self.tags_input)
-
-        ll.addWidget(QLabel(t("filter.category")))
+        # Keep cat_combo as the canonical selector (tests + _refresh rely on it).
         self.cat_combo = QComboBox()
-        self.cat_combo.currentIndexChanged.connect(self._refresh)
+        self.cat_combo.currentIndexChanged.connect(self._on_category_combo_changed)
         ll.addWidget(self.cat_combo)
 
-        ll.addStretch()
+        self.category_list = QListWidget()
+        self.category_list.setObjectName("categoryList")
+        self.category_list.currentRowChanged.connect(self._on_category_list_changed)
+        self.category_list.setSpacing(2)
+        ll.addWidget(self.category_list, stretch=1)
+
+        self.sidebar_hint = QLabel("Ctrl+1 sidebar · Ctrl+2 list · Ctrl+3 detail · Ctrl+K search")
+        self.sidebar_hint.setWordWrap(True)
+        self.sidebar_hint.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; padding:6px 2px;")
+        ll.addWidget(self.sidebar_hint)
 
         body.addWidget(left)
 
         # ── CENTER: Prompt list ──
-        center = QWidget()
-        center.setMinimumWidth(200)
+        center = QFrame()
+        center.setObjectName("promptPane")
+        center.setMinimumWidth(260)
         cl = QVBoxLayout(center)
-        cl.setContentsMargins(8, 8, 8, 8)
-        cl.setSpacing(6)
+        cl.setContentsMargins(10, 10, 10, 10)
+        cl.setSpacing(8)
 
+        center_row = QHBoxLayout()
         center_header = QLabel(t("center.prompts"))
         center_header.setStyleSheet(f"color:{self._pal.text_dim}; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;")
-        cl.addWidget(center_header)
+        center_row.addWidget(center_header)
+        center_row.addStretch()
+        self.prompt_count_label = QLabel("")
+        self.prompt_count_label.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px;")
+        center_row.addWidget(self.prompt_count_label)
+        cl.addLayout(center_row)
 
         self.prompt_list = QListWidget()
         self.prompt_list.currentRowChanged.connect(self._on_prompt_selected)
         self.prompt_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.prompt_list.customContextMenuRequested.connect(self._prompt_context_menu)
+        self.prompt_list.setUniformItemSizes(True)
+        self.prompt_list.setSpacing(2)
         cl.addWidget(self.prompt_list, stretch=1)
+
+        self.list_empty_label = QLabel("No prompts match the current filters.\nCtrl+Shift+K to clear search.")
+        self.list_empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.list_empty_label.setWordWrap(True)
+        self.list_empty_label.setStyleSheet(
+            f"color:{self._pal.text_muted}; background:{self._pal.surface}; border:1px dashed {self._pal.border}; border-radius:8px; padding:18px; font-size:12px;"
+        )
+        self.list_empty_label.hide()
+        cl.addWidget(self.list_empty_label)
 
         body.addWidget(center)
 
@@ -345,19 +388,31 @@ class PromptForgeGUI(QMainWindow):
             QTabBar::tab:hover:!selected {{ color:{self._pal.text}; }}
         """)
 
-        # ── Tab 1: Preview ──
+        # ── Tab 1: Preview / detail (dev-first workbench) ──
         preview_tab = QWidget()
         pt_layout = QVBoxLayout(preview_tab)
-        pt_layout.setContentsMargins(8, 8, 8, 8)
-        pt_layout.setSpacing(6)
+        pt_layout.setContentsMargins(10, 10, 10, 10)
+        pt_layout.setSpacing(8)
 
+        detail_header = QHBoxLayout()
+        self.detail_title = QLabel("Select a prompt")
+        self.detail_title.setStyleSheet(f"color:{self._pal.text}; font-size:14px; font-weight:700;")
+        detail_header.addWidget(self.detail_title, stretch=1)
         self.preview_llm_combo = QComboBox()
         self.preview_llm_combo.hide()
+        self.preview_llm_combo.setFixedWidth(140)
         self.preview_llm_combo.currentIndexChanged.connect(self._on_preview_llm_changed)
-        pt_layout.addWidget(self.preview_llm_combo)
+        detail_header.addWidget(self.preview_llm_combo)
+        pt_layout.addLayout(detail_header)
+
+        self.detail_meta = QLabel("Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.")
+        self.detail_meta.setWordWrap(True)
+        self.detail_meta.setStyleSheet(f"color:{self._pal.text_muted}; font-size:11px; padding-bottom:2px;")
+        pt_layout.addWidget(self.detail_meta)
 
         self.preview = QTextEdit()
         self.preview.setReadOnly(True)
+        self.preview.setPlaceholderText("Prompt content will appear here…")
         pt_layout.addWidget(self.preview, stretch=3)
 
         self.vars_group = QGroupBox(t("preview.variables"))
@@ -583,9 +638,75 @@ class PromptForgeGUI(QMainWindow):
         super().closeEvent(event)
 
     def _build_shortcuts(self) -> None:
+        # dev-first: keyboard-first navigation; reuse existing handlers (no new mechanics)
         QShortcut(QKeySequence("Ctrl+N"), self, self._new_prompt)
         QShortcut(QKeySequence("Ctrl+E"), self, self._edit_prompt)
-        QShortcut(QKeySequence("Delete"), self, self._delete_prompt)
+        QShortcut(QKeySequence("Delete"), self, self._delete_prompt_keyboard)
+        QShortcut(QKeySequence("Ctrl+K"), self, self._focus_search)
+        QShortcut(QKeySequence("Ctrl+F"), self, self._focus_search)
+        QShortcut(QKeySequence("Ctrl+L"), self, self._focus_search)
+        QShortcut(QKeySequence("Ctrl+D"), self, self._duplicate_prompt)
+        QShortcut(QKeySequence("Ctrl+R"), self, self._refresh_after_change)
+        # tranche 3: keyboard navigation between regions + clearable search
+        QShortcut(QKeySequence("Ctrl+1"), self, self._focus_categories)
+        QShortcut(QKeySequence("Ctrl+2"), self, self._focus_list)
+        QShortcut(QKeySequence("Ctrl+3"), self, self._focus_detail)
+        QShortcut(QKeySequence("Ctrl+Shift+K"), self, self._clear_search)
+
+    def _focus_search(self) -> None:
+        if hasattr(self, "search_input"):
+            self.search_input.setFocus()
+            self.search_input.selectAll()
+
+    def _clear_search(self) -> None:
+        if hasattr(self, "search_input"):
+            self.search_input.setText("")  # clears search -> _refresh restores full list
+
+    def _focus_categories(self) -> None:
+        # dev-first: focus the visible sidebar list; keep cat_combo as canonical selector.
+        if hasattr(self, "category_list"):
+            self.category_list.setFocus()
+            if self.category_list.count() and self.category_list.currentRow() < 0:
+                self.category_list.setCurrentRow(0)
+        elif hasattr(self, "cat_combo"):
+            self.cat_combo.setFocus()
+
+    def _on_category_combo_changed(self, _index: int) -> None:
+        # Sync sidebar list selection without feedback loops.
+        if hasattr(self, "category_list"):
+            row = self.cat_combo.currentIndex()
+            if row >= 0 and self.category_list.currentRow() != row:
+                self.category_list.blockSignals(True)
+                self.category_list.setCurrentRow(row)
+                self.category_list.blockSignals(False)
+        self._refresh()
+
+    def _on_category_list_changed(self, row: int) -> None:
+        if row < 0:
+            return
+        if hasattr(self, "cat_combo") and self.cat_combo.currentIndex() != row:
+            self.cat_combo.blockSignals(True)
+            self.cat_combo.setCurrentIndex(row)
+            self.cat_combo.blockSignals(False)
+        self._refresh()
+
+    def _focus_list(self) -> None:
+        if hasattr(self, "prompt_list"):
+            self.prompt_list.setFocus()
+            if self.prompt_list.count() and self.prompt_list.currentRow() < 0:
+                self.prompt_list.setCurrentRow(0)
+
+    def _focus_detail(self) -> None:
+        if hasattr(self, "preview"):
+            self.preview.setFocus()
+
+    def _delete_prompt_keyboard(self) -> None:
+        """`Delete` shortcut: never hijack text deletion inside editable widgets."""
+        from PySide6.QtWidgets import QApplication, QLineEdit, QPlainTextEdit, QTextEdit
+        focus = QApplication.focusWidget()
+        if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit)):
+            return  # let the focused field handle Delete (edit text), not delete a prompt
+        self._delete_prompt()
 
     # ── File System Watcher ──────────────────────────────────
 
@@ -671,6 +792,7 @@ class PromptForgeGUI(QMainWindow):
                 self._show_error(t("delete.error.title"), exc)
                 return
             self._refresh_after_change()
+            self.statusBar().showMessage(f"Deleted {pid}", 4000)
 
     def _duplicate_prompt(self, pid: str | None = None) -> None:
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
@@ -694,6 +816,7 @@ class PromptForgeGUI(QMainWindow):
             self._show_error(t("duplicate.error.title"), exc)
             return
         self._refresh_after_change()
+        self.statusBar().showMessage(f"Duplicated → {candidate}", 4000)
 
     def _prompt_context_menu(self, pos: Any) -> None:
         item = self.prompt_list.itemAt(pos)
@@ -963,11 +1086,16 @@ class PromptForgeGUI(QMainWindow):
 
     def _refresh(self) -> None:
         # Clear stale preview state but keep user values scoped to their prompt.
+        prev_id = self.current_prompt.id if self.current_prompt else None
         self._stash_current_var_values()
         self._clear_vars()
         self.current_prompt = None
         self.current_preview_llm = ""
         self.preview.clear()
+        if hasattr(self, 'detail_title'):
+            self.detail_title.setText('Select a prompt')
+        if hasattr(self, 'detail_meta'):
+            self.detail_meta.setText('Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.')
         self.preview_llm_combo.hide()
         self.generate_btn.setEnabled(False)
         self.edit_btn.setEnabled(False)
@@ -989,6 +1117,13 @@ class PromptForgeGUI(QMainWindow):
         )
         self._populate_prompt_list()
         self._update_stats()
+        # restore selection for stable context
+        if prev_id:
+            for row in range(self.prompt_list.count()):
+                it = self.prompt_list.item(row)
+                if it and it.data(Qt.ItemDataRole.UserRole) == prev_id:
+                    self.prompt_list.setCurrentRow(row)
+                    break
 
     def _populate_prompt_list(self) -> None:
         self.prompt_list.blockSignals(True)
@@ -1001,7 +1136,7 @@ class PromptForgeGUI(QMainWindow):
             cat = p.category.replace("_", " ").title()
             fav_star = "★ " if is_fav else ""
             title = f"{fav_star}{p.title}"
-            subtitle = f"{cat}  ·  {llm_count} LLMs"
+            subtitle = f"{cat}  ·  {llm_count} LLMs  ·  {p.function}"
             tip = (
                 f"{p.description or 'No description'}\n"
                 f"Category: {cat}  ·  Function: {p.function}  ·  LLMs: {llm_count}\n"
@@ -1013,12 +1148,19 @@ class PromptForgeGUI(QMainWindow):
             item.setToolTip(tip)
             self.prompt_list.addItem(item)
         self.prompt_list.blockSignals(False)
+        # dev-first empty state + count
+        count = len(self._visible_prompts)
+        if hasattr(self, "prompt_count_label"):
+            self.prompt_count_label.setText(str(count))
+        if hasattr(self, "list_empty_label"):
+            self.list_empty_label.setVisible(count == 0)
+            self.prompt_list.setVisible(count != 0)
 
     def _update_stats(self) -> None:
         s = self.library.stats()
         errs = getattr(self.library, '_load_errors', [])
         parts = [
-            f"◆ {s['total_prompts']} prompts",
+            f"{s['total_prompts']} prompts",
             f"{s['total_variants']} variants",
             f"{s['categories']} categories",
             f"{s['llms']} LLMs",
@@ -1029,8 +1171,10 @@ class PromptForgeGUI(QMainWindow):
         self.statusBar().setStyleSheet(
             f"background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border}; color:{color}; font-size:11px; padding:2px 12px;"
         )
-        self.statusBar().showMessage("  ·  ".join(parts))
-        # Update category combo
+        visible = len(getattr(self, "_visible_prompts", []))
+        msg = "  ·  ".join(parts) + f"  |  showing {visible}"
+        self.statusBar().showMessage(msg)
+        # Update category combo (canonical selector; tests rely on it)
         self.cat_combo.blockSignals(True)
         current_cat = self.cat_combo.currentData()
         self.cat_combo.clear()
@@ -1042,6 +1186,27 @@ class PromptForgeGUI(QMainWindow):
         if idx >= 0:
             self.cat_combo.setCurrentIndex(idx)
         self.cat_combo.blockSignals(False)
+        # Sync sidebar category list (dev-first navigation)
+        if hasattr(self, "category_list"):
+            self.category_list.blockSignals(True)
+            self.category_list.clear()
+            # "All" entry
+            all_item = QListWidgetItem(f"All prompts  ({s['total_prompts']})")
+            all_item.setData(Qt.ItemDataRole.UserRole, "")
+            self.category_list.addItem(all_item)
+            cat_counts: dict[str, int] = {}
+            for pr in self.library.all_prompts:
+                cat_counts[pr.category] = cat_counts.get(pr.category, 0) + 1
+            for c in self.library.categories:
+                count = cat_counts.get(c.id, 0)
+                icon = (c.icon + " ") if c.icon else "• "
+                it = QListWidgetItem(f"{icon}{c.name}  ({count})")
+                it.setData(Qt.ItemDataRole.UserRole, c.id)
+                self.category_list.addItem(it)
+            sel = self.cat_combo.currentIndex()
+            if sel >= 0:
+                self.category_list.setCurrentRow(sel)
+            self.category_list.blockSignals(False)
         # Update function filter
         self.fn_filter.blockSignals(True)
         current_fn = self.fn_filter.currentData()
@@ -1086,6 +1251,13 @@ class PromptForgeGUI(QMainWindow):
 
         self._show_variant(best.llm if best else "")
         self._refresh_vars()
+        # detail header
+        if hasattr(self, 'detail_title'):
+            self.detail_title.setText(p.title)
+        if hasattr(self, 'detail_meta'):
+            cat = p.category.replace('_', ' ').title()
+            llms = ', '.join(p.variants.keys()) or '-'
+            self.detail_meta.setText(f"{cat}  ·  {p.function}  ·  {len(p.variants)} LLMs  ·  {llms}")
         self.generate_btn.setEnabled(True)
         self.edit_btn.setEnabled(True)
         self.copy_btn.setEnabled(True)

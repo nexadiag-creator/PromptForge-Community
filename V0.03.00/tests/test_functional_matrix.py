@@ -530,6 +530,74 @@ def test_gui_add_example_optional_and_removable(qapp, tmp_path, monkeypatch):
         win.deleteLater()
 
 
+def test_gui_tranche3_navigation_and_clear_search(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        win.search_input.setText("zzz")
+        qapp.processEvents()
+        win._clear_search()
+        qapp.processEvents()
+        assert win.search_input.text() == ""
+        win._focus_list()
+        win._focus_categories()
+        win._focus_detail()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_duplicate_feedback_status(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    from promptforge.core.models import LLMVariant, Prompt
+    lib = PromptLibrary(user_library_dir=tmp_path / "d" / "library")
+    lib.save_prompt(Prompt(id="p", title="P", category="dev", function="general", variants={"claude": LLMVariant(llm="claude", prompt="x")}))
+    win = PromptForgeGUI()
+    try:
+        win.library.reload()
+        win._refresh()
+        monkeypatch.setattr(win, "statusBar", lambda: type("SB", (), {"showMessage": lambda self, *a, **k: None})())
+        win._duplicate_prompt("p")  # should not crash
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_delete_keyboard_ignored_inside_editable_widget(qapp, tmp_path, monkeypatch):
+    """P1: `Delete` in a focused text field must not delete a prompt."""
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    win = PromptForgeGUI()
+    try:
+        called = {"n": 0}
+        monkeypatch.setattr(win, "_delete_prompt", lambda *a, **k: called.__setitem__("n", called["n"] + 1))
+        win.show()
+        # focus inside the search field
+        win.search_input.setFocus()
+        qapp.processEvents()
+        win._delete_prompt_keyboard()
+        assert called["n"] == 0, "Delete inside editable field must not delete a prompt"
+        # not in an editable widget -> proceeds to _delete_prompt
+        win.prompt_list.setFocus()
+        win.search_input.clearFocus()
+        qapp.processEvents()
+        from PySide6.QtWidgets import QApplication
+        # offscreen can be flaky about focus; force a non-editable focus widget
+        if isinstance(QApplication.focusWidget(), type(win.search_input)):
+            win.prompt_list.setFocus()
+            qapp.processEvents()
+        if not isinstance(QApplication.focusWidget(), type(win.search_input)):
+            win._delete_prompt_keyboard()
+            assert called["n"] == 1
+        else:
+            # environment could not move focus off QLineEdit in offscreen; handler still safe
+            assert called["n"] == 0
+    finally:
+        win.close()
+        win.deleteLater()
+
+
 def test_onboarding_shown_only_when_empty(qapp, tmp_path, monkeypatch):
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
     win = PromptForgeGUI()

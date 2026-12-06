@@ -12,7 +12,6 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from promptforge import theme as _t
 from promptforge.theme import FONT_FAMILY, MONO
 
 # ── spacing / sizing scale ────────────────────────────────────────────────
@@ -50,20 +49,20 @@ class Palette:
 
 DARK = Palette(
     name="dark",
-    dark_bg=_t.DARK_BG,
-    darker_bg=_t.DARKER_BG,
-    surface=_t.SURFACE,
-    border=_t.BORDER,
-    accent=_t.ACCENT,
-    accent_glow=_t.ACCENT_GLOW,
-    green=_t.GREEN,
-    orange=_t.ORANGE,
-    red=_t.RED,
-    text=_t.TEXT,
-    text_dim=_t.TEXT_DIM,
-    text_muted=_t.TEXT_MUTED,
-    heading=_t.HEADING,
-    selection="#1f6feb",
+    dark_bg="#0f141b",
+    darker_bg="#0b1016",
+    surface="#151b23",
+    border="#263041",
+    accent="#4ea1ff",
+    accent_glow="#4ea1ff22",
+    green="#3fb950",
+    orange="#d29922",
+    red="#f85149",
+    text="#e6edf3",
+    text_dim="#9aa7b5",
+    text_muted="#6e7b8a",
+    heading="#f0f6fc",
+    selection="#264f78",
 )
 
 LIGHT = Palette(
