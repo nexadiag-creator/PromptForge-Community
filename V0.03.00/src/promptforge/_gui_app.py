@@ -25,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QFrame,
@@ -39,6 +40,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSplitter,
     QStyle,
     QStyledItemDelegate,
@@ -55,7 +57,17 @@ from promptforge.core.presentation import sort_prompts_for_display
 from promptforge.design import FONT_FAMILY_QT, FONT_SIZE, base_stylesheet, get_theme, set_theme
 from promptforge.design import palette as design_palette
 from promptforge.editor import PromptEditor
-from promptforge.generator import LEVELS, generate, suggest
+from promptforge.generator import (
+    AUDIENCE_CHOICES,
+    CONSTRAINT_CHOICES,
+    DETAIL_CHOICES,
+    FORMAT_CHOICES,
+    LEVELS,
+    TASK_CHOICES,
+    compose_description,
+    generate,
+    suggest,
+)
 from promptforge.i18n import t
 
 logger = logging.getLogger(__name__)
@@ -304,8 +316,8 @@ class PromptForgeGUI(QMainWindow):
         # ── LEFT: Sidebar (categories / navigation) ──
         left = QFrame()
         left.setObjectName("sidebar")
-        left.setMinimumWidth(220)
-        left.setMaximumWidth(340)
+        left.setMinimumWidth(200)
+        left.setMaximumWidth(320)
         left.setStyleSheet(f"QFrame#sidebar{{background:{self._pal.darker_bg}; border-right:1px solid {self._pal.border};}}")
         ll = QVBoxLayout(left)
         ll.setContentsMargins(10, 10, 10, 10)
@@ -336,7 +348,7 @@ class PromptForgeGUI(QMainWindow):
         # ── CENTER: Prompt list ──
         center = QFrame()
         center.setObjectName("promptPane")
-        center.setMinimumWidth(260)
+        center.setMinimumWidth(240)
         cl = QVBoxLayout(center)
         cl.setContentsMargins(10, 10, 10, 10)
         cl.setSpacing(8)
@@ -455,15 +467,28 @@ class PromptForgeGUI(QMainWindow):
 
         # ── Tab 2: Generator ──
         gen_tab = QWidget()
-        gen_layout = QVBoxLayout(gen_tab)
+        gen_outer = QVBoxLayout(gen_tab)
+        gen_outer.setContentsMargins(0, 0, 0, 0)
+        gen_outer.setSpacing(0)
+        gen_scroll = QScrollArea()
+        gen_scroll.setWidgetResizable(True)
+        gen_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        gen_inner = QWidget()
+        gen_layout = QVBoxLayout(gen_inner)
         gen_layout.setContentsMargins(12, 12, 12, 12)
         gen_layout.setSpacing(8)
+        gen_scroll.setWidget(gen_inner)
+        gen_outer.addWidget(gen_scroll)
 
         gen_layout.addWidget(QLabel(t("generator.desc_label")))
         self.gen_description = QTextEdit()
         self.gen_description.setPlaceholderText(t("generator.placeholder"))
-        self.gen_description.setFixedHeight(100)
+        self.gen_description.setMinimumHeight(90)
+        self.gen_description.setMaximumHeight(140)
         gen_layout.addWidget(self.gen_description)
+
+        # Assisted choices (optional) - compact, non-blocking
+        self._build_generator_options(gen_layout)
 
         sug_row = QHBoxLayout()
         sug_row.setSpacing(6)
@@ -525,7 +550,7 @@ class PromptForgeGUI(QMainWindow):
         self.right_tabs.addTab(gen_tab, "Generator")
         rl.addWidget(self.right_tabs)
         body.addWidget(right)
-        body.setSizes([300, 220, 760])
+        body.setSizes([260, 280, 660])
         content_layout.addWidget(body, stretch=1)
 
         root.addWidget(content)
@@ -533,7 +558,7 @@ class PromptForgeGUI(QMainWindow):
         # Sensible default/minimum window size so the three-column layout fits a
         # 1080p screen (the generator combos previously forced a ~2300px minimum).
         self.setMinimumSize(1024, 600)
-        self.resize(1280, 780)
+        self.resize(1200, 700)
 
         sb = self.statusBar()
         sb.setStyleSheet(f"background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border}; color:{self._pal.text_dim}; font-size:11px; padding:2px 12px;")
@@ -1392,6 +1417,130 @@ class PromptForgeGUI(QMainWindow):
 
     # ── Generator Tab ─────────────────────────────────────────
 
+    def _build_generator_options(self, parent_layout: QVBoxLayout) -> None:
+        """Optional assisted choices (no dependency, keyboard-accessible)."""
+        self.gen_task_checks: list[QCheckBox] = []
+        self.gen_constraint_checks: list[QCheckBox] = []
+
+        box = QGroupBox("Assisted options (optional)")
+        box.setStyleSheet("QGroupBox{margin-top:8px;}")
+        v = QVBoxLayout(box)
+        v.setContentsMargins(8, 10, 8, 8)
+        v.setSpacing(6)
+
+        # Row 1: task type (multi) + format/detail/audience (single)
+        top = QGridLayout()
+        top.setHorizontalSpacing(8)
+        top.setVerticalSpacing(4)
+        top.addWidget(QLabel("Task"), 0, 0)
+        task_row = QHBoxLayout()
+        task_row.setSpacing(6)
+        for key, label in TASK_CHOICES:
+            cb = QCheckBox(label.split(' / ')[0])
+            cb.setToolTip(label)
+            cb.setProperty('choice_key', key)
+            cb.toggled.connect(self._update_gen_choices_summary)
+            self.gen_task_checks.append(cb)
+            task_row.addWidget(cb)
+        task_row.addStretch()
+        top.addLayout(task_row, 0, 1, 1, 5)
+
+        top.addWidget(QLabel("Format"), 1, 0)
+        self.gen_format = QComboBox()
+        self.gen_format.addItem("(none)", "")
+        for k, lab in FORMAT_CHOICES:
+            self.gen_format.addItem(lab.split(' / ')[0], k)
+        self.gen_format.currentIndexChanged.connect(self._update_gen_choices_summary)
+        top.addWidget(self.gen_format, 1, 1)
+
+        top.addWidget(QLabel("Detail"), 1, 2)
+        self.gen_detail = QComboBox()
+        self.gen_detail.addItem("(none)", "")
+        for k, lab in DETAIL_CHOICES:
+            self.gen_detail.addItem(lab.split(' / ')[0], k)
+        self.gen_detail.currentIndexChanged.connect(self._update_gen_choices_summary)
+        top.addWidget(self.gen_detail, 1, 3)
+
+        top.addWidget(QLabel("Audience"), 1, 4)
+        self.gen_audience = QComboBox()
+        self.gen_audience.addItem("(none)", "")
+        for k, lab in AUDIENCE_CHOICES:
+            self.gen_audience.addItem(lab.split(' / ')[0], k)
+        self.gen_audience.currentIndexChanged.connect(self._update_gen_choices_summary)
+        top.addWidget(self.gen_audience, 1, 5)
+        v.addLayout(top)
+
+        # Constraints (multi)
+        v.addWidget(QLabel("Constraints"))
+        cg = QGridLayout()
+        cg.setHorizontalSpacing(8)
+        cg.setVerticalSpacing(2)
+        for i, (key, label) in enumerate(CONSTRAINT_CHOICES):
+            cb = QCheckBox(label.split(' / ')[0])
+            cb.setToolTip(label)
+            cb.setProperty('choice_key', key)
+            cb.toggled.connect(self._update_gen_choices_summary)
+            self.gen_constraint_checks.append(cb)
+            cg.addWidget(cb, i // 2, i % 2)
+        v.addLayout(cg)
+
+        # Footer: active summary + reset
+        footer = QHBoxLayout()
+        self.gen_choices_summary = QLabel("No assisted choices selected.")
+        self.gen_choices_summary.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px;")
+        self.gen_choices_summary.setWordWrap(True)
+        footer.addWidget(self.gen_choices_summary, stretch=1)
+        reset = QPushButton("Reset choices")
+        reset.clicked.connect(self._reset_generator_options)
+        footer.addWidget(reset)
+        v.addLayout(footer)
+
+        parent_layout.addWidget(box)
+
+    def _collect_generator_options(self) -> dict[str, object]:
+        tasks = [cb.property('choice_key') for cb in getattr(self, 'gen_task_checks', []) if cb.isChecked()]
+        constraints = [cb.property('choice_key') for cb in getattr(self, 'gen_constraint_checks', []) if cb.isChecked()]
+        return {
+            'tasks': tasks,
+            'output_format': self.gen_format.currentData() or "" if hasattr(self, 'gen_format') else "",
+            'detail': self.gen_detail.currentData() or "" if hasattr(self, 'gen_detail') else "",
+            'constraints': constraints,
+            'audience': self.gen_audience.currentData() or "" if hasattr(self, 'gen_audience') else "",
+        }
+
+    def _update_gen_choices_summary(self, *_args: object) -> None:
+        opts = self._collect_generator_options()
+        active: list[str] = []
+        active.extend(opts['tasks'])  # type: ignore[arg-type]
+        if opts['output_format']:
+            active.append(str(opts['output_format']))
+        if opts['detail']:
+            active.append(str(opts['detail']))
+        if opts['audience']:
+            active.append(str(opts['audience']))
+        active.extend(opts['constraints'])  # type: ignore[arg-type]
+        if not active:
+            self.gen_choices_summary.setText("No assisted choices selected.")
+        else:
+            self.gen_choices_summary.setText(f"Active choices ({len(active)}): {', '.join(active)}")
+
+    def _reset_generator_options(self) -> None:
+        for cb in getattr(self, 'gen_task_checks', []):
+            cb.blockSignals(True)
+            cb.setChecked(False)
+            cb.blockSignals(False)
+        for cb in getattr(self, 'gen_constraint_checks', []):
+            cb.blockSignals(True)
+            cb.setChecked(False)
+            cb.blockSignals(False)
+        for name in ('gen_format', 'gen_detail', 'gen_audience'):
+            w = getattr(self, name, None)
+            if w is not None:
+                w.blockSignals(True)
+                w.setCurrentIndex(0)
+                w.blockSignals(False)
+        self._update_gen_choices_summary()
+
     def _gen_suggest(self) -> None:
         desc = self.gen_description.toPlainText().strip()
         if not desc:
@@ -1415,7 +1564,18 @@ class PromptForgeGUI(QMainWindow):
 
     def _gen_generate(self) -> None:
         desc = self.gen_description.toPlainText().strip()
-        if not desc:
+        opts = self._collect_generator_options() if hasattr(self, '_collect_generator_options') else {}
+        tasks = opts.get('tasks', [])
+        constraints = opts.get('constraints', [])
+        composed = compose_description(
+            desc,
+            tasks=tasks if isinstance(tasks, list) else [],
+            output_format=str(opts.get('output_format', '') or ''),
+            detail=str(opts.get('detail', '') or ''),
+            constraints=constraints if isinstance(constraints, list) else [],
+            audience=str(opts.get('audience', '') or ''),
+        )
+        if not composed:
             QMessageBox.information(self, t("generation.input.title"), t("generation.input.body"))
             return
         level = self.gen_level.currentData()
@@ -1423,7 +1583,10 @@ class PromptForgeGUI(QMainWindow):
         fn = self.gen_function.currentData() or None
         llm = self.gen_llm.currentData()
         try:
-            self._generated = generate(desc, level=level, category=cat, function=fn, llm=llm)
+            self._generated = generate(composed, level=level, category=cat, function=fn, llm=llm)
+            # preserve original user description as visible source; prompt is composed
+            if desc and composed != desc:
+                self._generated.description = desc
             self.gen_preview.setPlainText(self._generated.prompt)
             self.gen_save_btn.setEnabled(True)
             self.right_tabs.setTabText(1, f"Generator · {self._generated.id}")

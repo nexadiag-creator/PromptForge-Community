@@ -206,3 +206,50 @@ def test_save_to_library_never_overwrites_duplicate_generated_ids(tmp_path):
     assert first_content["id"] == first.id
     assert second_content["id"] == second.id
     assert second.id == f"{first.id}_2"
+
+
+def test_compose_description_empty_when_no_input():
+    from promptforge.generator import compose_description
+    assert compose_description("") == ""
+    assert compose_description("   ") == ""
+
+
+def test_compose_description_free_text_only_unchanged():
+    from promptforge.generator import compose_description
+    desc = "Analyse mon projet Python et identifie les problèmes de qualité."
+    assert compose_description(desc) == desc
+
+
+def test_compose_description_choices_only_produces_instruction():
+    from promptforge.generator import compose_description
+    out = compose_description("", tasks=["analyze"], output_format="report", detail="expert")
+    assert "Analyse mon projet Python" not in out
+    assert "Task type:" in out
+    assert "Expected output format:" in out
+    assert "Detail level:" in out
+
+
+def test_compose_description_combines_free_text_and_choices():
+    from promptforge.generator import compose_description
+    desc = "Analyse mon projet Python et identifie les problèmes de qualité"
+    out = compose_description(desc, tasks=["analyze"], output_format="report", detail="expert",
+                              constraints=["no_file_changes", "provide_tests", "state_uncertainties"], audience="developer")
+    assert out.startswith("Analyse mon projet Python")
+    assert "Task type:" in out
+    assert "Rapport / Report" in out
+    assert "Expert" in out
+    assert "Ne pas modifier les fichiers" in out
+    assert "Fournir des tests" in out
+    assert "Signaler les incertitudes" in out
+    # no duplicate when called twice same
+    out2 = compose_description(desc, tasks=["analyze", "analyze"], constraints=["provide_tests", "provide_tests"])
+    assert out2.count("Fournir des tests") == 1
+
+
+def test_compose_description_unicode_and_no_invention():
+    from promptforge.generator import compose_description
+    desc = "Créer un résumé pour l'équipe — données: naïve café Δ"
+    out = compose_description(desc, tasks=["summarize"], constraints=["no_invention"])
+    assert "naïve café Δ" in out
+    assert "Ne rien inventer" in out
+    assert "Contexte manquant" not in out

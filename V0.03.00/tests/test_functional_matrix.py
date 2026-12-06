@@ -735,3 +735,62 @@ def test_markdown_expected_result_round_trips(synthetic_data: Path):
     lib.export_prompts([imported], out)
     reloaded = lib.import_markdown(out / f"{imported.id}_claude.md", "dev")
     assert reloaded.expected_result == imported.expected_result
+
+
+def test_gui_window_1200x700_reference(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.resize(1200, 700)
+        win.show()
+        qapp.processEvents()
+        assert win.width() == 1200
+        assert win.height() >= 650
+        # key areas visible/usable
+        assert win.category_list.width() > 100
+        assert win.prompt_list.width() > 100
+        assert win.preview.width() > 200
+        assert win.search_input.isVisible()
+        # generator is on second tab; select it to confirm usable
+        win.right_tabs.setCurrentIndex(1)
+        qapp.processEvents()
+        assert win.gen_description.isVisible()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_generator_assisted_choices_compose(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        # free text only
+        win.gen_description.setPlainText('Analyse mon projet Python')
+        win._gen_generate()
+        qapp.processEvents()
+        assert 'Analyse mon projet Python' in win.gen_preview.toPlainText()
+        # reset choices
+        win._reset_generator_options()
+        # choices only
+        win.gen_description.clear()
+        win.gen_task_checks[0].setChecked(True)  # analyze
+        win.gen_format.setCurrentIndex(1)
+        win._gen_generate()
+        qapp.processEvents()
+        txt = win.gen_preview.toPlainText()
+        assert 'Task type:' in txt or 'Analyser' in txt
+        # combined
+        win._reset_generator_options()
+        win.gen_description.setPlainText('Analyse mon projet Python')
+        win.gen_task_checks[0].setChecked(True)
+        win.gen_format.setCurrentIndex(1)  # report
+        win._gen_generate()
+        qapp.processEvents()
+        txt2 = win.gen_preview.toPlainText()
+        assert 'Analyse mon projet Python' in txt2
+        assert 'Task type:' in txt2
+    finally:
+        win.close()
+        win.deleteLater()

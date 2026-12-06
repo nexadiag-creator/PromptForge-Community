@@ -64,6 +64,119 @@ CATEGORY_HINTS: dict[str, list[str]] = {
     "gsm": ["gsm", "phone", "repair", "dongle", "firmware", "mobile"],
 }
 
+# ── Assisted builder choices (optional, selectable) ─────────────
+
+TASK_CHOICES = [
+    ("analyze", "Analyser / Analyze"),
+    ("create", "Créer / Create"),
+    ("fix", "Corriger / Fix"),
+    ("explain", "Expliquer / Explain"),
+    ("optimize", "Optimiser / Optimize"),
+    ("compare", "Comparer / Compare"),
+    ("summarize", "Résumer / Summarize"),
+    ("automate", "Automatiser / Automate"),
+    ("verify", "Vérifier / Verify"),
+    ("design", "Concevoir / Design"),
+]
+
+FORMAT_CHOICES = [
+    ("structured_text", "Texte structuré / Structured text"),
+    ("report", "Rapport / Report"),
+    ("code", "Code"),
+    ("table", "Tableau / Table"),
+    ("steps", "Liste d'étapes / Step list"),
+    ("checklist", "Checklist"),
+    ("documentation", "Documentation"),
+    ("action_plan", "Plan d'action / Action plan"),
+]
+
+DETAIL_CHOICES = [
+    ("concise", "Concis / Concise"),
+    ("standard", "Standard"),
+    ("detailed", "Détaillé / Detailed"),
+    ("expert", "Expert"),
+]
+
+CONSTRAINT_CHOICES = [
+    ("no_file_changes", "Ne pas modifier les fichiers / Do not modify files"),
+    ("preserve_existing", "Préserver l'existant / Preserve existing"),
+    ("verify_before_action", "Vérifier avant toute action / Verify before action"),
+    ("explain_changes", "Expliquer les changements / Explain changes"),
+    ("provide_tests", "Fournir des tests / Provide tests"),
+    ("state_uncertainties", "Signaler les incertitudes / State uncertainties"),
+    ("no_invention", "Ne rien inventer / Do not invent"),
+    ("confirm_sensitive", "Demander confirmation avant opération sensible / Confirm before sensitive action"),
+]
+
+AUDIENCE_CHOICES = [
+    ("beginner", "Débutant / Beginner"),
+    ("intermediate", "Intermédiaire / Intermediate"),
+    ("developer", "Développeur / Developer"),
+    ("expert", "Expert"),
+    ("tech_team", "Équipe technique / Tech team"),
+    ("business_user", "Utilisateur métier / Business user"),
+]
+
+
+def compose_description(
+    free_text: str = "",
+    *,
+    tasks: list[str] | None = None,
+    output_format: str = "",
+    detail: str = "",
+    constraints: list[str] | None = None,
+    audience: str = "",
+) -> str:
+    """Compose a coherent instruction from free text + optional assisted choices.
+
+    - Never overwrites free text.
+    - Returns free text unchanged when no choices are selected.
+    - Avoids duplicates and keeps output deterministic.
+    """
+    text = (free_text or "").strip()
+    tasks = [t for t in (tasks or []) if t]
+    constraints = [c for c in (constraints or []) if c]
+    output_format = (output_format or "").strip()
+    detail = (detail or "").strip()
+    audience = (audience or "").strip()
+
+    has_choices = bool(tasks or output_format or detail or constraints or audience)
+    if not has_choices:
+        return text
+
+    label = {k: v for k, v in TASK_CHOICES}
+    fmt_label = {k: v for k, v in FORMAT_CHOICES}
+    det_label = {k: v for k, v in DETAIL_CHOICES}
+    con_label = {k: v for k, v in CONSTRAINT_CHOICES}
+    aud_label = {k: v for k, v in AUDIENCE_CHOICES}
+
+    parts: list[str] = []
+    if text:
+        parts.append(text.rstrip('.') + '.')
+
+    if tasks:
+        names = [label.get(t, t) for t in dict.fromkeys(tasks)]
+        parts.append('Task type: ' + ', '.join(names) + '.')
+    if output_format and output_format in fmt_label:
+        parts.append('Expected output format: ' + fmt_label[output_format] + '.')
+    if detail and detail in det_label:
+        parts.append('Detail level: ' + det_label[detail] + '.')
+    if audience and audience in aud_label:
+        parts.append('Target audience: ' + aud_label[audience] + '.')
+    if constraints:
+        names = [con_label.get(c, c) for c in dict.fromkeys(constraints)]
+        parts.append('Constraints: ' + '; '.join(names) + '.')
+
+    seen: set[str] = set()
+    out: list[str] = []
+    for part in parts:
+        key = part.strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(part.strip())
+    return '\n'.join(out).strip()
+
+
 # ── Function hints ──────────────────────────────────────────────
 
 FUNCTION_HINTS: dict[str, list[str]] = {
