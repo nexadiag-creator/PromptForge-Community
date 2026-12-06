@@ -1,0 +1,14 @@
+"""UI layout constants (centralized)."""
+
+WIN_DEFAULT_W, WIN_DEFAULT_H = 1200, 600
+WIN_MIN_W, WIN_MIN_H = 900, 560
+SIDEBAR_MIN_W, SIDEBAR_MAX_W = 170, 300
+CENTER_MIN_W = 180
+BREAKPOINTS = (900, 1024, 1200, 1366)
+
+# spacing scale (px)
+SPACE_4 = 4
+SPACE_8 = 8
+SPACE_12 = 12
+SPACE_16 = 16
+SPACE_24 = 24

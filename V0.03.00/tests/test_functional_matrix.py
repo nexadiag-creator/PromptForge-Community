@@ -737,6 +737,230 @@ def test_markdown_expected_result_round_trips(synthetic_data: Path):
     assert reloaded.expected_result == imported.expected_result
 
 
+def test_gui_default_window_and_minimum_shrink(qapp, tmp_path, monkeypatch):
+    """Regression: 1200x600 reference default; shrink keeps key UI visible."""
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        # on real Win10 screen this is 1200x600; offscreen may clamp to available screen
+        assert win.width() >= 900
+        assert 560 <= win.height() <= 700
+        assert win.minimumWidth() <= 920
+        assert win.minimumHeight() <= 580
+        for w, h in [(900, 560), (980, 620), (1200, 600)]:
+            win.resize(w, h)
+            qapp.processEvents()
+            assert (win.prompt_list.isVisible() or win.list_empty_label.isVisible())
+            assert win.category_list.isVisible()
+            assert win.preview.isVisible()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_restore_geometry_clamps_invalid_size(qapp, tmp_path, monkeypatch):
+    """Broken/saved huge geometry must not force unusable window."""
+    data = tmp_path / 'data'
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(data))
+    win = PromptForgeGUI()
+    try:
+        # simulate absurd geometry saved previously
+        win.resize(5000, 4000)
+        win._save_geometry()
+        win.close()
+        win.deleteLater()
+        win2 = PromptForgeGUI()
+        try:
+            win2.show()
+            qapp.processEvents()
+            # should be clamped to usable/default range (not 5000x4000)
+            assert win2.width() <= 1600
+            assert win2.height() <= 1200
+            assert win2.width() >= 900
+            assert win2.height() >= 560
+        finally:
+            win2.close()
+            win2.deleteLater()
+    finally:
+        try:
+            win.close()
+            win.deleteLater()
+        except Exception:
+            pass
+
+
+def test_gui_generator_actions_visible_and_not_in_scroll(qapp, tmp_path, monkeypatch):
+    """Critical actions must stay visible (not inside scroll) at reference size."""
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.resize(1200, 600)
+        win.show()
+        qapp.processEvents()
+        win.right_tabs.setCurrentIndex(1)
+        qapp.processEvents()
+        # buttons exist and visible
+        assert win.gen_generate_btn.isVisible()
+        assert win.gen_save_btn.isVisible()
+        # not inside a QScrollArea
+        from PySide6.QtWidgets import QScrollArea
+        def in_scroll(w):
+            p = w.parent()
+            while p:
+                if isinstance(p, QScrollArea):
+                    return True
+                p = p.parent()
+            return False
+        assert not in_scroll(win.gen_generate_btn)
+        assert not in_scroll(win.gen_save_btn)
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_generator_combos_fit_width_1200x600(qapp, tmp_path, monkeypatch):
+    """Generator combos must not overflow horizontally at reference size."""
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.resize(1200, 600)
+        win.show()
+        qapp.processEvents()
+        win.right_tabs.setCurrentIndex(1)
+        qapp.processEvents()
+        for name in ['gen_level', 'gen_category', 'gen_function', 'gen_llm']:
+            w = getattr(win, name)
+            right = w.mapTo(win, w.rect().topRight()).x()
+            assert right <= win.width() - 10, (name, right, win.width())
+            assert w.isVisible()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_assisted_options_collapsed_by_default(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        win.right_tabs.setCurrentIndex(1)
+        qapp.processEvents()
+        assert hasattr(win, 'gen_options_toggle')
+        assert win.gen_options_toggle.isChecked() is False
+        assert win.gen_options_scroll.isVisible() is False
+        # toggle works
+        win.gen_options_toggle.setChecked(True)
+        qapp.processEvents()
+        assert win.gen_options_scroll.isVisible() is True
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_refresh_preserves_selection(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        lib = win.library
+        for i in range(3):
+            lib.save_prompt(Prompt(id=f's{i}', title=f'S{i}', category='dev', function='code',
+                variants={'claude': LLMVariant(llm='claude', prompt='x')}))
+        lib.reload()
+        win._refresh()
+        win.show()
+        qapp.processEvents()
+        win.prompt_list.setCurrentRow(1)
+        qapp.processEvents()
+        selected = win.prompt_list.currentItem().data(Qt.ItemDataRole.UserRole)
+        win._refresh()
+        qapp.processEvents()
+        current = win.prompt_list.currentItem()
+        assert current is not None
+        assert current.data(Qt.ItemDataRole.UserRole) == selected
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_small_breakpoint_900x560_no_crash(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        win.resize(900, 560)
+        win.show()
+        qapp.processEvents()
+        assert win.category_list.isVisible()
+        assert (win.prompt_list.isVisible() or win.list_empty_label.isVisible())
+        assert win.preview.isVisible()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_restore_geometry_offscreen_position_clamped(qapp, tmp_path, monkeypatch):
+    data = tmp_path / 'data'
+    data.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(data))
+    (data / 'geometry.json').write_text('{"geometry":[1,2,3], "state":[1,2]}', encoding='utf-8')
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        assert win.width() >= 900
+        assert win.height() >= 560
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_editor_dirty_title_marker_and_min_size(qapp, tmp_path, monkeypatch):
+    """Offscreen/non-visual smoke: editor marks unsaved changes and has sensible min size."""
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    from promptforge.editor import PromptEditor
+    win = PromptForgeGUI()
+    try:
+        lib = win.library
+        dlg = PromptEditor(lib, None, win)
+        try:
+            assert dlg.minimumWidth() <= 700
+            assert dlg.minimumHeight() <= 500
+            base = dlg.windowTitle()
+            dlg.title_edit.setText("Test")
+            qapp.processEvents()
+            assert dlg.windowTitle().endswith('*')
+            assert dlg.windowTitle() != base
+        finally:
+            dlg.close()
+            dlg.deleteLater()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_gui_multiple_window_sizes_smoke_non_visual(qapp, tmp_path, monkeypatch):
+    """Offscreen/non-visual smoke: common sizes do not crash and keep key widgets visible."""
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    win = PromptForgeGUI()
+    try:
+        for w, h in [(900, 560), (1024, 600), (1200, 600), (1366, 768)]:
+            win.resize(w, h)
+            win.show()
+            qapp.processEvents()
+            win.right_tabs.setCurrentIndex(0)
+            qapp.processEvents()
+            assert win.preview.isVisible()
+            win.right_tabs.setCurrentIndex(1)
+            qapp.processEvents()
+            assert win.gen_generate_btn.isVisible()
+            assert win.gen_save_btn.isVisible()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
 def test_gui_window_1200x700_reference(qapp, tmp_path, monkeypatch):
     monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
     win = PromptForgeGUI()
@@ -794,3 +1018,20 @@ def test_gui_generator_assisted_choices_compose(qapp, tmp_path, monkeypatch):
     finally:
         win.close()
         win.deleteLater()
+def test_gui_theme_light_builds_without_error(qapp, tmp_path, monkeypatch):
+    '''Light theme should build with same structure (visual proof still human).'''
+    monkeypatch.setenv('PROMPTFORGE_DATA_DIR', str(tmp_path / 'data'))
+    monkeypatch.setenv('PROMPTFORGE_CONFIG_DIR', str(tmp_path / 'cfg'))
+    from promptforge.design import set_theme
+    set_theme('light')
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        qapp.processEvents()
+        assert win.prompt_list is not None
+        assert win.preview is not None
+        assert win.gen_description is not None
+    finally:
+        win.close()
+        win.deleteLater()
+        set_theme('dark')

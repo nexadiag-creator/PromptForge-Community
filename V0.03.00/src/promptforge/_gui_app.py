@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QFileSystemWatcher, QRect, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -42,8 +42,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSplitter,
-    QStyle,
-    QStyledItemDelegate,
     QTabWidget,
     QTextEdit,
     QVBoxLayout,
@@ -54,7 +52,7 @@ from promptforge import PromptLibrary, __version__
 from promptforge.core.models import LLM_CHOICES, LLMVariant, Prompt
 from promptforge.core.paths import ensure_dir, user_data_dir
 from promptforge.core.presentation import sort_prompts_for_display
-from promptforge.design import FONT_FAMILY_QT, FONT_SIZE, base_stylesheet, get_theme, set_theme
+from promptforge.design import base_stylesheet, get_theme, set_theme
 from promptforge.design import palette as design_palette
 from promptforge.editor import PromptEditor
 from promptforge.generator import (
@@ -64,13 +62,25 @@ from promptforge.generator import (
     FORMAT_CHOICES,
     LEVELS,
     TASK_CHOICES,
+    GeneratorOptions,
     compose_description,
     generate,
     suggest,
 )
-from promptforge.i18n import t
+from promptforge.i18n import get_language, t
+from promptforge.ui_layout import (
+    CENTER_MIN_W,
+    SIDEBAR_MAX_W,
+    SIDEBAR_MIN_W,
+    WIN_DEFAULT_H,
+    WIN_DEFAULT_W,
+    WIN_MIN_H,
+    WIN_MIN_W,
+)
+from promptforge.ui_widgets import PromptItemDelegate
 
 logger = logging.getLogger(__name__)
+
 
 
 def _badge(text: str, color: str = design_palette().accent) -> str:
@@ -91,66 +101,13 @@ def _open_path_in_file_manager(path: Path)-> None:
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
 
 
-class PromptItemDelegate(QStyledItemDelegate):
-    """Custom delegate that renders two-line prompt items with selection highlighting."""
-
-    def __init__(self, pal: Any, parent: Any = None) -> None:
-        super().__init__(parent)
-        self._pal = pal
-
-    def paint(self, painter: Any, option: Any, index: Any) -> None:
-        pal = self._pal
-        painter.save()
-        # Selection background
-        if option.state & QStyle.StateFlag.State_Selected:
-            painter.fillRect(option.rect, QColor(pal.accent))
-            title_color = QColor(pal.darker_bg)
-            subtitle_color = QColor(pal.darker_bg)
-            subtitle_color.setAlpha(180)
-        elif option.state & QStyle.StateFlag.State_MouseOver:
-            hover = QColor(pal.accent)
-            hover.setAlpha(0x33)
-            painter.fillRect(option.rect, hover)
-            title_color = QColor(pal.accent)
-            subtitle_color = QColor(pal.text_dim)
-        else:
-            title_color = QColor(pal.text)
-            subtitle_color = QColor(pal.text_muted)
-
-        data = index.data(Qt.ItemDataRole.UserRole + 1)
-        if not data:
-            painter.restore()
-            super().paint(painter, option, index)
-            return
-
-        title, subtitle, tooltip = data
-        rect = option.rect.adjusted(10, 6, -10, -6)
-        title_font = QFont(FONT_FAMILY_QT, FONT_SIZE["list_title"], QFont.Weight.Bold)
-        subtitle_font = QFont(FONT_FAMILY_QT, FONT_SIZE["list_subtitle"])
-
-        painter.setFont(title_font)
-        title_rect = QRect(rect.x(), rect.y(), rect.width(), 22)
-        painter.setPen(title_color)
-        painter.drawText(title_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, title)
-
-        painter.setFont(subtitle_font)
-        sub_rect = QRect(rect.x(), rect.y() + 20, rect.width(), 16)
-        painter.setPen(subtitle_color)
-        painter.drawText(sub_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, subtitle)
-
-        painter.restore()
-
-    def sizeHint(self, option: Any, index: Any) -> Any:
-        return QSize(200, 46)
-
-
-# ── Main Window ───────────────────────────────────────────────
+# ── Main Window ─────────────────────────────────────────────
 
 class PromptForgeGUI(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"PromptForge v{__version__}")
-        self.resize(1280, 780)
+        self.resize(WIN_DEFAULT_W, WIN_DEFAULT_H)
         self._pal = design_palette(get_theme())
 
         self.library = PromptLibrary()
@@ -160,6 +117,8 @@ class PromptForgeGUI(QMainWindow):
         for _err in self._load_errors:
             logger.error("Library load error: %s", _err)
         self.current_prompts: list[Prompt] = []
+        from promptforge.ui_state import UIState
+        self.ui_state = UIState(load_errors=list(self._load_errors))
         self.current_prompt: Prompt | None = None
         self.current_llm: str = ""
         self.current_preview_llm: str = ""
@@ -182,6 +141,7 @@ class PromptForgeGUI(QMainWindow):
         self._build_ui()
         self._restore_geometry()
         self._build_shortcuts()
+        self._setup_tab_order()
         self._setup_watcher()
         self._refresh()
         if self._load_errors:
@@ -195,21 +155,36 @@ class PromptForgeGUI(QMainWindow):
         """Light, non-intrusive onboarding for a first-run empty library."""
         if self.library.total_prompts != 0 or self._load_errors:
             return
-        from promptforge.i18n import t
         msg = (
             t("onboarding.empty") + " " +
             t("data.location").format(path=self.library.library_dir)
         )
         self.statusBar().showMessage(msg, 12000)
 
-    def _build_ui(self) -> None:
-        central = QWidget()
-        self.setCentralWidget(central)
-        root = QHBoxLayout(central)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+    def _btn_primary(self, btn: QPushButton, color: str | None = None) -> None:
+        bg = color or self._pal.accent
+        btn.setStyleSheet(f"background:{bg}; color:{self._pal.darker_bg}; font-weight:700; border:none; border-radius:4px; padding:6px 12px; font-size:11px;")
 
-        # ── Header / command bar (dev-first: compact, keyboard-friendly) ──
+    def _btn_secondary(self, btn: QPushButton) -> None:
+        btn.setStyleSheet(f"background:transparent; color:{self._pal.text}; border:1px solid {self._pal.border}; border-radius:4px; padding:6px 10px; font-size:11px;")
+
+    def _style_section_label(self, lbl: QLabel) -> None:
+        lbl.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; font-weight:700; letter-spacing:1px;")
+
+    def _style_meta_label(self, lbl: QLabel) -> None:
+        lbl.setStyleSheet(f"color:{self._pal.text_muted}; font-size:11px; padding-bottom:2px;")
+
+    def _style_title_label(self, lbl: QLabel) -> None:
+        lbl.setStyleSheet(f"color:{self._pal.text}; font-size:14px; font-weight:700;")
+
+    def _style_status_bar(self, error: bool = False) -> None:
+        color = self._pal.red if error else self._pal.text_dim
+        self.statusBar().setStyleSheet(f"background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border}; color:{color}; font-size:11px; padding:2px 12px;")
+
+    def _style_empty_state(self, lbl: QLabel) -> None:
+        lbl.setStyleSheet(f"color:{self._pal.text_muted}; background:{self._pal.surface}; border:1px dashed {self._pal.border}; border-radius:8px; padding:18px; font-size:12px;")
+
+    def _build_header(self) -> QFrame:
         header = QFrame()
         header.setObjectName("commandBar")
         header.setFixedHeight(52)
@@ -231,7 +206,7 @@ class PromptForgeGUI(QMainWindow):
         self.search_input.setPlaceholderText(t("search.placeholder") + "  (Ctrl+K)")
         self.search_input.textChanged.connect(self._refresh)
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumWidth(220)
+        self.search_input.setMinimumWidth(120)
         self.search_input.setMaximumWidth(420)
         hl.addWidget(self.search_input, stretch=1)
 
@@ -239,7 +214,8 @@ class PromptForgeGUI(QMainWindow):
         self.tags_input.setPlaceholderText(t("tags.placeholder"))
         self.tags_input.textChanged.connect(self._refresh)
         self.tags_input.setClearButtonEnabled(True)
-        self.tags_input.setMaximumWidth(180)
+        self.tags_input.setMinimumWidth(80)
+        self.tags_input.setMaximumWidth(160)
         hl.addWidget(self.tags_input)
 
         self.llm_filter = QComboBox()
@@ -247,13 +223,15 @@ class PromptForgeGUI(QMainWindow):
         for llm in LLM_CHOICES:
             self.llm_filter.addItem(llm.capitalize(), llm)
         self.llm_filter.currentIndexChanged.connect(self._refresh)
-        self.llm_filter.setFixedWidth(130)
+        self.llm_filter.setMinimumWidth(90)
+        self.llm_filter.setMaximumWidth(130)
         hl.addWidget(self.llm_filter)
 
         self.fn_filter = QComboBox()
         self.fn_filter.addItem(t("filter.all_functions"), "")
         self.fn_filter.currentIndexChanged.connect(self._refresh)
-        self.fn_filter.setFixedWidth(140)
+        self.fn_filter.setMinimumWidth(90)
+        self.fn_filter.setMaximumWidth(140)
         hl.addWidget(self.fn_filter)
 
         hl.addStretch()
@@ -261,7 +239,7 @@ class PromptForgeGUI(QMainWindow):
         new_btn = QPushButton(t("header.new_prompt"))
         new_btn.setToolTip("Create a new prompt (Ctrl+N)")
         new_btn.clicked.connect(self._new_prompt)
-        new_btn.setStyleSheet(f"background:{self._pal.green}; color:{self._pal.darker_bg}; font-weight:700; border:none; border-radius:4px; padding:6px 12px; font-size:11px;")
+        self._btn_primary(new_btn, self._pal.green)
         hl.addWidget(new_btn)
 
         data_btn = QPushButton(t("header.data"))
@@ -280,7 +258,8 @@ class PromptForgeGUI(QMainWindow):
 
         about_btn = QPushButton("?")
         about_btn.setFixedWidth(28)
-        about_btn.setStyleSheet(f"background:transparent; color:{self._pal.text_dim}; border:1px solid {self._pal.border}; border-radius:4px; font-weight:700; font-size:12px;")
+        self._btn_secondary(about_btn)
+        about_btn.setStyleSheet(about_btn.styleSheet() + "font-weight:700; font-size:12px;")
         about_btn.clicked.connect(self._show_about)
         hl.addWidget(about_btn)
 
@@ -292,6 +271,22 @@ class PromptForgeGUI(QMainWindow):
         lang_menu = prefs_menu.addMenu(t("prefs.language"))
         lang_menu.addAction("Français", lambda: self._set_language("fr"))
         lang_menu.addAction("English", lambda: self._set_language("en"))
+
+        view_menu = self.menuBar().addMenu("Affichage" if get_language() == 'fr' else "View")
+        view_menu.addAction("1200 x 600 (référence)" if get_language() == 'fr' else "1200 x 600 (reference)", lambda: self._apply_window_size(1200, 600))
+        view_menu.addAction("1366 x 768 (confort)" if get_language() == 'fr' else "1366 x 768 (comfort)", lambda: self._apply_window_size(1366, 768))
+        view_menu.addAction("900 x 560 (compact)", lambda: self._apply_window_size(900, 560))
+
+        return header
+
+    def _build_ui(self) -> None:
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QHBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        header = self._build_header()
 
         # ── Main content ──
         content = QWidget()
@@ -313,74 +308,9 @@ class PromptForgeGUI(QMainWindow):
             }}
         """)
 
-        # ── LEFT: Sidebar (categories / navigation) ──
-        left = QFrame()
-        left.setObjectName("sidebar")
-        left.setMinimumWidth(200)
-        left.setMaximumWidth(320)
-        left.setStyleSheet(f"QFrame#sidebar{{background:{self._pal.darker_bg}; border-right:1px solid {self._pal.border};}}")
-        ll = QVBoxLayout(left)
-        ll.setContentsMargins(10, 10, 10, 10)
-        ll.setSpacing(8)
+        self._build_sidebar(body)
 
-        nav_label = QLabel("WORKSPACE")
-        nav_label.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; font-weight:700; letter-spacing:1px;")
-        ll.addWidget(nav_label)
-
-        # Keep cat_combo as the canonical selector (tests + _refresh rely on it).
-        self.cat_combo = QComboBox()
-        self.cat_combo.currentIndexChanged.connect(self._on_category_combo_changed)
-        ll.addWidget(self.cat_combo)
-
-        self.category_list = QListWidget()
-        self.category_list.setObjectName("categoryList")
-        self.category_list.currentRowChanged.connect(self._on_category_list_changed)
-        self.category_list.setSpacing(2)
-        ll.addWidget(self.category_list, stretch=1)
-
-        self.sidebar_hint = QLabel("Ctrl+1 sidebar · Ctrl+2 list · Ctrl+3 detail · Ctrl+K search")
-        self.sidebar_hint.setWordWrap(True)
-        self.sidebar_hint.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px; padding:6px 2px;")
-        ll.addWidget(self.sidebar_hint)
-
-        body.addWidget(left)
-
-        # ── CENTER: Prompt list ──
-        center = QFrame()
-        center.setObjectName("promptPane")
-        center.setMinimumWidth(240)
-        cl = QVBoxLayout(center)
-        cl.setContentsMargins(10, 10, 10, 10)
-        cl.setSpacing(8)
-
-        center_row = QHBoxLayout()
-        center_header = QLabel(t("center.prompts"))
-        center_header.setStyleSheet(f"color:{self._pal.text_dim}; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;")
-        center_row.addWidget(center_header)
-        center_row.addStretch()
-        self.prompt_count_label = QLabel("")
-        self.prompt_count_label.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px;")
-        center_row.addWidget(self.prompt_count_label)
-        cl.addLayout(center_row)
-
-        self.prompt_list = QListWidget()
-        self.prompt_list.currentRowChanged.connect(self._on_prompt_selected)
-        self.prompt_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.prompt_list.customContextMenuRequested.connect(self._prompt_context_menu)
-        self.prompt_list.setUniformItemSizes(True)
-        self.prompt_list.setSpacing(2)
-        cl.addWidget(self.prompt_list, stretch=1)
-
-        self.list_empty_label = QLabel("No prompts match the current filters.\nCtrl+Shift+K to clear search.")
-        self.list_empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.list_empty_label.setWordWrap(True)
-        self.list_empty_label.setStyleSheet(
-            f"color:{self._pal.text_muted}; background:{self._pal.surface}; border:1px dashed {self._pal.border}; border-radius:8px; padding:18px; font-size:12px;"
-        )
-        self.list_empty_label.hide()
-        cl.addWidget(self.list_empty_label)
-
-        body.addWidget(center)
+        self._build_prompt_list_panel(body)
 
         # ── RIGHT: Preview & Generator tabs ──
         right = QWidget()
@@ -400,168 +330,22 @@ class PromptForgeGUI(QMainWindow):
             QTabBar::tab:hover:!selected {{ color:{self._pal.text}; }}
         """)
 
-        # ── Tab 1: Preview / detail (dev-first workbench) ──
-        preview_tab = QWidget()
-        pt_layout = QVBoxLayout(preview_tab)
-        pt_layout.setContentsMargins(10, 10, 10, 10)
-        pt_layout.setSpacing(8)
+        self._build_preview_tab()
 
-        detail_header = QHBoxLayout()
-        self.detail_title = QLabel("Select a prompt")
-        self.detail_title.setStyleSheet(f"color:{self._pal.text}; font-size:14px; font-weight:700;")
-        detail_header.addWidget(self.detail_title, stretch=1)
-        self.preview_llm_combo = QComboBox()
-        self.preview_llm_combo.hide()
-        self.preview_llm_combo.setFixedWidth(140)
-        self.preview_llm_combo.currentIndexChanged.connect(self._on_preview_llm_changed)
-        detail_header.addWidget(self.preview_llm_combo)
-        pt_layout.addLayout(detail_header)
-
-        self.detail_meta = QLabel("Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.")
-        self.detail_meta.setWordWrap(True)
-        self.detail_meta.setStyleSheet(f"color:{self._pal.text_muted}; font-size:11px; padding-bottom:2px;")
-        pt_layout.addWidget(self.detail_meta)
-
-        self.preview = QTextEdit()
-        self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("Prompt content will appear here…")
-        pt_layout.addWidget(self.preview, stretch=3)
-
-        self.vars_group = QGroupBox(t("preview.variables"))
-        self.vars_grid = QGridLayout(self.vars_group)
-        self.vars_grid.setSpacing(6)
-        pt_layout.addWidget(self.vars_group)
-
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(6)
-        self.generate_btn = QPushButton(t("preview.generate"))
-        self.generate_btn.clicked.connect(self._generate)
-        self.generate_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
-        btn_row.addWidget(self.generate_btn)
-
-        self.edit_btn = QPushButton(t("preview.edit"))
-        self.edit_btn.setToolTip("Edit this prompt (Ctrl+E)")
-        self.edit_btn.clicked.connect(lambda: self._edit_prompt())
-        self.edit_btn.setEnabled(False)
-        btn_row.addWidget(self.edit_btn)
-
-        self.copy_btn = QPushButton(t("preview.copy"))
-        self.copy_btn.setToolTip("Copy prompt text to clipboard")
-        self.copy_btn.clicked.connect(self._copy)
-        btn_row.addWidget(self.copy_btn)
-
-        self.fav_btn = QPushButton(t("preview.favorite"))
-        self.fav_btn.setToolTip("Toggle favorite")
-        self.fav_btn.clicked.connect(self._toggle_current_fav)
-        self.fav_btn.setEnabled(False)
-        btn_row.addWidget(self.fav_btn)
-
-        self.export_btn = QPushButton(t("preview.export"))
-        self.export_btn.setToolTip("Export this prompt to a file")
-        self.export_btn.clicked.connect(self._export_prompt)
-        self.export_btn.setEnabled(False)
-        btn_row.addWidget(self.export_btn)
-
-        pt_layout.addLayout(btn_row)
-        self.right_tabs.addTab(preview_tab, "Preview")
-
-        # ── Tab 2: Generator ──
-        gen_tab = QWidget()
-        gen_outer = QVBoxLayout(gen_tab)
-        gen_outer.setContentsMargins(0, 0, 0, 0)
-        gen_outer.setSpacing(0)
-        gen_scroll = QScrollArea()
-        gen_scroll.setWidgetResizable(True)
-        gen_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        gen_inner = QWidget()
-        gen_layout = QVBoxLayout(gen_inner)
-        gen_layout.setContentsMargins(12, 12, 12, 12)
-        gen_layout.setSpacing(8)
-        gen_scroll.setWidget(gen_inner)
-        gen_outer.addWidget(gen_scroll)
-
-        gen_layout.addWidget(QLabel(t("generator.desc_label")))
-        self.gen_description = QTextEdit()
-        self.gen_description.setPlaceholderText(t("generator.placeholder"))
-        self.gen_description.setMinimumHeight(90)
-        self.gen_description.setMaximumHeight(140)
-        gen_layout.addWidget(self.gen_description)
-
-        # Assisted choices (optional) - compact, non-blocking
-        self._build_generator_options(gen_layout)
-
-        sug_row = QHBoxLayout()
-        sug_row.setSpacing(6)
-        self.gen_level = QComboBox()
-        for lk, lv in LEVELS.items():
-            self.gen_level.addItem(f"{lv['label']} — {lv['description']}", lk)
-        self.gen_level.setCurrentIndex(3)
-        sug_row.addWidget(QLabel(t("generator.level")))
-        sug_row.addWidget(self.gen_level, stretch=1)
-        self.gen_category = QComboBox()
-        self.gen_category.addItem("(auto-suggest)", "")
-        for c in self.library.categories:
-            self.gen_category.addItem(c.name, c.id)
-        self.gen_category.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.gen_category.setMinimumContentsLength(6)
-        sug_row.addWidget(QLabel(t("generator.category")))
-        sug_row.addWidget(self.gen_category, stretch=1)
-        self.gen_function = QComboBox()
-        self.gen_function.addItem("(auto-suggest)", "")
-        for fn in self.library.functions:
-            self.gen_function.addItem(fn.capitalize(), fn)
-        self.gen_function.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.gen_function.setMinimumContentsLength(6)
-        sug_row.addWidget(QLabel(t("generator.function")))
-        sug_row.addWidget(self.gen_function, stretch=1)
-        self.gen_llm = QComboBox()
-        for llm in LLM_CHOICES:
-            self.gen_llm.addItem(llm.capitalize(), llm)
-        self.gen_llm.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.gen_llm.setMinimumContentsLength(6)
-        sug_row.addWidget(QLabel(t("generator.llm")))
-        sug_row.addWidget(self.gen_llm, stretch=1)
-        gen_layout.addLayout(sug_row)
-
-        act_row = QHBoxLayout()
-        act_row.setSpacing(6)
-        suggest_btn = QPushButton(t("generator.auto_suggest"))
-        suggest_btn.setToolTip("Auto-detect category & function from description")
-        suggest_btn.clicked.connect(self._gen_suggest)
-        suggest_btn.setStyleSheet(f"background:transparent; color:{self._pal.text}; border:1px solid {self._pal.border};")
-        act_row.addWidget(suggest_btn)
-        act_row.addStretch()
-        self.gen_generate_btn = QPushButton(t("generator.generate"))
-        self.gen_generate_btn.clicked.connect(self._gen_generate)
-        self.gen_generate_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700; padding:8px 24px;")
-        act_row.addWidget(self.gen_generate_btn)
-        self.gen_save_btn = QPushButton(t("generator.save"))
-        self.gen_save_btn.clicked.connect(self._gen_save)
-        self.gen_save_btn.setEnabled(False)
-        self.gen_save_btn.setStyleSheet(f"background:{self._pal.green}; color:{self._pal.darker_bg}; font-weight:700;")
-        act_row.addWidget(self.gen_save_btn)
-        gen_layout.addLayout(act_row)
-
-        self.gen_preview = QTextEdit()
-        self.gen_preview.setReadOnly(True)
-        self.gen_preview.setPlaceholderText("Generated prompt will appear here...")
-        gen_layout.addWidget(self.gen_preview, stretch=1)
-
-        self.right_tabs.addTab(gen_tab, "Generator")
+        self._build_generator_tab(rl)
         rl.addWidget(self.right_tabs)
         body.addWidget(right)
-        body.setSizes([260, 280, 660])
+        body.setSizes([230, 280, 690])
         content_layout.addWidget(body, stretch=1)
 
         root.addWidget(content)
 
-        # Sensible default/minimum window size so the three-column layout fits a
-        # 1080p screen (the generator combos previously forced a ~2300px minimum).
-        self.setMinimumSize(1024, 600)
-        self.resize(1200, 700)
+        # Sensible default/minimum window size (Win10 1366x768 friendly). 1200x600 reference.
+        self.setMinimumSize(900, 560)
+        self.resize(1200, 600)
 
         sb = self.statusBar()
-        sb.setStyleSheet(f"background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border}; color:{self._pal.text_dim}; font-size:11px; padding:2px 12px;")
+        self._style_status_bar(False)
         sb.showMessage(t("status.ready"))
 
     # ── Data ──────────────────────────────────────────────────
@@ -639,6 +423,32 @@ class PromptForgeGUI(QMainWindow):
                     self.restoreState(bytes(data["state"]))
             except Exception as exc:
                 logger.warning("Failed to restore geometry: %s", exc)
+        # Safety: never start maximized/off-screen/tiny; keep reference usable size.
+        screen = self.screen()
+        avail = screen.availableGeometry() if screen else None
+        if self.isMaximized() or self.isFullScreen():
+            self.showNormal()
+        if avail is not None:
+            max_w = max(WIN_MIN_W, avail.width() - 40)
+            max_h = max(WIN_MIN_H, avail.height() - 40)
+            if self.width() > max_w or self.height() > max_h or self.width() < 980 or self.height() < 620:
+                self.resize(min(1200, max_w), min(600, max_h))
+            # ensure visible position
+            pos = self.pos()
+            if pos.x() < avail.left() - 50 or pos.y() < avail.top() - 50 or pos.x() > avail.right() - 100 or pos.y() > avail.bottom() - 100:
+                self.move(avail.left() + 20, avail.top() + 20)
+        else:
+            if self.width() < WIN_MIN_W or self.height() < WIN_MIN_H:
+                self.resize(WIN_DEFAULT_W, WIN_DEFAULT_H)
+
+    def _apply_window_size(self, width: int, height: int) -> None:
+        screen = self.screen().availableGeometry() if self.screen() else None
+        if screen is not None:
+            width = min(width, max(WIN_MIN_W, screen.width() - 40))
+            height = min(height, max(WIN_MIN_H, screen.height() - 40))
+        self.showNormal()
+        self.resize(max(WIN_MIN_W, width), max(WIN_MIN_H, height))
+        self._save_geometry()
 
     def _save_geometry(self) -> None:
         try:
@@ -661,6 +471,18 @@ class PromptForgeGUI(QMainWindow):
     def closeEvent(self, event: Any) -> None:
         self._save_geometry()
         super().closeEvent(event)
+
+    def _setup_tab_order(self) -> None:
+        # Logical keyboard order: search -> filters -> sidebar -> list -> detail actions
+        try:
+            self.setTabOrder(self.search_input, self.tags_input)
+            self.setTabOrder(self.tags_input, self.llm_filter)
+            self.setTabOrder(self.llm_filter, self.fn_filter)
+            self.setTabOrder(self.fn_filter, self.category_list)
+            self.setTabOrder(self.category_list, self.prompt_list)
+            self.setTabOrder(self.prompt_list, self.preview)
+        except Exception:
+            pass
 
     def _build_shortcuts(self) -> None:
         # dev-first: keyboard-first navigation; reuse existing handlers (no new mechanics)
@@ -1118,9 +940,9 @@ class PromptForgeGUI(QMainWindow):
         self.current_preview_llm = ""
         self.preview.clear()
         if hasattr(self, 'detail_title'):
-            self.detail_title.setText('Select a prompt')
+            self.detail_title.setText('Sélectionner un prompt' if get_language() == 'fr' else 'Select a prompt')
         if hasattr(self, 'detail_meta'):
-            self.detail_meta.setText('Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.')
+            self.detail_meta.setText('Choisissez un prompt dans la liste. Ctrl+2 liste · Ctrl+K recherche · Ctrl+N nouveau.' if get_language() == 'fr' else 'Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.')
         self.preview_llm_combo.hide()
         self.generate_btn.setEnabled(False)
         self.edit_btn.setEnabled(False)
@@ -1190,12 +1012,9 @@ class PromptForgeGUI(QMainWindow):
             f"{s['categories']} categories",
             f"{s['llms']} LLMs",
         ]
-        color = self._pal.red if errs else self._pal.text_dim
         if errs:
             parts.append(f"⚠ {len(errs)} load error(s)")
-        self.statusBar().setStyleSheet(
-            f"background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border}; color:{color}; font-size:11px; padding:2px 12px;"
-        )
+        self._style_status_bar(bool(errs))
         visible = len(getattr(self, "_visible_prompts", []))
         msg = "  ·  ".join(parts) + f"  |  showing {visible}"
         self.statusBar().showMessage(msg)
@@ -1417,112 +1236,422 @@ class PromptForgeGUI(QMainWindow):
 
     # ── Generator Tab ─────────────────────────────────────────
 
+    def _build_prompt_list_panel(self, body: QSplitter) -> None:
+        center = QFrame()
+        center.setObjectName("promptPane")
+        center.setMinimumWidth(CENTER_MIN_W)
+        cl = QVBoxLayout(center)
+        cl.setContentsMargins(10, 10, 10, 10)
+        cl.setSpacing(8)
+
+        center_row = QHBoxLayout()
+        center_header = QLabel(t("center.prompts"))
+        self._style_section_label(center_header)
+        center_row.addWidget(center_header)
+        center_row.addStretch()
+        self.prompt_count_label = QLabel("")
+        self._style_meta_label(self.prompt_count_label)
+        center_row.addWidget(self.prompt_count_label)
+        cl.addLayout(center_row)
+
+        self.prompt_list = QListWidget()
+        self.prompt_list.currentRowChanged.connect(self._on_prompt_selected)
+        self.prompt_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.prompt_list.customContextMenuRequested.connect(self._prompt_context_menu)
+        self.prompt_list.setUniformItemSizes(True)
+        self.prompt_list.setSpacing(2)
+        cl.addWidget(self.prompt_list, stretch=1)
+
+        self.list_empty_label = QLabel("No prompts match the current filters.\nCtrl+N new prompt · Ctrl+Shift+K clear search · Data > Import")
+        self.list_empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.list_empty_label.setWordWrap(True)
+        self._style_empty_state(self.list_empty_label)
+        self.list_empty_label.hide()
+        cl.addWidget(self.list_empty_label)
+
+        body.addWidget(center)
+
+    def _build_sidebar(self, body: QSplitter) -> QFrame:
+        left = QFrame()
+        left.setObjectName("sidebar")
+        left.setMinimumWidth(SIDEBAR_MIN_W)
+        left.setMaximumWidth(SIDEBAR_MAX_W)
+        left.setStyleSheet(f"QFrame#sidebar{{background:{self._pal.darker_bg}; border-right:1px solid {self._pal.border};}}")
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(10, 10, 10, 10)
+        ll.setSpacing(8)
+
+        nav_label = QLabel("WORKSPACE" if get_language() == 'en' else "ESPACE DE TRAVAIL")
+        self._style_section_label(nav_label)
+        ll.addWidget(nav_label)
+
+        # Keep cat_combo as the canonical selector (tests + _refresh rely on it).
+        self.cat_combo = QComboBox()
+        self.cat_combo.currentIndexChanged.connect(self._on_category_combo_changed)
+        ll.addWidget(self.cat_combo)
+
+        self.category_list = QListWidget()
+        self.category_list.setObjectName("categoryList")
+        self.category_list.currentRowChanged.connect(self._on_category_list_changed)
+        self.category_list.setSpacing(2)
+        ll.addWidget(self.category_list, stretch=1)
+
+        self.sidebar_hint = QLabel("Ctrl+1 sidebar · Ctrl+2 liste · Ctrl+3 détail · Ctrl+K recherche" if get_language() == 'fr' else "Ctrl+1 sidebar · Ctrl+2 list · Ctrl+3 detail · Ctrl+K search")
+        self.sidebar_hint.setWordWrap(True)
+        self._style_meta_label(self.sidebar_hint)
+        ll.addWidget(self.sidebar_hint)
+
+        body.addWidget(left)
+        return left
+
+    def _build_preview_tab(self) -> None:
+        # ── Tab 1: Preview / detail (dev-first workbench) ──
+        preview_tab = QWidget()
+        pt_layout = QVBoxLayout(preview_tab)
+        pt_layout.setContentsMargins(10, 10, 10, 10)
+        pt_layout.setSpacing(8)
+
+        detail_header = QHBoxLayout()
+        self.detail_title = QLabel("Sélectionner un prompt" if get_language() == 'fr' else "Select a prompt")
+        self._style_title_label(self.detail_title)
+        detail_header.addWidget(self.detail_title, stretch=1)
+        self.preview_llm_combo = QComboBox()
+        self.preview_llm_combo.hide()
+        self.preview_llm_combo.setFixedWidth(140)
+        self.preview_llm_combo.currentIndexChanged.connect(self._on_preview_llm_changed)
+        detail_header.addWidget(self.preview_llm_combo)
+        pt_layout.addLayout(detail_header)
+
+        self.detail_meta = QLabel("Choisissez un prompt dans la liste. Ctrl+2 liste · Ctrl+K recherche · Ctrl+N nouveau." if get_language() == 'fr' else "Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.")
+        self.detail_meta.setWordWrap(True)
+        self._style_meta_label(self.detail_meta)
+        pt_layout.addWidget(self.detail_meta)
+
+        self.preview = QTextEdit()
+        self.preview.setReadOnly(True)
+        self.preview.setPlaceholderText("Prompt content will appear here…")
+        pt_layout.addWidget(self.preview, stretch=3)
+
+        self.vars_group = QGroupBox(t("preview.variables"))
+        self.vars_grid = QGridLayout(self.vars_group)
+        self.vars_grid.setSpacing(6)
+        pt_layout.addWidget(self.vars_group)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(6)
+        self.generate_btn = QPushButton(t("preview.generate"))
+        self.generate_btn.clicked.connect(self._generate)
+        self.generate_btn.setToolTip("Générer le prompt avec les variables" if get_language() == 'fr' else "Generate prompt with variables")
+        self._btn_primary(self.generate_btn)
+        btn_row.addWidget(self.generate_btn)
+
+        self.edit_btn = QPushButton(t("preview.edit"))
+        self.edit_btn.setToolTip("Edit this prompt (Ctrl+E)")
+        self.edit_btn.clicked.connect(lambda: self._edit_prompt())
+        self.edit_btn.setEnabled(False)
+        btn_row.addWidget(self.edit_btn)
+
+        self.copy_btn = QPushButton(t("preview.copy"))
+        self.copy_btn.setToolTip("Copy prompt text to clipboard")
+        self.copy_btn.clicked.connect(self._copy)
+        btn_row.addWidget(self.copy_btn)
+
+        self.fav_btn = QPushButton(t("preview.favorite"))
+        self.fav_btn.setToolTip("Toggle favorite")
+        self.fav_btn.clicked.connect(self._toggle_current_fav)
+        self.fav_btn.setEnabled(False)
+        btn_row.addWidget(self.fav_btn)
+
+        self.export_btn = QPushButton(t("preview.export"))
+        self.export_btn.setToolTip("Export this prompt to a file")
+        self.export_btn.clicked.connect(self._export_prompt)
+        self.export_btn.setEnabled(False)
+        btn_row.addWidget(self.export_btn)
+
+        pt_layout.addLayout(btn_row)
+        self.right_tabs.addTab(preview_tab, "Preview")
+
+    def _build_generator_tab(self, rl: QVBoxLayout) -> None:
+        # ── Tab 2: Generator ──
+        gen_tab = QWidget()
+        gen_outer = QVBoxLayout(gen_tab)
+        gen_outer.setContentsMargins(0, 0, 0, 0)
+        gen_outer.setSpacing(0)
+        gen_scroll = QScrollArea()
+        gen_scroll.setWidgetResizable(True)
+        gen_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        gen_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        gen_inner = QWidget()
+        gen_layout = QVBoxLayout(gen_inner)
+        gen_layout.setContentsMargins(12, 12, 12, 12)
+        gen_layout.setSpacing(8)
+
+        gen_layout.addWidget(QLabel(t("generator.desc_label")))
+        self.gen_description = QTextEdit()
+        self.gen_description.setPlaceholderText(t("generator.placeholder"))
+        self.gen_description.setMinimumHeight(90)
+        self.gen_description.setMaximumHeight(140)
+        gen_layout.addWidget(self.gen_description)
+        self.gen_composed_preview = QLabel("")
+        self.gen_composed_preview.setWordWrap(True)
+        self.gen_composed_preview.setStyleSheet(f"color:{self._pal.text_dim}; font-size:10px; padding:2px 2px;")
+        self.gen_composed_preview.setVisible(False)
+        gen_layout.addWidget(self.gen_composed_preview)
+        self.gen_description.textChanged.connect(self._update_gen_composed_preview)
+
+        # Assisted choices (optional) - compact, non-blocking
+        self._build_generator_options(gen_layout)
+
+        sug_row = QGridLayout()
+        sug_row.setHorizontalSpacing(6)
+        sug_row.setVerticalSpacing(4)
+        self.gen_level = QComboBox()
+        for lk, lv in LEVELS.items():
+            self.gen_level.addItem(f"{lv['label']} — {lv['description']}", lk)
+        self.gen_level.setCurrentIndex(3)
+        self.gen_level.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.gen_level.setMinimumContentsLength(10)
+        sug_row.addWidget(QLabel(t("generator.level")), 0, 0)
+        sug_row.addWidget(self.gen_level, 0, 1)
+
+        self.gen_category = QComboBox()
+        self.gen_category.addItem("(auto-suggest)", "")
+        for c in self.library.categories:
+            self.gen_category.addItem(c.name, c.id)
+        self.gen_category.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.gen_category.setMinimumContentsLength(8)
+        sug_row.addWidget(QLabel(t("generator.category")), 0, 2)
+        sug_row.addWidget(self.gen_category, 0, 3)
+
+        self.gen_function = QComboBox()
+        self.gen_function.addItem("(auto-suggest)", "")
+        for fn in self.library.functions:
+            self.gen_function.addItem(fn.capitalize(), fn)
+        self.gen_function.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.gen_function.setMinimumContentsLength(8)
+        sug_row.addWidget(QLabel(t("generator.function")), 1, 0)
+        sug_row.addWidget(self.gen_function, 1, 1)
+
+        self.gen_llm = QComboBox()
+        for llm in LLM_CHOICES:
+            self.gen_llm.addItem(llm.capitalize(), llm)
+        self.gen_llm.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.gen_llm.setMinimumContentsLength(6)
+        sug_row.addWidget(QLabel(t("generator.llm")), 1, 2)
+        sug_row.addWidget(self.gen_llm, 1, 3)
+        sug_row.setColumnStretch(1, 1)
+        sug_row.setColumnStretch(3, 1)
+        gen_layout.addLayout(sug_row)
+
+        act_row = QHBoxLayout()
+        act_row.setSpacing(6)
+        suggest_btn = QPushButton(t("generator.auto_suggest"))
+        suggest_btn.setToolTip("Auto-detect category & function from description")
+        suggest_btn.clicked.connect(self._gen_suggest)
+        self._btn_secondary(suggest_btn)
+        act_row.addWidget(suggest_btn)
+        act_row.addStretch()
+        self.gen_generate_btn = QPushButton(t("generator.generate"))
+        self.gen_generate_btn.clicked.connect(self._gen_generate)
+        self._btn_primary(self.gen_generate_btn)
+        self.gen_generate_btn.setStyleSheet(self.gen_generate_btn.styleSheet() + "padding:8px 24px;")
+        act_row.addWidget(self.gen_generate_btn)
+        self.gen_save_btn = QPushButton(t("generator.save"))
+        self.gen_save_btn.clicked.connect(self._gen_save)
+        self.gen_save_btn.setEnabled(False)
+        self._btn_primary(self.gen_save_btn, self._pal.green)
+        act_row.addWidget(self.gen_save_btn)
+        self.gen_preview = QTextEdit()
+        self.gen_preview.setReadOnly(True)
+        self.gen_preview.setPlaceholderText("Generated prompt will appear here...")
+        gen_layout.addWidget(self.gen_preview, stretch=1)
+
+        gen_scroll.setWidget(gen_inner)
+        gen_outer.addWidget(gen_scroll, stretch=1)
+
+        # Keep action buttons always visible (outside scroll)
+        act_bar = QFrame()
+        act_bar.setStyleSheet(f"QFrame{{background:{self._pal.darker_bg}; border-top:1px solid {self._pal.border};}}")
+        act_bar_layout = QHBoxLayout(act_bar)
+        act_bar_layout.setContentsMargins(12, 8, 12, 8)
+        act_bar_layout.setSpacing(8)
+        act_bar_layout.addWidget(suggest_btn)
+        act_bar_layout.addStretch()
+        act_bar_layout.addWidget(self.gen_generate_btn)
+        act_bar_layout.addWidget(self.gen_save_btn)
+        gen_outer.addWidget(act_bar)
+
+        self.right_tabs.addTab(gen_tab, "Generator")
+
     def _build_generator_options(self, parent_layout: QVBoxLayout) -> None:
         """Optional assisted choices (no dependency, keyboard-accessible)."""
         self.gen_task_checks: list[QCheckBox] = []
         self.gen_constraint_checks: list[QCheckBox] = []
 
-        box = QGroupBox("Assisted options (optional)")
-        box.setStyleSheet("QGroupBox{margin-top:8px;}")
-        v = QVBoxLayout(box)
-        v.setContentsMargins(8, 10, 8, 8)
-        v.setSpacing(6)
+        box = QGroupBox()
+        box.setStyleSheet("QGroupBox{margin-top:4px; border:1px solid " + self._pal.border + "; border-radius:6px;}")
+        box_outer = QVBoxLayout(box)
+        box_outer.setContentsMargins(8, 6, 8, 6)
+        box_outer.setSpacing(4)
+        toggle_row = QHBoxLayout()
+        _lang = get_language()
+        def _opt_label(label: str) -> str:
+            parts = label.split(' / ')
+            return parts[0] if _lang == 'fr' else (parts[1] if len(parts) > 1 else parts[0])
+        self._opt_label = _opt_label
+        _opts_title = ("Options assistées (optionnel)" if _lang == 'fr' else "Assisted options (optional)")
+        self.gen_options_toggle = QPushButton("▶ " + _opts_title)
+        self.gen_options_toggle.setToolTip("Afficher/masquer les options assistées" if _lang == 'fr' else "Show/hide assisted options")
+        self.gen_options_toggle.setCheckable(True)
+        self.gen_options_toggle.setChecked(False)
+        self.gen_options_toggle.setFlat(True)
+        self.gen_options_toggle.setStyleSheet(f"text-align:left; font-weight:600; color:{self._pal.text}; padding:2px;")
+        toggle_row.addWidget(self.gen_options_toggle, stretch=1)
+        box_outer.addLayout(toggle_row)
+        box_scroll = QScrollArea()
+        box_scroll.setWidgetResizable(True)
+        box_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        box_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        box_scroll.setMaximumHeight(160)
+        box_scroll.setVisible(False)
+        box_inner = QWidget()
+        v = QVBoxLayout(box_inner)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(4)
 
         # Row 1: task type (multi) + format/detail/audience (single)
         top = QGridLayout()
         top.setHorizontalSpacing(8)
-        top.setVerticalSpacing(4)
-        top.addWidget(QLabel("Task"), 0, 0)
-        task_row = QHBoxLayout()
-        task_row.setSpacing(6)
-        for key, label in TASK_CHOICES:
-            cb = QCheckBox(label.split(' / ')[0])
+        top.setVerticalSpacing(2)
+        _lbl_task = QLabel("Tâche" if _lang == 'fr' else "Task")
+        _lbl_task.setToolTip("Type de travail demandé (plusieurs choix possibles)" if _lang == 'fr' else "Type of work requested (multiple choices allowed)")
+        top.addWidget(_lbl_task, 0, 0)
+        task_grid = QGridLayout()
+        task_grid.setHorizontalSpacing(10)
+        task_grid.setVerticalSpacing(2)
+        for i, (key, label) in enumerate(TASK_CHOICES):
+            cb = QCheckBox(_opt_label(label))
             cb.setToolTip(label)
             cb.setProperty('choice_key', key)
             cb.toggled.connect(self._update_gen_choices_summary)
             self.gen_task_checks.append(cb)
-            task_row.addWidget(cb)
-        task_row.addStretch()
-        top.addLayout(task_row, 0, 1, 1, 5)
+            task_grid.addWidget(cb, i // 3, i % 3)
+        top.addLayout(task_grid, 0, 1, 1, 5)
 
-        top.addWidget(QLabel("Format"), 1, 0)
+        _lbl_fmt = QLabel("Format")
+        _lbl_fmt.setToolTip("Format de sortie souhaité" if _lang == 'fr' else "Desired output format")
+        top.addWidget(_lbl_fmt, 1, 0)
         self.gen_format = QComboBox()
-        self.gen_format.addItem("(none)", "")
+        self.gen_format.addItem("(aucun)" if _lang == "fr" else "(none)", "")
         for k, lab in FORMAT_CHOICES:
-            self.gen_format.addItem(lab.split(' / ')[0], k)
+            self.gen_format.addItem(_opt_label(lab), k)
         self.gen_format.currentIndexChanged.connect(self._update_gen_choices_summary)
         top.addWidget(self.gen_format, 1, 1)
 
-        top.addWidget(QLabel("Detail"), 1, 2)
+        _lbl_detail = QLabel("Détail" if _lang == 'fr' else "Detail")
+        _lbl_detail.setToolTip("Niveau de détail de la réponse" if _lang == 'fr' else "Level of detail in the response")
+        top.addWidget(_lbl_detail, 1, 2)
         self.gen_detail = QComboBox()
-        self.gen_detail.addItem("(none)", "")
+        self.gen_detail.addItem("(aucun)" if _lang == "fr" else "(none)", "")
         for k, lab in DETAIL_CHOICES:
-            self.gen_detail.addItem(lab.split(' / ')[0], k)
+            self.gen_detail.addItem(_opt_label(lab), k)
         self.gen_detail.currentIndexChanged.connect(self._update_gen_choices_summary)
         top.addWidget(self.gen_detail, 1, 3)
 
-        top.addWidget(QLabel("Audience"), 1, 4)
+        _lbl_aud = QLabel("Public" if _lang == 'fr' else "Audience")
+        _lbl_aud.setToolTip("Public cible de la réponse" if _lang == 'fr' else "Target audience for the response")
+        top.addWidget(_lbl_aud, 1, 4)
         self.gen_audience = QComboBox()
-        self.gen_audience.addItem("(none)", "")
+        self.gen_audience.addItem("(aucun)" if _lang == "fr" else "(none)", "")
         for k, lab in AUDIENCE_CHOICES:
-            self.gen_audience.addItem(lab.split(' / ')[0], k)
+            self.gen_audience.addItem(_opt_label(lab), k)
         self.gen_audience.currentIndexChanged.connect(self._update_gen_choices_summary)
         top.addWidget(self.gen_audience, 1, 5)
         v.addLayout(top)
 
-        # Constraints (multi)
-        v.addWidget(QLabel("Constraints"))
+        # Constraints (multi) - compact grid (uses width, not height)
+        _lbl_cons = QLabel("Contraintes" if _lang == 'fr' else "Constraints")
+        _lbl_cons.setToolTip("Contraintes à appliquer (plusieurs choix possibles)" if _lang == 'fr' else "Constraints to apply (multiple choices allowed)")
+        v.addWidget(_lbl_cons)
         cg = QGridLayout()
-        cg.setHorizontalSpacing(8)
-        cg.setVerticalSpacing(2)
+        cg.setHorizontalSpacing(10)
+        cg.setVerticalSpacing(1)
         for i, (key, label) in enumerate(CONSTRAINT_CHOICES):
-            cb = QCheckBox(label.split(' / ')[0])
+            cb = QCheckBox(_opt_label(label))
             cb.setToolTip(label)
             cb.setProperty('choice_key', key)
             cb.toggled.connect(self._update_gen_choices_summary)
             self.gen_constraint_checks.append(cb)
-            cg.addWidget(cb, i // 2, i % 2)
+            cg.addWidget(cb, i, 0)
         v.addLayout(cg)
 
         # Footer: active summary + reset
         footer = QHBoxLayout()
-        self.gen_choices_summary = QLabel("No assisted choices selected.")
-        self.gen_choices_summary.setStyleSheet(f"color:{self._pal.text_muted}; font-size:10px;")
+        self.gen_choices_summary = QLabel("Aucun choix assisté sélectionné." if _lang == 'fr' else "No assisted choices selected.")
+        self._style_meta_label(self.gen_choices_summary)
         self.gen_choices_summary.setWordWrap(True)
         footer.addWidget(self.gen_choices_summary, stretch=1)
-        reset = QPushButton("Reset choices")
+        reset = QPushButton("Réinitialiser les choix" if _lang == 'fr' else "Reset choices")
+        reset.setToolTip("Efface les options assistées (le texte libre est conservé)" if _lang == 'fr' else "Clear assisted options (free text is preserved)")
         reset.clicked.connect(self._reset_generator_options)
         footer.addWidget(reset)
         v.addLayout(footer)
 
+        box_scroll.setWidget(box_inner)
+        box_outer.addWidget(box_scroll)
+        def _toggle_opts(checked: bool) -> None:
+            box_scroll.setVisible(checked)
+            self.gen_options_toggle.setText(("▼ " if checked else "▶ ") + _opts_title)
+        self.gen_options_toggle.toggled.connect(_toggle_opts)
+        self.gen_options_box = box
+        self.gen_options_scroll = box_scroll
         parent_layout.addWidget(box)
 
-    def _collect_generator_options(self) -> dict[str, object]:
-        tasks = [cb.property('choice_key') for cb in getattr(self, 'gen_task_checks', []) if cb.isChecked()]
-        constraints = [cb.property('choice_key') for cb in getattr(self, 'gen_constraint_checks', []) if cb.isChecked()]
-        return {
-            'tasks': tasks,
-            'output_format': self.gen_format.currentData() or "" if hasattr(self, 'gen_format') else "",
-            'detail': self.gen_detail.currentData() or "" if hasattr(self, 'gen_detail') else "",
-            'constraints': constraints,
-            'audience': self.gen_audience.currentData() or "" if hasattr(self, 'gen_audience') else "",
-        }
+    def _collect_generator_options(self) -> GeneratorOptions:
+        tasks = [str(cb.property('choice_key')) for cb in getattr(self, 'gen_task_checks', []) if cb.isChecked()]
+        constraints = [str(cb.property('choice_key')) for cb in getattr(self, 'gen_constraint_checks', []) if cb.isChecked()]
+        return GeneratorOptions(
+            tasks=tasks,
+            output_format=str(self.gen_format.currentData() or "") if hasattr(self, 'gen_format') else "",
+            detail=str(self.gen_detail.currentData() or "") if hasattr(self, 'gen_detail') else "",
+            constraints=constraints,
+            audience=str(self.gen_audience.currentData() or "") if hasattr(self, 'gen_audience') else "",
+        )
 
     def _update_gen_choices_summary(self, *_args: object) -> None:
         opts = self._collect_generator_options()
         active: list[str] = []
-        active.extend(opts['tasks'])  # type: ignore[arg-type]
-        if opts['output_format']:
-            active.append(str(opts['output_format']))
-        if opts['detail']:
-            active.append(str(opts['detail']))
-        if opts['audience']:
-            active.append(str(opts['audience']))
-        active.extend(opts['constraints'])  # type: ignore[arg-type]
+        active.extend(opts.tasks)
+        if opts.output_format:
+            active.append(opts.output_format)
+        if opts.detail:
+            active.append(opts.detail)
+        if opts.audience:
+            active.append(opts.audience)
+        active.extend(opts.constraints)
         if not active:
-            self.gen_choices_summary.setText("No assisted choices selected.")
+            self.gen_choices_summary.setText("Aucun choix assisté sélectionné." if get_language() == 'fr' else "No assisted choices selected.")
         else:
-            self.gen_choices_summary.setText(f"Active choices ({len(active)}): {', '.join(active)}")
+            prefix = "Choix actifs" if get_language() == 'fr' else "Active choices"
+            self.gen_choices_summary.setText(f"{prefix} ({len(active)}): {', '.join(active)}")
+        self._update_gen_composed_preview()
+
+    def _update_gen_composed_preview(self, *_args: object) -> None:
+        if not hasattr(self, 'gen_composed_preview') or not hasattr(self, 'gen_description'):
+            return
+        desc = self.gen_description.toPlainText().strip()
+        opts = self._collect_generator_options() if hasattr(self, '_collect_generator_options') else GeneratorOptions()
+        composed = compose_description(desc, tasks=opts.tasks, output_format=opts.output_format, detail=opts.detail, constraints=opts.constraints, audience=opts.audience)
+        if composed and composed != desc:
+            prefix = "Instruction composée : " if get_language() == 'fr' else "Composed instruction: "
+            preview = composed.replace('\n', ' ')
+            if len(preview) > 180:
+                preview = preview[:177] + '...'
+            self.gen_composed_preview.setText(prefix + preview)
+            self.gen_composed_preview.setVisible(True)
+        else:
+            self.gen_composed_preview.clear()
+            self.gen_composed_preview.setVisible(False)
 
     def _reset_generator_options(self) -> None:
         for cb in getattr(self, 'gen_task_checks', []):
@@ -1564,16 +1693,14 @@ class PromptForgeGUI(QMainWindow):
 
     def _gen_generate(self) -> None:
         desc = self.gen_description.toPlainText().strip()
-        opts = self._collect_generator_options() if hasattr(self, '_collect_generator_options') else {}
-        tasks = opts.get('tasks', [])
-        constraints = opts.get('constraints', [])
+        opts = self._collect_generator_options() if hasattr(self, '_collect_generator_options') else GeneratorOptions()
         composed = compose_description(
             desc,
-            tasks=tasks if isinstance(tasks, list) else [],
-            output_format=str(opts.get('output_format', '') or ''),
-            detail=str(opts.get('detail', '') or ''),
-            constraints=constraints if isinstance(constraints, list) else [],
-            audience=str(opts.get('audience', '') or ''),
+            tasks=opts.tasks,
+            output_format=opts.output_format,
+            detail=opts.detail,
+            constraints=opts.constraints,
+            audience=opts.audience,
         )
         if not composed:
             QMessageBox.information(self, t("generation.input.title"), t("generation.input.body"))

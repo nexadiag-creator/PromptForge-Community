@@ -248,8 +248,42 @@ def test_compose_description_combines_free_text_and_choices():
 
 def test_compose_description_unicode_and_no_invention():
     from promptforge.generator import compose_description
-    desc = "Créer un résumé pour l'équipe — données: naïve café Δ"
+    desc = "Créer un résumé pour l'équipe - données: naïve café 🚀"
     out = compose_description(desc, tasks=["summarize"], constraints=["no_invention"])
-    assert "naïve café Δ" in out
+    assert "naïve café 🚀" in out
     assert "Ne rien inventer" in out
     assert "Contexte manquant" not in out
+
+
+def test_compose_description_empty_plus_constraints_only():
+    from promptforge.generator import compose_description
+    out = compose_description("", constraints=["no_invention", "state_uncertainties"], audience="developer")
+    # no free text => no "Contexte manquant" forced by current implementation; options still applied
+    assert "Ne rien inventer" in out
+    assert "Signaler les incertitudes" in out
+    assert "Developer" in out or "Développeur" in out
+
+
+def test_compose_description_dedup_and_order():
+    from promptforge.generator import compose_description
+    out = compose_description("Faire X", tasks=["analyze", "analyze", "fix"], constraints=["provide_tests", "provide_tests"])
+    assert out.count("Analyser") == 1
+    assert out.count("Fournir des tests") == 1
+    # order: tasks appear before constraints
+    assert out.find("Task type:") < out.find("Constraints:")
+
+
+def test_compose_description_unknown_keys_pass_through():
+    from promptforge.generator import compose_description
+    out = compose_description("Faire X", tasks=["unknown_task"], output_format="nope", detail="x", constraints=["bad"], audience="nobody")
+    # unknown keys are passed through as raw labels (no crash)
+    assert "Faire X" in out
+    assert "unknown_task" in out
+
+
+def test_compose_description_long_unicode():
+    from promptforge.generator import compose_description
+    desc = "Analyse " + ("éàü漢字" * 200)
+    out = compose_description(desc, tasks=["analyze"], constraints=["no_invention"])
+    assert desc in out
+    assert "Ne rien inventer" in out

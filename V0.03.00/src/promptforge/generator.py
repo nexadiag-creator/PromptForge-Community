@@ -354,6 +354,15 @@ def _detect_variables(text: str) -> list[str]:
 
 
 @dataclass
+class GeneratorOptions:
+    tasks: list[str] = field(default_factory=list)
+    output_format: str = ""
+    detail: str = ""
+    constraints: list[str] = field(default_factory=list)
+    audience: str = ""
+
+
+@dataclass
 class GeneratedPrompt:
     id: str
     title: str

@@ -41,8 +41,11 @@ class PromptEditor(QDialog):
         super().__init__(parent)
         self.library = library
         self.prompt = prompt
-        self.setWindowTitle(t("editor.title.edit") if prompt else t("editor.title.new"))
+        self._dirty = False
+        self._base_title = t("editor.title.edit") if prompt else t("editor.title.new")
+        self.setWindowTitle(self._base_title)
         self.resize(900, 700)
+        self.setMinimumSize(700, 500)
         pal = self._pal = design_palette(get_theme())
         # Single source of truth: the shared design-system stylesheet. The
         # editor no longer re-declares per-widget rules (which used to drift
@@ -52,6 +55,9 @@ class PromptEditor(QDialog):
 
         self._build_ui()
         self._populate()
+        self._connect_dirty_signals()
+        self._dirty = False
+        self._update_title()
         QShortcut(QKeySequence("Ctrl+S"), self, self._save)
 
     def _build_ui(self) -> None:
@@ -183,6 +189,29 @@ class PromptEditor(QDialog):
         # We cannot rely on variant_list.currentRow() after a clear(), and the
         # rowChanged signal already exposes the *new* row when it fires.
         self._current_variant_row = -1
+
+    def _connect_dirty_signals(self) -> None:
+        for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes'):
+            w = getattr(self, name, None)
+            if w is not None:
+                w.textChanged.connect(self._mark_dirty)
+        for name in ('context_edit', 'expected_edit', 'var_prompt', 'var_system_prompt'):
+            w = getattr(self, name, None)
+            if w is not None:
+                w.textChanged.connect(self._mark_dirty)
+        for name in ('cat_combo', 'fn_combo', 'llm_combo'):
+            w = getattr(self, name, None)
+            if w is not None:
+                w.currentIndexChanged.connect(self._mark_dirty)
+
+    def _mark_dirty(self, *_args: object) -> None:
+        if not getattr(self, '_dirty', False):
+            self._dirty = True
+            self._update_title()
+
+    def _update_title(self) -> None:
+        base = getattr(self, '_base_title', self.windowTitle().rstrip(' *'))
+        self.setWindowTitle(base + (' *' if getattr(self, '_dirty', False) else ''))
 
     def _populate(self) -> None:
         if not self.prompt:
@@ -464,4 +493,6 @@ class PromptEditor(QDialog):
         except Exception as e:
             QMessageBox.warning(self, t("editor.error.save"), str(e))
             return
+        self._dirty = False
+        self._update_title()
         self.accept()
