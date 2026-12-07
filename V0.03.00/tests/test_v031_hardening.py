@@ -38,3 +38,24 @@ def test_render_prompt_escapes_user_markup(monkeypatch) -> None:
     assert "boom" in out
     assert "Expect" in out
     assert "Source" in out
+
+
+def test_find_library_dir_does_not_fallback_to_cwd(tmp_path, monkeypatch) -> None:
+    # Even if a library/ exists in cwd, bundled lookup must not use cwd fallback.
+    (tmp_path / "library").mkdir()
+    (tmp_path / "assets" / "library").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+
+    real_is_dir = Path.is_dir
+
+    def fake_is_dir(self: Path) -> bool:
+        # Simulate absent bundled package library only.
+        if self.name == "library" and self.parent.name == "assets" and "promptforge" in str(self):
+            return False
+        return real_is_dir(self)
+
+    monkeypatch.setattr(Path, "is_dir", fake_is_dir)
+    import promptforge.core.library as libmod
+    resolved = libmod._find_library_dir()
+    assert resolved != (tmp_path / "library")
+    assert resolved != (tmp_path / "assets" / "library")

@@ -121,16 +121,15 @@ def _resolve_within(base: Path, *parts: str) -> Path:
 
 
 def _find_library_dir() -> Path:
-    """Locate the assets/library/ directory relative to this package."""
+    """Locate the bundled assets/library/ directory relative to this package.
+
+    No fallback to the current working directory: the bundled library location
+    must be deterministic (package-relative) to avoid accidentally loading data
+    from an arbitrary cwd.
+    """
     p = Path(__file__).resolve().parent.parent / "assets" / "library"
     if p.is_dir():
         return p
-    alt = Path.cwd() / "library"
-    if alt.is_dir():
-        return alt
-    alt2 = Path.cwd() / "assets" / "library"
-    if alt2.is_dir():
-        return alt2
     # The bundled library is optional in the local-first distribution (no private
     # prompts are shipped). Its absence is expected, not an error: the user
     # library is used alone. Log at debug level so a normal first run is silent.
