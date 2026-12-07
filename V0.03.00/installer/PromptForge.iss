@@ -29,9 +29,9 @@
 #endif
 
 [Setup]
-AppName=PromptForge
+AppName=PromptForge Community
 AppVersion={#AppVersion}
-AppPublisher=PromptForge
+AppPublisher=NexaDiag
 ; Stable AppId GUID — keep constant across versions!
 AppId={{C1A9F2D4-7E3B-4F6A-9C2D-5B8E1A7F3D60}}
 DefaultDirName={localappdata}\Programs\PromptForge
@@ -41,7 +41,7 @@ OutputBaseFilename=PromptForge-Setup-{#AppVersion}
 PrivilegesRequired=lowest
 MinVersion=10.0
 Uninstallable=yes
-UninstallDisplayName=PromptForge
+UninstallDisplayName=PromptForge Community
 CloseApplications=force
 ; Signing NOT configured (no certificate); documented reserve, not signed artificially.
 ;   SignTool=...

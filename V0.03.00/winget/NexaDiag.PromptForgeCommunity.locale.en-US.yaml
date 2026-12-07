@@ -2,8 +2,8 @@
 PackageIdentifier: NexaDiag.PromptForgeCommunity
 PackageVersion: 0.3.0
 PackageLocale: en-US
-PackageName: PromptForge
-Publisher: PromptForge
+PackageName: PromptForge Community
+Publisher: NexaDiag
 ShortDescription: Local-first prompt library and generator (no LLM provider called).
 License: MIT
 LicenseUrl: https://github.com/nexadiag-creator/PromptForge-Community/blob/main/LICENSE
