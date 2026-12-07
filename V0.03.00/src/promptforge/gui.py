@@ -18,8 +18,10 @@ from typing import Any
 
 _MISSING_PYSIDE6 = (
     "PromptForge GUI requires PySide6, which is not installed or cannot be loaded.\n"
-    "Install the GUI extra with:\n"
-    '    python -m pip install -e ".[gui]"\n'
+    "Install it with (wheel/installer Python environment):\n"
+    '    python -m pip install \"PySide6>=6.6\"\n'
+    "Or install the full package extra from a source checkout:\n"
+    '    python -m pip install -e \".[gui]\"\n'
     "The command-line interface does not need PySide6: promptforge --help"
 )
 

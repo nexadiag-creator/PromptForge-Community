@@ -59,3 +59,22 @@ def test_find_library_dir_does_not_fallback_to_cwd(tmp_path, monkeypatch) -> Non
     resolved = libmod._find_library_dir()
     assert resolved != (tmp_path / "library")
     assert resolved != (tmp_path / "assets" / "library")
+
+
+def test_gui_missing_pyside6_message_mentions_wheel_install(monkeypatch, capsys) -> None:
+    import builtins
+    import promptforge.gui as gui
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *a, **k):
+        if name.startswith('PySide6'):
+            raise ImportError('no qt')
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, '__import__', fake_import)
+    rc = gui.main()
+    err = capsys.readouterr().err
+    assert rc == 2
+    assert 'pip install "PySide6>=6.6"' in err
+    assert 'promptforge' in err.lower()
