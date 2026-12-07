@@ -130,7 +130,7 @@ tests/test_source_encoding.py
 winget/NexaDiag.PromptForgeCommunity.0.2.1.yaml
 winget/NexaDiag.PromptForgeCommunity.installer.yaml
 winget/NexaDiag.PromptForgeCommunity.locale.en-US.yaml
-winget/README.md
+installer/WINGET.md
 ```
 
 > Après ajout des 3 nouveaux documents, le total passe de 69 à **72 fichiers**. Les 3 fichiers exclus à ne jamais ajouter : `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`, `__pycache__/`, `*.pyc`, `.coverage`.
