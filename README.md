@@ -214,3 +214,11 @@ python -m pip install -e ".[gui]"
 ## License
 
 [MIT](LICENSE). Third-party notices: [THIRD_PARTY_NOTICES.md](V0.03.00/THIRD_PARTY_NOTICES.md).
+
+## Support PromptForge
+
+PromptForge is free and open-source. If you find it useful and would like to support its continued development, you can do so voluntarily on Ko-fi.
+
+[Support PromptForge on Ko-fi](https://ko-fi.com/nexadiag)
+
+Support is entirely optional. PromptForge remains free, and no features are locked behind donations.
