@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -285,6 +286,12 @@ def test_load_prompt_json_strict_types(tmp_path):
 
 
 def test_badge_escapes_html():
+    if not os.environ.get("CI"):
+        pytest.importorskip("PySide6")
+    else:
+        import importlib.util
+        if importlib.util.find_spec("PySide6") is None:
+            raise AssertionError("PySide6 is required in CI for GUI safety tests")
     from promptforge._gui_app import _badge
     s = _badge("<img src=x onerror=1>&'\"", "#fff")
     assert "<img" not in s

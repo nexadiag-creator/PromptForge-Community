@@ -5,6 +5,7 @@ internal report, or user-data file leaks into code-only distributions.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,13 @@ import zipfile
 from pathlib import Path
 
 import pytest
+
+if not os.environ.get("CI"):
+    pytest.importorskip("build")
+else:
+    import importlib.util
+    if importlib.util.find_spec("build") is None:
+        raise AssertionError("build package is required in CI for packaging/confidentiality leak checks")
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_PROMPT_DIR = "promptforge/assets/library/prompts/"
