@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from rich.console import Console
+
 from promptforge.cli import _render_prompt
 from promptforge.core.models import LLMVariant, Prompt
-from rich.console import Console
 
 
 def test_render_prompt_escapes_user_markup(monkeypatch) -> None:
@@ -63,6 +64,7 @@ def test_find_library_dir_does_not_fallback_to_cwd(tmp_path, monkeypatch) -> Non
 
 def test_gui_missing_pyside6_message_mentions_wheel_install(monkeypatch, capsys) -> None:
     import builtins
+
     import promptforge.gui as gui
 
     real_import = builtins.__import__
