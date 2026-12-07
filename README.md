@@ -51,6 +51,8 @@ python -m pip install ./promptforge-0.2.1-py3-none-any.whl
 python -m pip install ./promptforge-0.3.0-py3-none-any.whl
 ```
 
+**Python desktop GUI:** the wheel installs the CLI, while the GUI needs the optional PySide6 dependency. After installing the wheel, install it with `python -m pip install "PySide6>=6.6"`, then launch with `promptforge-gui`.
+
 From source (clone this repo, then use `V0.03.00/`):
 
 ```bash
