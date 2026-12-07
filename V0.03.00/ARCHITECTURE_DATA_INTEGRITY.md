@@ -1,4 +1,7 @@
-# PromptForge v0.3.0-dev — Data Integrity Architecture
+# PromptForge — Architecture & data integrity (v0.3.x working notes)
+
+> **Working document (historical context).** Updated for v0.3.0 pre-release status where noted; some sections describe earlier 0.3.0-dev decisions. For current release status see `RELEASE_NOTES_0.3.0.md` and `PROMPTFORGE_V030_RELEASE_READINESS.md`.
+
 
 > Development edition, not qualified. Package metadata intentionally not bumped to `0.3.0` before qualification. Based on v0.2.1.
 

@@ -47,10 +47,11 @@ python -m pip install promptforge-0.2.1-py3-none-any.whl
 python -m pip install promptforge-0.3.0-py3-none-any.whl
 ```
 
-From source (this repo, `V0.03.00/`):
+From source (clone this repo, then use `V0.03.00/`):
 
 ```bash
-cd V0.03.00
+git clone https://github.com/nexadiag-creator/PromptForge-Community.git
+cd PromptForge-Community/V0.03.00
 python -m pip install -e .          # CLI
 python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 ```

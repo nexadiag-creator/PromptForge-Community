@@ -25,9 +25,10 @@ promptforge --help
 promptforge-gui
 ```
 
-The runtime/CLI dependencies are installed with the wheel. The desktop GUI uses the optional PySide6 dependency; if it is not already available, install the GUI extra from a source checkout:
+The runtime/CLI dependencies are installed with the wheel. The desktop GUI uses the optional PySide6 dependency; if it is not already available, install the GUI extra from a source checkout (from the `V0.03.00/` directory):
 
 ```powershell
+cd V0.03.00
 py -m pip install ".[gui]"
 ```
 
@@ -46,10 +47,11 @@ v0.3.0 is published as a **GitHub pre-release** (not stable/latest). Reported ev
 **Not tested / not claimed:** Windows 11, SmartScreen on browser download, Windows Sandbox, full admin qualification, DPI 125%/150%, Authenticode signature, PyPI. WinGet submission is in validation (not indexed).
 
 See:
-- `RELEASE_NOTES_0.3.0rc1.md`
-- `PROMPTFORGE_V030_RELEASE_READINESS.md`
-- `PROMPTFORGE_V030_QUALIFICATION_REPORT.md`
-- `ARCHITECTURE_DATA_INTEGRITY.md`
+- `RELEASE_NOTES_0.3.0.md` (current pre-release notes)
+- `RELEASE_NOTES_0.3.0rc1.md` (earlier RC pre-release)
+- `PROMPTFORGE_V030_RELEASE_READINESS.md` (working readiness/history; see status banner)
+- `PROMPTFORGE_V030_QUALIFICATION_REPORT.md` (historical qualification report)
+- `ARCHITECTURE_DATA_INTEGRITY.md` (architecture/integrity notes)
 
 ## Privacy for qualification
 
