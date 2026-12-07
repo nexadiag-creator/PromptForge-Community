@@ -19,7 +19,7 @@ A free, local-first workspace to create, organize, refine, and reuse your prompt
 | Method | Status | Best for | Notes |
 |---|---|---|---|
 | **Windows installer (v0.3.0 pre-release)** | Available (pre-release) | Windows desktop users | Per-user installer, **unsigned** (SmartScreen warning possible), SHA-256 verification required. CLI not added to PATH. |
-| **Python (wheel/sdist)** | Available | Python users / CLI / cross-platform source run | v0.2.1 is the published Python release; v0.3.0 wheel/sdist is available as a pre-release asset. GUI requires `.[gui]` (PySide6). |
+| **Python (wheel/sdist)** | Available | Python users / CLI / source installs | v0.2.1 is the published Python release; v0.3.0 wheel/sdist is available as a pre-release asset. GUI requires `.[gui]` (PySide6). |
 | **WinGet** | **Not yet available** | Windows package manager | Submission in validation ([microsoft/winget-pkgs #499099](https://github.com/microsoft/winget-pkgs/pull/499099)). Not indexed until merged. |
 
 ### Windows installer (v0.3.0 pre-release)
@@ -65,7 +65,7 @@ python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 1. **Install** PromptForge (Windows installer or Python wheel).
 2. **Launch** it:
    - Windows installer: Start Menu → **PromptForge Community**.
-   - Python (GUI): `promptforge-gui` (or `python -m promptforge.gui`)
+   - Python (GUI): `promptforge-gui`
    - Python (CLI): `promptforge --help`
 3. **Create your first prompt** (the library starts empty).
 4. **Organize** it with category/function/tags and a provider label (label only, no connection).
