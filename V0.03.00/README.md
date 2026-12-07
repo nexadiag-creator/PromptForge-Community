@@ -25,7 +25,13 @@ promptforge --help
 promptforge-gui
 ```
 
-The runtime/CLI dependencies are installed with the wheel. The desktop GUI uses the optional PySide6 dependency; if it is not already available, install the GUI extra from a source checkout (from the `V0.03.00/` directory):
+The runtime/CLI dependencies are installed with the wheel. The wheel installs the `promptforge-gui` launcher, but the GUI also needs PySide6. If you installed the wheel and the GUI dependency is missing, install it directly:
+
+```powershell
+py -m pip install "PySide6>=6.6"
+```
+
+When installing from a source checkout instead, run this from the repository root:
 
 ```powershell
 cd V0.03.00
