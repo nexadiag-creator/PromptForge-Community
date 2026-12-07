@@ -21,3 +21,4 @@
 
 ## Data safety
 - User data (%APPDATA%\PromptForge / PROMPTFORGE_DATA_DIR) must never be deleted on update/uninstall.
+- **AppId is frozen after first publication** (`{{C1A9F2D4-7E3B-4F6A-9C2D-5B8E1A7F3D60}` in ISS => ProductCode `{GUID}_is1`). Never change it (breaks upgrades/ARP/WinGet matching).

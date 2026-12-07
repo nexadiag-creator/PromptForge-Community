@@ -33,7 +33,7 @@ AppName=PromptForge Community
 AppVersion={#AppVersion}
 AppPublisher=NexaDiag
 ; Stable AppId GUID — keep constant across versions!
-AppId={{C1A9F2D4-7E3B-4F6A-9C2D-5B8E1A7F3D60}}
+AppId={{C1A9F2D4-7E3B-4F6A-9C2D-5B8E1A7F3D60}
 DefaultDirName={localappdata}\Programs\PromptForge
 DefaultGroupName=PromptForge
 OutputDir={#OutputDir}
