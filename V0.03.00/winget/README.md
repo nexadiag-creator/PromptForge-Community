@@ -1,7 +1,7 @@
 # PromptForge - WinGet manifests (prepared, NOT submitted)
 
 ## Status
-- Prepared manifests (schema 1.9.0, multi-file) for **stable** target version (to confirm). 
+- Prepared manifests (schema 1.9.0, multi-file) for target version 0.3.0 (not qualified as stable until Step 4 PASS). 
 - **NOT submitted** to `microsoft/winget-pkgs`. **NOT published/indexed**.
 - `InstallerSha256` is a placeholder until a real installer is built from the exact target commit and the hosted asset SHA-256 is verified.
 
@@ -15,7 +15,7 @@
 7. Submit PR to `microsoft/winget-pkgs` only after explicit approval.
 
 ## Alignment
-- PackageName/Publisher aligned with Inno Setup `AppName`/`AppPublisher` (`PromptForge` / `PromptForge`) for WinGet upgrade matching.
+- PackageName/Publisher aligned with Inno Setup `AppName`/`AppPublisher` (`PromptForge Community` / `NexaDiag`) for WinGet upgrade matching.
 - Scope: `user`. Installer switches: `/VERYSILENT`, `/SILENT`.
 
 ## Do not

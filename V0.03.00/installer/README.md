@@ -15,5 +15,9 @@
 5. Validate WinGet manifest with real URL + real SHA-256.
 6. Only after explicit approval: tag/release/upload/WinGet PR.
 
+## Shortcuts / PATH
+- GUI Start Menu shortcut is created (`promptforge-gui.exe`).
+- The `promptforge` CLI executable is installed but **NOT added to PATH** (by design). Users can run it from the install directory or add PATH manually.
+
 ## Data safety
 - User data (%APPDATA%\PromptForge / PROMPTFORGE_DATA_DIR) must never be deleted on update/uninstall.

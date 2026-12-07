@@ -21,23 +21,32 @@
       ./build.ps1 -Python python -InnoCompiler 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 #>
 param(
-    [string]$Version = "0.2.1",                         # read-only default; NOT bumped
+    [Parameter(Mandatory = $true)][string]$Version,    # REQUIRED; must match winget manifest PackageVersion
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [string]$Python = "python",                         # python with PyInstaller + PySide6 + rich
     [string]$InnoCompiler = "iscc",                     # path to ISCC.exe
-    [string]$OutRoot = (Join-Path ([System.IO.Path]::GetTempPath()) "pf-v030-installer-build"),
-    [switch]$Gui                                        # also require/bundle GUI (PySide6>=6.6); default always bundles GUI
+    [string]$OutRoot = (Join-Path ([System.IO.Path]::GetTempPath()) "pf-installer-build"),
+    [switch]$Gui                                        # also bundle GUI (PySide6>=6.6)
 )
 
 $ErrorActionPreference = "Stop"
 
-# ── read-only version resolution ──────────────────────────────────────────
+# -- version resolution: required and must match winget manifest -------------
 $pyproject = Join-Path $ProjectRoot "pyproject.toml"
+$pyVersion = $null
 if (Test-Path $pyproject) {
     $raw = Get-Content $pyproject -Raw
-    if ($raw -match '(?m)^version\s*=\s*"([^"]+)"') { $Version = $Matches[1] }
+    if ($raw -match '(?m)^version\s*=\s*"([^"]+)"') { $pyVersion = $Matches[1] }
 }
-Write-Host "Version metadata (read-only): $Version"
+$manifest = Join-Path $ProjectRoot "winget\NexaDiag.PromptForgeCommunity.installer.yaml"
+if (-not (Test-Path $manifest)) { throw "winget installer manifest not found: $manifest" }
+$manifestRaw = Get-Content $manifest -Raw
+if ($manifestRaw -match '(?m)^PackageVersion:\s*(.+)$') { $manifestVersion = $Matches[1].Trim() } else { throw "PackageVersion not found in manifest" }
+if ($Version -ne $manifestVersion) { throw "AppVersion ($Version) != manifest PackageVersion ($manifestVersion)" }
+if ($pyVersion -and $Version -ne $pyVersion) { throw "AppVersion ($Version) != pyproject version ($pyVersion)" }
+# refuse placeholder SHA256
+if ($manifestRaw -match '(?im)InstallerSha256:\s*0{64}\b') { Write-Warning "Manifest InstallerSha256 is placeholder (all zeros) - replace with real hosted asset hash before any winget PR." }
+Write-Host "Version (validated): $Version (pyproject=$pyVersion, manifest=$manifestVersion)" 
 
 # ── resolve Inno compiler ────────────────────────────────────────────────
 $iscc = $null
