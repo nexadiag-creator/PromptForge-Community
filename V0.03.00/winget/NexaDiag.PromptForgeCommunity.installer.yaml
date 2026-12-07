@@ -1,16 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
 PackageIdentifier: NexaDiag.PromptForgeCommunity
-PackageVersion: 0.2.1
+PackageVersion: 0.3.0
 InstallerType: inno
-InstallModes:
-  - user
+Scope: user
 InstallerSwitches:
-  silent: /VERYSILENT
-  silentWithProgress: /SILENT
+  Silent: /VERYSILENT
+  SilentWithProgress: /SILENT
+UpgradeBehavior: install
 Installers:
   - Architecture: x64
-    InstallerType: inno
-    Scope: user
-    InstallerUrl: https://github.com/OWNER/REPO/releases/download/v0.2.1/PromptForge-Setup-0.2.1.exe
-    InstallerSha256: 4F5A1EAB7BF5B5BA2BA52332524137716995CB7FE6CEB61DC698F8C9167C3636
+    InstallerUrl: https://github.com/nexadiag-creator/PromptForge-Community/releases/download/v0.3.0/PromptForge-Setup-0.3.0.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
 ManifestType: installer
 ManifestVersion: 1.9.0

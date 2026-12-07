@@ -1,26 +1,23 @@
-# PromptForge — winget / UniGetUI distribution
+# PromptForge - WinGet manifests (prepared, NOT submitted)
 
-## État
-- Installateur natif Inno Setup : `installer/PromptForge.iss` (build via `installer/build.ps1`).
-- Manifests winget : ce dossier (3 fichiers, schéma 1.9.0).
-- **Non publié** : aucun manifeste soumis, aucun asset hébergé, aucune version bumpée.
+## Status
+- Prepared manifests (schema 1.9.0, multi-file) for **stable** target version (to confirm). 
+- **NOT submitted** to `microsoft/winget-pkgs`. **NOT published/indexed**.
+- `InstallerSha256` is a placeholder until a real installer is built from the exact target commit and the hosted asset SHA-256 is verified.
 
-## Prérequis avant soumission publique
-1. Héberger `PromptForge-Setup-<version>.exe` sur une release GitHub **stable** (URL publique).
-2. Recalculer le SHA-256 de l'asset hébergé et mettre à jour `InstallerSha256`.
-3. Remplacer `OWNER/REPO` et la version dans les 3 fichiers.
-4. (Recommandé) Signer l'installateur (certificat code signing) pour éviter SmartScreen.
-5. Qualifier physiquement Windows 10/11 (install → update → uninstall, reboot, persistance).
+## Required before submission (all mandatory)
+1. Confirm stable target version (not rc).
+2. Build installer once from the exact target commit (`installer/build.ps1`), outside repo.
+3. Host the exact built installer asset on a public GitHub Release (after explicit approval).
+4. Compute SHA-256 of the hosted asset and set `InstallerSha256` (never rebuild after publishing hash).
+5. Run `winget validate --manifest <folder>` (structural validation currently PASS on template with placeholder hash; real hash required for submission).
+6. Qualify on real Windows 10: silent install (/VERYSILENT) as standard user and admin, ARP entry (name/publisher/version), update over previous version with synthetic data preserved, silent uninstall preserves user data, Defender/SmartScreen noted, winget-pkgs SandboxTest.ps1.
+7. Submit PR to `microsoft/winget-pkgs` only after explicit approval.
 
-## Soumission
-- `wingetcreate new NexaDiag.PromptForgeCommunity.<version>` puis PR vers `microsoft/winget-pkgs`.
-- Après merge : `winget install NexaDiag.PromptForgeCommunity` et `winget upgrade` fonctionnent.
-- UniGetUI voit automatiquement les packages winget.
+## Alignment
+- PackageName/Publisher aligned with Inno Setup `AppName`/`AppPublisher` (`PromptForge` / `PromptForge`) for WinGet upgrade matching.
+- Scope: `user`. Installer switches: `/VERYSILENT`, `/SILENT`.
 
-## Test local (Option A)
-`winget install --manifest <manifeste>` nécessite l'activation administrateur de
-`LocalManifestFiles` (`winget settings --enable LocalManifestFiles`). Sans élévation,
-exécuter l'installateur directement : `PromptForge-Setup-<version>.exe /VERYSILENT`.
-
-## Remarque
-Le SHA ci-dessus correspond au build local du 2026-12-05 ; il change à chaque reconstruction.
+## Do not
+- Do not add `winget install ...` to root README until the package is merged/indexed in WinGet.
+- Do not submit without real URL + real SHA-256 + qualification evidence.
