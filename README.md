@@ -12,14 +12,16 @@ A free, local-first workspace to create, organize, refine, and reuse your prompt
 
 ![PromptForge v0.3.0 on Windows 10](docs/screenshots/promptforge-v0.3.0-windows10-real.png)
 
-*Screenshot captured with synthetic demo data only. No prompts are bundled with the package.*
+*Real screenshot (v0.3.0) captured with synthetic demo data only. No prompts are bundled with the package.*
 
 ## Get PromptForge
+
+**Recommended (Windows desktop):** use the v0.3.0 pre-release Windows installer. **Recommended (Python/CLI):** use the v0.3.0 pre-release wheel (or v0.2.1 if you want the last published 0.2.x Python release).
 
 | Method | Status | Best for | Notes |
 |---|---|---|---|
 | **Windows installer (v0.3.0 pre-release)** | Available (pre-release) | Windows desktop users | Per-user installer, **unsigned** (SmartScreen warning possible), SHA-256 verification required. CLI not added to PATH. |
-| **Python (wheel/sdist)** | Available | Python users / CLI / source installs | v0.2.1 is the published Python release; v0.3.0 wheel/sdist is available as a pre-release asset. GUI requires `.[gui]` (PySide6). |
+| **Python (wheel/sdist)** | Available | Python users / CLI / source installs | v0.2.1 = published 0.2.x Python release. v0.3.0 = pre-release wheel/sdist asset. GUI needs PySide6 (see below). |
 | **WinGet** | **Not yet available** | Windows package manager | Submission in validation ([microsoft/winget-pkgs #499099](https://github.com/microsoft/winget-pkgs/pull/499099)). Not indexed until merged. |
 
 ### Windows installer (v0.3.0 pre-release)
@@ -32,14 +34,16 @@ Download `PromptForge-Setup-0.3.0.exe` from the [v0.3.0 pre-release](https://git
    Get-FileHash .\PromptForge-Setup-0.3.0.exe -Algorithm SHA256
    # Expected: CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2
    ```
-3. Run the installer (per-user). Windows may show SmartScreen because the installer is **not code-signed**.
-4. Launch from the Start Menu (“PromptForge Community”). Uninstall via **Settings > Apps** (user data is preserved).
+3. Run the installer (per-user). Windows may show SmartScreen because the installer is **not code-signed**. Verify the source and hash first; **if you are not sure, do not run it**.
+4. Launch from the Start Menu ("PromptForge Community"). Uninstall via **Settings > Apps** (user data is preserved).
 
 Known limitation: the `promptforge` CLI is **not added to PATH** by the installer (planned for a later version).
 
 ### Python installation
 
-**v0.2.1 (published Python release):** download the `.whl` (or `.tar.gz`) from the [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) into a folder, then run from that folder (GitHub “Source code” auto-archives are not the Python distribution packages):
+> Simple mode: download the `.whl` file, open a terminal in the same folder, run the install command, then run `promptforge-gui`.
+
+**v0.2.1 (published Python release):** download the `.whl` (or `.tar.gz`) from the [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) into a folder, then run from that folder (GitHub "Source code" auto-archives are not the Python distribution packages):
 
 ```bash
 python -m pip install ./promptforge-0.2.1-py3-none-any.whl
@@ -51,7 +55,16 @@ python -m pip install ./promptforge-0.2.1-py3-none-any.whl
 python -m pip install ./promptforge-0.3.0-py3-none-any.whl
 ```
 
-**Python desktop GUI:** the wheel installs the CLI, while the GUI needs the optional PySide6 dependency. After installing the wheel, install it with `python -m pip install "PySide6>=6.6"`, then launch with `promptforge-gui`.
+**Checksums:** verify downloaded files against `SHA256SUMS.txt` in the corresponding release assets.
+
+**Python desktop GUI (PySide6):**
+- Install in the **same Python environment** you will use to run PromptForge.
+- v0.2.1 wheel: published with PySide6 dependency (see release notes).
+- v0.3.0 wheel/source: install GUI dependency if needed:
+  ```bash
+  python -m pip install "PySide6>=6.6"
+  ```
+- Launch GUI: `promptforge-gui` (or `python -m promptforge.gui`). If the command is not found, your Python Scripts folder may not be on PATH; use `python -m promptforge.gui`.
 
 From source (clone this repo, then use `V0.03.00/`):
 
@@ -66,12 +79,12 @@ python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 
 1. **Install** PromptForge (Windows installer or Python wheel).
 2. **Launch** it:
-   - Windows installer: Start Menu → **PromptForge Community**.
-   - Python (GUI): `promptforge-gui`
-   - Python (CLI): `promptforge --help`
+   - Windows installer: Start Menu -> **PromptForge Community**.
+   - Python (GUI): `promptforge-gui` (or `python -m promptforge.gui`).
+   - Python (CLI): `promptforge --help`.
 3. **Create your first prompt** (the library starts empty).
 4. **Organize** it with category/function/tags and a provider label (label only, no connection).
-5. **Copy/use** the prompt in the AI tool of your choice.
+5. **Copy/use** the prompt in the AI tool of your choice (e.g. paste it into ChatGPT, Claude, Gemini, etc.). PromptForge does not send it.
 6. **Back up** your library (native JSON export for fidelity).
 
 ## What is PromptForge?
@@ -101,14 +114,16 @@ python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 ## Privacy & local storage
 
 - Runs locally; no account, no telemetry, no LLM API calls.
-- Your library starts empty. Prompts you create are stored on your machine (outside the installed package; default app-data location such as `%APPDATA%\PromptForge` on Windows, or configured data dirs).
+- Your library starts empty. Prompts you create are stored on your machine (outside the installed package).
+- **Default data location (Windows):** `%APPDATA%\PromptForge` (unless you configured a custom data directory). Backups/exports go where you choose.
 - Internet is only needed to download packages/dependencies; the app works offline after installation.
 
 ## Compatibility & limits
 
 - **Python:** 3.11 / 3.12 (CI runs 3.12). Other versions not validated.
-- **Windows:** installer v0.3.0 pre-release available (unsigned). Windows 10 usage reported; Windows 11 / SmartScreen (browser download) / Windows Sandbox / full admin qualification not fully tested.
-- **Linux:** CI + Qt offscreen tests. **macOS:** not demonstrated.
+- **Windows:** installer v0.3.0 pre-release available (unsigned). Windows 10 usage reported; Windows 11 not tested.
+- **Not fully tested:** SmartScreen on browser download, Windows Sandbox, full admin qualification.
+- **Linux:** CI + Qt offscreen tests. (Desktop GUI may require Qt system libs, e.g. `libegl1`/`libgl1` on Debian/Ubuntu.) **macOS:** not demonstrated.
 - **CLI PATH (Windows installer):** `promptforge` CLI not added to PATH (known limitation).
 - **No PyPI publication.**
 
@@ -124,15 +139,15 @@ python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 
 **Does it include ready-made prompts?** No. The community distribution ships code only; your library starts empty.
 
-**Where are my prompts stored?** Locally on your machine (app-data directory by default). They are not stored in the installed package.
+**Where are my prompts stored?** Locally on your machine. Default Windows path: `%APPDATA%\PromptForge` (or your configured data directory). Not inside the installed package.
 
 **Does it work offline?** Yes, after installation.
 
-**Is the Windows installer signed?** No. It is unsigned; SmartScreen may warn. Verify the SHA-256 before running.
+**Is the Windows installer signed?** No. It is unsigned; SmartScreen may warn. Verify the SHA-256 before running. If you are not sure, do not run the installer.
 
 **Is WinGet available?** Not yet. The manifest is in validation ([PR #499099](https://github.com/microsoft/winget-pkgs/pull/499099)); not indexed until merged.
 
-**What is the difference between the Windows installer and Python installation?** The installer is a per-user Windows desktop install (pre-release, unsigned). Python install uses wheel/sdist/source and can provide CLI/GUI depending on extras.
+**What is the difference between the Windows installer and Python installation?** The installer is a per-user Windows desktop install (pre-release, unsigned). Python install uses wheel/sdist/source and can provide CLI/GUI depending on extras and environment.
 
 **Can I export and restore my prompt library?** Yes (native JSON for fidelity; Markdown for readable interchange; backup/restore supported).
 
@@ -142,11 +157,11 @@ python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 
 ## Documentation & support
 
-- Releases: [v0.3.0 (pre-release)](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) · [v0.2.1](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1)
+- Releases: [v0.3.0 (pre-release)](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) | [v0.2.1](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1)
 - v0.3.0 notes: [`V0.03.00/RELEASE_NOTES_0.3.0.md`](V0.03.00/RELEASE_NOTES_0.3.0.md)
-- Source/docs: [`V0.03.00/README.md`](V0.03.00/README.md) · [CHANGELOG](V0.03.00/CHANGELOG.md)
+- Source/docs: [`V0.03.00/README.md`](V0.03.00/README.md) | [CHANGELOG](V0.03.00/CHANGELOG.md)
 - Issues: [GitHub Issues](https://github.com/nexadiag-creator/PromptForge-Community/issues)
-- Security: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security: [SECURITY.md](SECURITY.md) | Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
