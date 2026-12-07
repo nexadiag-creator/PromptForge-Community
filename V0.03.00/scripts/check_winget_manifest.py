@@ -10,6 +10,14 @@ from pathlib import Path
 
 repo = Path(__file__).resolve().parents[1]
 root = repo / "winget"
+if not root.exists():
+    print("FAIL: winget folder not found", file=sys.stderr)
+    sys.exit(2)
+all_files = sorted([p for p in root.iterdir() if p.is_file()])
+non_yaml = [p.name for p in all_files if p.suffix.lower() != ".yaml"]
+if non_yaml:
+    print("FAIL: winget folder must contain only .yaml files; found: " + ", ".join(non_yaml), file=sys.stderr)
+    sys.exit(1)
 files = sorted(root.glob("*.yaml"))
 if not files:
     print("FAIL: no winget yaml files found", file=sys.stderr)
