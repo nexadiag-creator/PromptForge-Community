@@ -40,9 +40,10 @@ py -m pip install ".[gui]"
 - Native JSON is the fidelity-preserving backup/import format. Markdown is readable interchange, not a lossless backup.
 - File locking is best-effort advisory; do not interpret it as full multi-process transaction isolation.
 
-## Qualification status
+## Qualification status (2026-12-07)
 
-RC1 has reported local automated test/build evidence and the user confirmed installation plus GUI startup on Windows 10. That does not establish exhaustive physical GUI workflows, Windows 11 compatibility, DPI 125%/150%, installer/signature qualification or stable-release readiness.
+v0.3.0 is published as a **GitHub pre-release** (not stable/latest). Reported evidence: CI Linux+Windows green, local Windows install/GUI smoke, local `winget install --manifest` OK (hash verified, ARP matched ProductCode), local Defender scan no detection.
+**Not tested / not claimed:** Windows 11, SmartScreen on browser download, Windows Sandbox, full admin qualification, DPI 125%/150%, Authenticode signature, PyPI. WinGet submission is in validation (not indexed).
 
 See:
 - `RELEASE_NOTES_0.3.0rc1.md`

@@ -1,146 +1,132 @@
-# PromptForge
+# PromptForge Community
 
-**PromptForge Community** is a free, local-first workspace for structuring, organizing, versioning and reusing prompts.
-It creates, organizes, filters and exports prompt text on your machine. It is
-code-only: no prompt library is supplied and no LLM provider is called.
+**Your prompts. Your workspace. Your control.**
 
-- Free and open source (MIT, code only)
-- Runs entirely on your machine: no account, no network service, no telemetry
-- Nine built-in **LLM labels** (Claude, GPT, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Cerebras, Copilot) organize variants and filters. They are not integrations, qualifications or API connections.
-- No inference request, API key or outbound LLM call is made; generated text is provider-neutral
-- Ships **without a prompt library**: your library starts empty and you add your own prompts
+A free, local-first workspace to create, organize, improve, version, and reuse your prompts — without an account, subscription, or dependency on an AI provider.
 
-![PromptForge main window](docs/screenshots/main-window.png)
+> **PromptForge prepares and organizes prompts. It does not connect to AI providers, send prompts to external services, or generate AI responses.** AI provider labels are organizational only (no API keys, no integrations).
 
-*Illustrative screenshot using user-created demo prompts. No prompts are bundled with the package.*
+![PromptForge v0.3.0 on Windows 10](docs/screenshots/promptforge-v0.3.0-windows10.png)
 
-## Requirements
+*Screenshot captured with synthetic demo data only. No prompts are bundled with the package.*
 
-- Python 3.11 or 3.12. CI runs 3.12; other versions are not validated.
-- Windows: wheel installation and an offscreen GUI smoke check have been reported as successful.
-  Linux: CI and Qt offscreen tests. macOS: qualification not demonstrated.
-- Internet access is needed to download the package and its dependencies; the installed application works offline.
+## Get PromptForge
 
-## Install
+| Method | Status | Best for | Notes |
+|---|---|---|---|
+| **Windows installer (v0.3.0 pre-release)** | Available (pre-release) | Windows desktop users | Per-user installer, **unsigned** (SmartScreen warning possible), SHA-256 verification required. CLI not added to PATH. |
+| **Python (wheel/sdist)** | Available | Python users / CLI / cross-platform source run | v0.2.1 is the published Python release; v0.3.0 wheel/sdist is available as a pre-release asset. GUI requires `.[gui]` (PySide6). |
+| **WinGet** | **Not yet available** | Windows package manager | Submission in validation ([microsoft/winget-pkgs #499099](https://github.com/microsoft/winget-pkgs/pull/499099)). Not indexed until merged. |
 
 ### Windows installer (v0.3.0 pre-release)
 
-The [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) provides a Windows installer (`PromptForge-Setup-0.3.0.exe`, **unsigned**, per-user). It is a **pre-release** (not marked latest/stable).
+Download `PromptForge-Setup-0.3.0.exe` from the [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) (**not marked latest/stable**).
 
-- Download the installer from the v0.3.0 release assets.
-- **SmartScreen / signature:** the installer is **not code-signed**. Windows may show a SmartScreen warning; verify the source before running.
-- **Verify SHA-256** before running (PowerShell):
-  ```powershell
-  Get-FileHash .\PromptForge-Setup-0.3.0.exe -Algorithm SHA256
-  # Expected: CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2
-  ```
-- The `promptforge` CLI command is **not added to PATH** by the installer (known limitation; planned for a later version). Use the Start Menu shortcut for the GUI, or run the CLI from the install directory.
+1. Download the installer.
+2. Verify SHA-256 (PowerShell):
+   ```powershell
+   Get-FileHash .\PromptForge-Setup-0.3.0.exe -Algorithm SHA256
+   # Expected: CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2
+   ```
+3. Run the installer (per-user). Windows may show SmartScreen because the installer is **not code-signed**.
+4. Launch from the Start Menu (“PromptForge Community”). Uninstall via **Settings > Apps** (user data is preserved).
 
-**WinGet:** a manifest submission is **in validation** (PR [microsoft/winget-pkgs#499099](https://github.com/microsoft/winget-pkgs/pull/499099)); **not yet indexed/available** via `winget install` until merged.
+Known limitation: the `promptforge` CLI is **not added to PATH** by the installer (planned for a later version).
 
-### Option A - Python wheel/sdist (v0.2.1, current Python package release)
+### Python installation
 
-The [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) provides published Python distribution assets (wheel and source distribution). GitHub may also display auto-generated source archives (zip/tar.gz) for the tag; those are repository snapshots, not the Python distribution packages.
-
-After downloading a release asset:
+**v0.2.1 (published Python release):** download the wheel/sdist from the [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) (GitHub “Source code” auto-archives are not the Python distribution packages).
 
 ```bash
 python -m pip install promptforge-0.2.1-py3-none-any.whl
 ```
 
-The published v0.2.1 wheel matches tag `v0.2.1` and includes PySide6. Post-release
-hardening and GUI guidance fixes merged into `main` are available through Option B.
-
-### Option B - from the public source
-
-Clone the repository and enter the project directory:
+**v0.3.0 (pre-release wheel/sdist):** assets are available on the [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0).
 
 ```bash
-git clone https://github.com/nexadiag-creator/PromptForge-Community.git
-cd PromptForge-Community/V0.02.00
+python -m pip install promptforge-0.3.0-py3-none-any.whl
 ```
 
-For the lightweight CLI installation:
+From source (this repo, `V0.03.00/`):
 
 ```bash
-python -m pip install -e .
+cd V0.03.00
+python -m pip install -e .          # CLI
+python -m pip install -e ".[gui]"   # Desktop GUI (adds PySide6)
 ```
 
-To add the desktop GUI, install the optional extra:
+## What is PromptForge?
 
-```bash
-python -m pip install -e ".[gui]"
-```
-
-The GUI extra adds PySide6; it is not required for CLI use. These editable
-commands are intended for a local source checkout. The default branch contains
-the v0.2.1 Community code plus post-release hardening and GUI guidance fixes.
-
-## Start PromptForge
-
-```bash
-promptforge-gui     # desktop application
-promptforge --help  # list CLI commands
-promptforge interactive  # terminal interface
-```
-
-## First run: add your own prompts
-
-The public edition contains **no bundled prompts**. Your library starts empty and
-lives in your user data directory (nothing is written inside the installation).
-
-Add prompts in any of these ways:
-
-| Method | Command / action |
+| PromptForge is | PromptForge is not |
 |---|---|
-| GUI | `+` button, or **Generate** tab (describe your need, pick a level) |
-| CLI import | `promptforge import my_prompt.md --category dev` |
-| CLI generate | `promptforge generate "Audit a REST API" --save` |
-| Manual | drop a JSON file in `<user data dir>/library/prompts/<category>/` |
+| A local prompt library/workspace | An AI chatbot or response generator |
+| A way to structure and reuse your own prompts | A connection to ChatGPT/Claude/Gemini/etc. |
+| Offline-friendly after install | A cloud service or account-based app |
+| Free and open source (MIT) | A bundled prompt pack (ships empty) |
 
-Replace `<user data dir>` with the path for your platform; the angle brackets are
-documentation placeholders, not literal shell syntax.
+## Key features
 
-| Platform | Path |
-|---|---|
-| Windows | `%APPDATA%\PromptForge` |
-| macOS | `~/Library/Application Support/PromptForge` |
-| Linux | `~/.local/share/promptforge` |
+- **Create** — write and structure your own prompts.
+- **Organize** — classify by category, function, tags, and target LLM label.
+- **Edit** — refine instructions, variants, and notes.
+- **Search** — filter and find prompts quickly.
+- **Reuse** — copy/adapt prompts for the tool of your choice.
+- **Protect** — export/import/backup your library (native JSON for fidelity; Markdown for readable interchange).
 
-Override with `PROMPTFORGE_DATA_DIR` if you want your library somewhere else.
+## How it works
 
-![Prompt detail and variables](docs/screenshots/prompt-detail.png)
+1. **Create & structure** a prompt in your local library.
+2. **Copy & use** it in the AI tool of your choice (PromptForge does not send it).
+3. **Save & back up** your library locally (export/restore when needed).
 
-*Illustrative screenshot using user-created demo prompts. No prompts are bundled with the package.*
+## Privacy & local storage
 
-## Documentation
+- Runs locally; no account, no telemetry, no LLM API calls.
+- Your library starts empty. Prompts you create are stored on your machine (outside the installed package; default app-data location such as `%APPDATA%\PromptForge` on Windows, or configured data dirs).
+- Internet is only needed to download packages/dependencies; the app works offline after installation.
 
-- [Changelog](CHANGELOG.md) - changes included in the published releases
-- `V0.02.00/README.md` - features and library format
-- `V0.02.00/docs/` - user guide, tutorial, generator, development notes
+## Compatibility & limits
 
-## Feedback and bug reports
+- **Python:** 3.11 / 3.12 (CI runs 3.12). Other versions not validated.
+- **Windows:** installer v0.3.0 pre-release available (unsigned). Windows 10 usage reported; Windows 11 / SmartScreen (browser download) / Windows Sandbox / full admin qualification not fully tested.
+- **Linux:** CI + Qt offscreen tests. **macOS:** not demonstrated.
+- **CLI PATH (Windows installer):** `promptforge` CLI not added to PATH (known limitation).
+- **No PyPI publication.**
 
-Found a bug or have an idea? Please
-[open an issue](https://github.com/nexadiag-creator/PromptForge-Community/issues/new/choose).
-Bug reports and feature request templates are provided.
+## FAQ
 
-For security issues, follow `SECURITY.md` instead of opening a public issue.
+**Is PromptForge free?** Yes. MIT licensed, free and open source.
 
-## Tests (for contributors)
+**Does it require an account?** No.
 
-```bash
-cd V0.02.00
-python -m pip install -e ".[dev]"
-ruff check .
-pytest -q
-```
+**Does it connect to ChatGPT, Claude, Gemini, etc.?** No. Provider names are labels for organization only. No API keys, no connections, no prompts sent.
 
-On headless Linux, run `QT_QPA_PLATFORM=offscreen pytest -q`; PySide6 also needs
-the Qt runtime libraries listed in `.github/workflows/ci.yml`.
+**Does it generate AI responses?** No. It helps you manage prompts; you use them in the AI tool of your choice.
+
+**Does it include ready-made prompts?** No. The community distribution ships code only; your library starts empty.
+
+**Where are my prompts stored?** Locally on your machine (app-data directory by default). They are not stored in the installed package.
+
+**Does it work offline?** Yes, after installation.
+
+**Is the Windows installer signed?** No. It is unsigned; SmartScreen may warn. Verify the SHA-256 before running.
+
+**Is WinGet available?** Not yet. The manifest is in validation ([PR #499099](https://github.com/microsoft/winget-pkgs/pull/499099)); not indexed until merged.
+
+**What is the difference between the Windows installer and Python installation?** The installer is a per-user Windows desktop install (pre-release, unsigned). Python install uses wheel/sdist/source and can provide CLI/GUI depending on extras.
+
+**Can I export and restore my prompt library?** Yes (native JSON for fidelity; Markdown for readable interchange; backup/restore supported).
+
+**Which versions are supported?** See Compatibility & limits above. Only documented/tested configurations are claimed.
+
+## Documentation & support
+
+- Releases: [v0.3.0 (pre-release)](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) · [v0.2.1](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1)
+- v0.3.0 notes: [`V0.03.00/RELEASE_NOTES_0.3.0.md`](V0.03.00/RELEASE_NOTES_0.3.0.md)
+- Source/docs: [`V0.03.00/README.md`](V0.03.00/README.md) · [CHANGELOG](V0.03.00/CHANGELOG.md)
+- Issues: [GitHub Issues](https://github.com/nexadiag-creator/PromptForge-Community/issues)
+- Security: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
-Code: MIT - see `LICENSE` at the repository root and `V0.02.00/LICENSE`.
-Third-party components: see `V0.02.00/THIRD_PARTY_NOTICES.md` (PySide6/Qt under LGPL/GPL).
-The prompt library is user data and is not covered by the code license.
+[MIT](LICENSE). Third-party notices: [`V0.03.00/THIRD_PARTY_NOTICES.md`](V0.03.00/THIRD_PARTY_NOTICES.md).

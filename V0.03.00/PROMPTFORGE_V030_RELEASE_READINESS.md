@@ -16,6 +16,8 @@ and explicit human authorization remain open.
 
 ## Gate table
 
+> Note (2026-12-07): rows below are historical working notes; where they conflict with the status banner above, the banner + real release/CI/winget evidence wins. Kept for traceability.
+
 | Gate | Status | Notes |
 |---|---|---|
 | Core data-loss protections (create/edit/rename/import/delete/export/migrate) | ✅ PASS | Automated tests, core + CLI |
