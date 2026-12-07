@@ -584,4 +584,4 @@ def test_cli_runs_without_pyside6(tmp_path: Path):
     )
     assert result.returncode == 0, result.stderr
     assert "PromptForge" in result.stdout
-    assert "0.3.0rc1" in result.stdout
+    assert "0.3.0" in result.stdout

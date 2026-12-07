@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_package_version_matches_pyproject() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert promptforge.__version__ == data["project"]["version"] == "0.3.0rc1"
+    assert promptforge.__version__ == data["project"]["version"] == "0.3.0"
 
 
 def test_empty_user_library_has_no_prompts(tmp_path: Path, monkeypatch) -> None:
@@ -41,7 +41,7 @@ def test_gui_starts_with_empty_library(tmp_path: Path, monkeypatch) -> None:
     try:
         assert window.library.total_prompts == 0
         assert window.prompt_list.count() == 0
-        assert "v0.3.0rc1" in window.windowTitle()
+        assert "v0.3.0" in window.windowTitle()
     finally:
         window.close()
         window.deleteLater()
