@@ -1,3 +1,5 @@
+> **Rapport historique, non maintenu.** Archivé le 2026-12-07 ; contenu conservé tel quel (état à la date du rapport).
+
 # PROMPTFORGE COMMUNITY — Qualification des assets GitHub v0.2.1 et faisabilité WinGet
 
 > **Mission** : Rejouer l'installation depuis les assets officiels + étude de faisabilité WinGet.

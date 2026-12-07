@@ -1,3 +1,5 @@
+> **Rapport historique, non maintenu.** Archivé le 2026-12-07 ; contenu conservé tel quel (état à la date du rapport).
+
 # Pre-launch report — PromptForge Community v0.2.1 candidate
 
 Date: 2026-12-01  

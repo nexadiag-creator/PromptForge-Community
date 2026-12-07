@@ -1,3 +1,5 @@
+> **Rapport historique, non maintenu.** Archivé le 2026-12-07 ; contenu conservé tel quel (état à la date du rapport).
+
 # PromptForge Community v0.2.1 — Prêtitude à la release (Phase 3 clôturée)
 
 ## État technique actuel

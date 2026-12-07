@@ -1,24 +1,19 @@
-# PromptForge - WinGet manifests (prepared)
+# PromptForge - WinGet manifests (v0.3.0)
 
-## Status
+## Status (2026-12-07)
 - Manifests (schema 1.9.0, multi-file) target version `0.3.0`.
 - Release `v0.3.0` exists as a **GitHub pre-release** (not marked latest). Installer asset is published on that release.
-- **NOT submitted** to `microsoft/winget-pkgs`. **NOT indexed** in WinGet until a PR is submitted and merged.
-- `InstallerSha256` in `V0.03.00/winget/NexaDiag.PromptForgeCommunity.installer.yaml` must match the SHA-256 of the exact hosted release asset. (Real hash is set via PR; `scripts/check_winget_manifest.py` fails if a placeholder all-zero hash remains.)
+- `InstallerSha256` matches the published release asset (`CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`).
+- WinGet submission PR: **microsoft/winget-pkgs #499099** (open / in validation). **NOT indexed/available** in WinGet until merged.
+- Local test: `winget validate` + `winget install --manifest` PASS (hash verified, ARP matched ProductCode).
 
-## Before any winget-pkgs submission (all mandatory)
-1. Confirm target version is qualified as intended (pre-release/stable decision explicit).
-2. Ensure installer was built once from the exact target commit (no rebuild after hash is published).
-3. Confirm hosted release asset SHA-256 matches manifest `InstallerSha256`.
-4. Run `winget validate V0.03.00/winget` (folder must contain only the 3 YAML manifests).
-5. Run `python V0.03.00/scripts/check_winget_manifest.py` (must PASS).
-6. Qualify on real Windows 10: silent install (/VERYSILENT) as standard user and admin, ARP entry (name/publisher/version), update over previous version with synthetic data preserved, silent uninstall preserves user data, Defender/SmartScreen noted, winget-pkgs SandboxTest.ps1.
-7. Submit PR to `microsoft/winget-pkgs` only after explicit approval.
+## Before merge/indexing
+1. WinGet PR validation/maintainer review passes.
+2. No claim of "stable" or "signed" (installer is unsigned pre-release).
 
 ## Alignment
-- PackageName/Publisher aligned with Inno Setup `AppName`/`AppPublisher` (`PromptForge Community` / `NexaDiag`) for WinGet upgrade matching.
+- PackageName/Publisher aligned with Inno Setup `AppName`/`AppPublisher` (`PromptForge Community` / `NexaDiag`).
 - Scope: `user`. Installer switches: `/VERYSILENT`, `/SILENT`.
 
 ## Do not
 - Do not add `winget install ...` to root README until the package is merged/indexed in WinGet.
-- Do not submit without real URL + real SHA-256 + qualification evidence.

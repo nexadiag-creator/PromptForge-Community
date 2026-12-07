@@ -20,7 +20,11 @@ Security-relevant areas include:
 
 ## Supported versions
 
-Only the latest 0.2.x release line is supported. The published v0.2.0 assets remain historical and are not replaced.
+| Version | Supported |
+|---|---|
+| 0.3.0 (pre-release) | Yes (current pre-release line, best effort) |
+| 0.2.1 | Yes (latest published 0.2.x release) |
+| < 0.2.1 | No |
 
 ## Notes
 

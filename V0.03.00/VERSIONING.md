@@ -1,30 +1,20 @@
-# PromptForge V0.03.00 — Convention de version (référence)
+# PromptForge V0.03.00 - Versioning (factual, 2026-12-07)
 
-> **Règle** : distinguer clairement **version installable**, **stream de développement**, **future version**, **label d'artefact**, **dossier**, **doc**. **Aucune** modif `pyproject`/`__init__`/tags/anciens artefacts pour cette clarification. **Aucun bump** sans autorisation Lot 4.
+## Current public state
+- **v0.2.1**: published Python wheel/sdist release (GitHub). Remains the previous Python package release line. No PyPI publication.
+- **v0.3.0rc1**: published GitHub **pre-release** (earlier RC). Not stable/latest.
+- **v0.3.0**: published GitHub **pre-release** (tag on `8b11b19`), not marked latest/stable. Assets include wheel/sdist and Windows installer (`PromptForge-Setup-0.3.0.exe`, **unsigned**, SHA-256 `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`).
 
-## 1. Version actuellement installable
+## Distribution status
+- Windows installer: published on v0.3.0 pre-release (unsigned). Local `winget install --manifest` tested OK (hash verified, ARP matched ProductCode).
+- WinGet: manifest PR [microsoft/winget-pkgs#499099](https://github.com/microsoft/winget-pkgs/pull/499099) **open / in validation**. **Not indexed/available** until merged.
+- PyPI: not published.
 
-- **`0.2.1`** (released, unchanged).
-- Candidate local V0.03.00: `pyproject.toml` `version`, `promptforge.__version__`, `PromptForge.iss` `AppVersion` default, CLI `promptforge --version` -> `PromptForge v0.3.0rc1`. Released public remains `v0.2.1`.
-- **Ne pas** afficher `0.3.0` comme installé.
+## Known limitations (v0.3.0 installer)
+- Not code-signed (SmartScreen warning possible on browser download; SmartScreen/Sandbox not fully tested).
+- `promptforge` CLI not added to PATH by installer (planned for later).
+- Windows Sandbox / admin qualification not fully validated.
 
-## 2. Stream de développement
-
-- **`v0.3.0-dev`** : nom du chantier historique. Candidate qualification: **`0.3.0rc1`** (metadata bumped for candidate build; not published).
-- **Dossier `V0.03.00/`** : répertoire du stream ; **pas** une version installable.
-- `main` reste `v0.2.1` ; tag `v0.2.1` intact. No tag/release created for rc1 without explicit approval.
-
-## 3. Future version
-
-- **`0.3.0rc1`** : candidate prepared locally (not published). **`0.3.0` stable** requires full qualification + explicit authorization.
-
-## 4. Label d'artefact (≠ version)
-
-- Installateur historique `PromptForge-Setup-0.2.1.exe` ; reconstruit `PromptForge-Setup-0.2.1-postfix.exe`. `-postfix` = reconstruction post-correctifs, **pas** version commerciale. Candidate installer default is 0.3.0rc1 but native installer is NOT QUALIFIED.
-- `0.3.0-dev` != `0.3.0rc1` != `0.3.0` != `0.2.1`.
-
-## 5. Lots
-
-- Lot 1 qualification physique · Lot 2 installateur · Lot 3 distribution · Lot 4 release. Orthogonal à la version.
-
-**Public released : `0.2.1`. Candidate prepared : `0.3.0rc1` (not published). Stable future : `0.3.0` (explicit authorization).**
+## Naming
+- `V0.03.00/` = source tree directory for the 0.3.x line (not a version claim).
+- `0.3.0rc1` = earlier pre-release. `0.3.0` = pre-release. Stable `0.3.0`/later requires explicit qualification decision.

@@ -6,13 +6,17 @@ Date: 2026-12-04
 
 ## Verdict
 
-**NOT READY FOR RELEASE — QUALIFICATION PARTIELLE, RÉSERVES.**
+**PRE-RELEASE PUBLISHED (v0.3.0) — NOT A STABLE RELEASE. Remaining qualification gaps apply.**
+
+> Status update (2026-12-07): v0.3.0 published as GitHub pre-release (tag `8b11b19`, unsigned Windows installer, SHA-256 `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`). Local `winget install --manifest` OK (hash verified, ARP matched ProductCode). WinGet PR microsoft/winget-pkgs #499099 open/in validation (not indexed). Not tested: SmartScreen browser download, Windows Sandbox, full admin qualification. CLI not added to PATH by installer. No PyPI.
 
 The data-integrity work for v0.3.0 is implemented and automatically tested.
 Release gates that require a physical Windows environment, lifecycle testing
 and explicit human authorization remain open.
 
 ## Gate table
+
+> Note (2026-12-07): rows below are historical working notes; where they conflict with the status banner above, the banner + real release/CI/winget evidence wins. Kept for traceability.
 
 | Gate | Status | Notes |
 |---|---|---|
@@ -54,26 +58,21 @@ and explicit human authorization remain open.
 
 ## Release blockers
 
-1. Physical Windows 10/11 GUI and data-loss scenarios (import same name,
-   rename onto existing id, `con` id) not exercised end-to-end.
-2. Reboot, session persistence and install/update/uninstall lifecycle not run.
-3. **Installer decision/validation.** Lot-2 native installer **built + requalified in isolation** (`installer/PROMPTFORGE_V030_POSTFIX_INSTALLER_QUALIFICATION.md`, `PromptForge-Setup-0.2.1-postfix.exe` SHA `4397…1E4F0`, not signed, **not published**); **not** physically qualified (Lot 1).
-4. Human authorization for any push, merge, tag, release or publication.
+> **Historical (2026-12-04) + status update (2026-12-07).** Items below marked RESOLVED/CHANGED reflect later evidence; remaining gaps are still open.
 
-> Working plan (validated): Lots 2–3
-> (installer / WinGet / UniGetUI) remain conditional on a real, verifiable
-> distribution artifact; Lot 4 (bump + release) remains under explicit
-> authorization.
+1. Physical Windows 10/11 GUI and data-loss scenarios (import same name, rename onto existing id, `con` id) not exercised end-to-end. — **Still open (not fully qualified).**
+2. Reboot / full lifecycle / install-update-uninstall — **Partially evidenced** (local silent install/uninstall + data preserved in temp tests; not full physical qualification). **Still open.**
+3. Installer: v0.3.0 Windows installer **built and published** as GitHub pre-release asset (`PromptForge-Setup-0.3.0.exe`, unsigned, SHA-256 `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`). Local manifest install verified (hash/ARP). **Not code-signed; not fully admin/Sandbox/SmartScreen-download qualified.**
+4. Human authorization for push/merge/tag/release/publication — **Granted for documented pre-release actions only** (see git/GitHub history). Stable release / PyPI / WinGet indexing still require explicit decisions.
 
-## Distribution channel status (WinGet / UniGetUI / PyPI / download)
+## Distribution channel status (2026-12-07 update)
 
-- Artifacts (wheel + sdist) built locally and validated (`twine check`, clean-venv
-  smoke, `pip-audit`): **PASS** — but **not yet hosted/downloadable** for end users.
-- WinGet / UniGetUI integration: **BLOCKED** — no published native installer, no manifest
-  created/validated/submitted. Native installer **built + isolated-qualified** locally;
-  not part of release readiness gates until physical qualification + release decision.
+- v0.3.0 GitHub **pre-release** published (wheel + sdist + Windows installer + SHA256SUMS). Not marked latest/stable.
+- WinGet: manifest PR **microsoft/winget-pkgs #499099 open / in validation** (not indexed/available). Local `winget install --manifest` PASS.
+- PyPI: **not published**.
+- v0.2.1 remains the previous published Python wheel/sdist release line.
 
-## Actions explicitly NOT performed
+## Actions explicitly NOT performed (historical, 2026-12-04 snapshot)
 
 - No `git` history rewrite, reset, clean, force-push, branch deletion.
 - No push to `main`, no PR merge, no tag, no GitHub release.
@@ -81,10 +80,13 @@ and explicit human authorization remain open.
 - No version metadata bump.
 - `V0.02.00/` and released `v0.2.1` left unchanged.
 
+## Status update (2026-12-07, supersedes items above where noted)
+
+- Pre-release actions performed with explicit authorization: PRs merged to `main`, tag `v0.3.0` created, GitHub **pre-release** published (not latest/stable), WinGet manifest PR microsoft/winget-pkgs #499099 opened (in validation, not indexed). No PyPI publication. No force-push/history rewrite.
+- `V0.02.00/` and released `v0.2.1` remain unchanged.
+
 ## Recommended next step
 
-Run the physical Windows qualification checklist in
-`PROMPTFORGE_V030_QUALIFICATION_REPORT.md` on a disposable Win10 and Win11
-machine, including the three mandatory data-loss scenarios. Only after those
-pass — and with explicit authorization — consider the `0.3.0` bump and release
-steps.
+1. Complete remaining physical qualification (Windows 11, SmartScreen browser download, Windows Sandbox, full admin/lifecycle) with evidence.
+2. Resolve WinGet PR #499099 validation/indexing outcome (no claim of availability before merge).
+3. Decide stable release / signing / PyPI only with explicit authorization and fresh evidence.
