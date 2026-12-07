@@ -1,0 +1,74 @@
+# Changelog
+
+## [0.3.0rc1] - candidate, not published
+> Candidate package version is `0.3.0rc1` (qualification/pre-release preparation). Public released version remains `v0.2.1` unchanged (`main`/tag untouched). No GitHub release/tag/publication performed by this mission.
+
+### Hardening pass (this session)
+- Compatibility (read-tolerant, safe): legacy variant keys/LLM fields with uppercase letters (e.g. `"Claude"`) are normalized to lowercase on load with a warning log; the source file is never modified on load. Ambiguous collisions after normalization are rejected explicitly. Added compatibility/non-regression tests.
+- Fixed a real defect: `_gui_app.py` was double-encoded (mojibake) — all French
+  GUI strings and box-drawing rendered as `Ã©`/`â€`. Re-saved as clean UTF-8 and
+  added `tests/test_source_encoding.py` to fail on any future mojibake.
+- i18n: routed 100% of GUI/editor user-facing strings through the FR/EN catalog
+  (dialogs, context menu, editor, onboarding, status) — no hardcoded French left;
+  onboarding is now language-aware.
+- Markdown import capped at 2 MiB (parity with JSON) and read once; invalid UTF-8
+  and oversize raise explicit `PromptValidationError`.
+- Design system: removed the duplicated per-window `STYLE`; `design.base_stylesheet`
+  is now the single source of truth; theme selectable via `PROMPTFORGE_THEME`
+  (dark default, light wired) and applied to both stylesheet and QPalette.
+- CI: added a `windows-latest` job (ruff, mypy, offscreen pytest, encoding guard).
+
+### Finalization pass (this session)
+- Typing: all modules annotated; `mypy --strict` errors reduced 159 → 102 → **0**. Configured `mypy` (`check_untyped_defs = true`) stays at 0 error over 18 files.
+- i18n: expanded FR/EN catalog and wired the main GUI labels (header, menu, filters, buttons, tabs, status) to it; new CLI `promptforge lang [fr|en]` to show/set the language.
+- GUI: fixed a real layout defect — the generator combos forced a ~2300px minimum window and the left panel collapsed to 84px (clipped labels). Now 1280×780, 0 clipped, 0 overlap in FR and EN (offscreen, programmatic inspection + PNG). `_backup_gui` restores `PROMPTFORGE_BACKUP_DIR` (no global leak).
+- Docs: realigned GUI-import statements, test counts (207), typing scope and packaging notes.
+- Packaging: wheel + sdist rebuilt outside the repo (version 0.2.1, no private prompts, no caches); `twine check` **PASSED** (twine 7.0.0); clean-venv wheel smoke OK.
+- Reliability: the optional bundled library is absent by design in the local-first distribution; `_find_library_dir` now logs at **debug** (was a misleading `warning` on every first run). Added `tests/test_first_run.py`.
+- Local qualification (automated, temp data, `%APPDATA%` untouched): silent install → first launch → cross-process persistence → same-version reinstall → silent uninstall, all PASS. True v1→v2 upgrade remains NOT TESTED (version bump not authorized).
+
+### Data integrity
+- No silent creation/overwrite; `save_prompt`, `save_prompt_json`, `create_prompt`, `create_new_prompt`.
+- PR6/M4 `M3B-COLLISION-IMPORT-MARKDOWN-001` reproduced/remediated in v0.3.0 base: `import_markdown` anti-collision + invalid UTF-8 explicit.
+- Safe `replace_prompt`, rename collision, backup, `update_prompt`.
+- Safer `delete_prompt`, ambiguous duplicate, backup, verify, no bundled deletion.
+- Windows reserved names; strict `_load_prompt_json`; corrupted `_load_errors`; `get_load_errors`.
+- Safe `migrate_markdown` `prompts_dir`, no silent overwrite, no partial.
+- `save_to_library` no silent replacement + `_counter`.
+- `_badge` HTML escaped.
+### Integrity / formats
+- `integrity.py` atomic write + backup + SHA256; no `.tmp`; recheck; no full concurrency claim.
+- Native versioned JSON `native_json.py`, `schema_version=1`, `promptforge-native-json`, strict, `favorites`, `export_native_json`, `import_native_json`.
+- `import_markdown_many` prevalidate + rollback created; no silent partial; not full inter-process.
+- `export_prompts` no silent overwrite; atomic; `overwrite`; Markdown not full fidelity.
+- `backup_library`, `restore_library`, SHA manifest.
+### CLI/GUI
+- CLI `json-export`, `json-import`, `import-markdown`, `import-markdown-many`, `backup`, `restore`, `validate`, `--overwrite`.
+- `favorites.json` safe atomic + corrupt no silent rewrite; native JSON export includes favorites and import **merges** them; backup includes `favorites.json` + SHA.
+- Editor rename onto another prompt's id blocked with explicit dialog; reserved id/category validated before save.
+- `_migrate_legacy_user_files`; `_export_prompt` no silent overwrite; `_duplicate_prompt`; `_save`.
+- Tests are isolated: `conftest` forces data/config/cache/backup env to a disposable session dir (never the real library).
+### Not done / reserves
+- no version bump; no publication; no Windows 11/min PySide6/macOS/lifecycle; no full GUI physical v0.3.0; no full concurrency; no full Markdown fidelity.
+
+### French / quality-of-use hardening (this session)
+- Save-side prompt size guard (`MAX_PROMPT_JSON_BYTES = 2 MiB`) now matches the
+  load-side ceiling: oversized prompts are refused before writing with an
+  explicit error instead of being silently dropped on reload.
+- Markdown export now emits a structured round-trippable layout (title,
+  blockquote description, `## Prompt`, `**System Prompt:**`, `**Notes:**`,
+  `## Expected Result`) and import parses it back; export→import keeps
+  title/description/prompt/notes/system/expected in their own fields.
+- Accent-folding helpers (`_strip_accents`, `_fold_search`, `_slugify`):
+  generated ids and categories are ASCII-folded (`Réviser le code déployé` →
+  `reviser_le_code_deploye`), accented category folders (`Développement`) are
+  accepted on import, and search/generator matching is accent- and
+  case-insensitive.
+- Generated prompts now include a language directive: the LLM is told to
+  respond in the same language as the task description.
+- Generated titles trim stop words; generated ids are deterministic ASCII
+  slugs; generated categories/functions are accent-insensitive.
+- New regression tests: oversized save, Markdown export→import fidelity,
+  accent folding, French stop-word title trim, generator id/function accents,
+  French-user end-to-end scenario (generate → save → reload → accent search →
+  native export/import).
