@@ -80,3 +80,72 @@ def test_gui_missing_pyside6_message_mentions_wheel_install(monkeypatch, capsys)
     assert rc == 2
     assert 'pip install "PySide6>=6.6"' in err
     assert 'promptforge' in err.lower()
+
+
+def test_write_lock_reclaims_dead_pid_even_if_young(tmp_path) -> None:
+    import os
+    import time
+
+    from promptforge.core.integrity import write_lock
+
+    target = tmp_path / "x.json"
+    lock = tmp_path / ".x.json.lock"
+    # Dead PID, recent mtime: should be reclaimed.
+    lock.write_text("999999999", encoding="ascii")
+    os.utime(lock, (time.time(), time.time()))
+    with write_lock(target, timeout=0.2, stale_after=300):
+        pass
+    assert not lock.exists()
+
+
+def test_write_lock_does_not_reclaim_live_pid_even_if_old(tmp_path) -> None:
+    import os
+    import time
+
+    import pytest
+
+    from promptforge.core.integrity import write_lock
+    from promptforge.core.library import PromptValidationError
+
+    target = tmp_path / "x.json"
+    lock = tmp_path / ".x.json.lock"
+    # Live PID (current process), old mtime: must NOT be reclaimed.
+    lock.write_text(str(os.getpid()), encoding="ascii")
+    old = time.time() - 3600
+    os.utime(lock, (old, old))
+    with pytest.raises(PromptValidationError, match="could not acquire"):
+        with write_lock(target, timeout=0.2, stale_after=1):
+            pass
+    lock.unlink()
+
+
+def test_write_lock_reclaims_stale_unknown_pid(tmp_path) -> None:
+    import os
+    import time
+
+    from promptforge.core.integrity import write_lock
+
+    target = tmp_path / "x.json"
+    lock = tmp_path / ".x.json.lock"
+    lock.write_text("not-a-pid", encoding="ascii")
+    old = time.time() - 3600
+    os.utime(lock, (old, old))
+    with write_lock(target, timeout=0.2, stale_after=1):
+        pass
+    assert not lock.exists()
+
+
+def test_write_lock_reclaims_stale_dead_pid(tmp_path) -> None:
+    import os
+    import time
+
+    from promptforge.core.integrity import write_lock
+
+    target = tmp_path / "x.json"
+    lock = tmp_path / ".x.json.lock"
+    lock.write_text("999999999", encoding="ascii")
+    old = time.time() - 3600
+    os.utime(lock, (old, old))
+    with write_lock(target, timeout=0.2, stale_after=1):
+        pass
+    assert not lock.exists()

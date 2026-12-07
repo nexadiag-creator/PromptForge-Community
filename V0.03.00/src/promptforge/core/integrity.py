@@ -37,14 +37,64 @@ def validate_portable_slug(value: str, *, field: str) -> str:
     return slug
 
 
+def _pid_is_running(pid: int) -> bool:
+    """Best-effort liveness check for a lock owner PID (same host)."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        # Windows: os.kill(pid, 0) is unreliable for existence checks.
+        try:
+            import ctypes
+            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            SYNCHRONIZE = 0x00100000
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, int(pid))
+            if handle:
+                kernel32.CloseHandle(handle)
+                return True
+            # Access denied can also mean process exists; fall back conservatively.
+            err = ctypes.GetLastError()
+            # ERROR_ACCESS_DENIED = 5 means process exists but we can't query.
+            if err == 5:
+                return True
+            return False
+        except Exception:
+            return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return True
+    return True
+
+
+def _lock_owner_is_running(lock: Path) -> bool | None:
+    """Return True/False when PID is known, None when unknown/unreadable."""
+    try:
+        raw = lock.read_text(encoding="ascii", errors="ignore").strip()
+    except OSError:
+        return None
+    if not raw:
+        return None
+    try:
+        pid = int(raw)
+    except ValueError:
+        return None
+    return _pid_is_running(pid)
+
+
 @contextmanager
 def write_lock(path: Path, *, timeout: float = 5.0, stale_after: float = 300.0) -> Iterator[None]:
     """Best-effort advisory inter-process lock for a target path.
 
     Uses an exclusive ``.<name>.lock`` file next to the target. A lock left
     behind by a crashed writer is reclaimed only when it is older than
-    ``stale_after`` seconds. This serializes cooperative writers; it does not
-    make fourth-party edits safe and is not claimed as full atomicity.
+    ``stale_after`` seconds and the recorded owner PID is not running (or
+    unknown). This serializes cooperative writers; it does not make
+    fourth-party edits safe and is not claimed as full atomicity.
     """
     path = Path(path)
     lock = path.with_name(f".{path.name}.lock")
@@ -61,7 +111,12 @@ def write_lock(path: Path, *, timeout: float = 5.0, stale_after: float = 300.0) 
                     age = time.time() - lock.stat().st_mtime
                 except OSError:
                     age = 0.0
-                if age > stale_after:
+                owner_running = _lock_owner_is_running(lock)
+                should_reclaim = age > stale_after and owner_running is not True
+                # Also reclaim dead-owner locks even if young (crash recovery).
+                if owner_running is False:
+                    should_reclaim = True
+                if should_reclaim:
                     try:
                         lock.unlink()
                     except OSError:
@@ -74,7 +129,8 @@ def write_lock(path: Path, *, timeout: float = 5.0, stale_after: float = 300.0) 
                 ) from None
             time.sleep(0.05)
     try:
-        os.write(fd, str(os.getpid()).encode("ascii", "ignore"))
+        pid_bytes = str(os.getpid()).encode("ascii", "ignore")
+        os.write(fd, pid_bytes)
         os.close(fd)
         fd = None
         yield
@@ -86,7 +142,14 @@ def write_lock(path: Path, *, timeout: float = 5.0, stale_after: float = 300.0) 
                 pass
         try:
             if lock.exists():
-                lock.unlink()
+                # Only remove our own lock (best-effort). Avoid deleting a lock
+                # created by another writer after a race/reclaim edge case.
+                try:
+                    raw = lock.read_text(encoding="ascii", errors="ignore").strip()
+                except OSError:
+                    raw = ""
+                if raw == str(os.getpid()) or not raw:
+                    lock.unlink()
         except OSError:
             pass
 
