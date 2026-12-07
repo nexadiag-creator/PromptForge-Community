@@ -6,7 +6,7 @@ A free, local-first workspace to create, organize, improve, version, and reuse y
 
 > **PromptForge prepares and organizes prompts. It does not connect to AI providers, send prompts to external services, or generate AI responses.** AI provider labels are organizational only (no API keys, no integrations).
 
-![PromptForge on Windows 10](V0.03.00/assets/promptforge-v0.3.0rc1-windows10.png)
+![PromptForge v0.3.0 on Windows 10](docs/screenshots/promptforge-v0.3.0-windows10-real.png)
 
 *Screenshot captured with synthetic demo data only. No prompts are bundled with the package.*
 
