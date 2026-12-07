@@ -140,13 +140,19 @@ def _find_library_dir() -> Path:
 
 
 def _strip_accents(text: str) -> str:
-    """Decompose accented characters to their ASCII base (é→e, ç→c)."""
+    """Decompose accented characters to their ASCII base for slug/ID use."""
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
 
 
+def _strip_combining_marks(text: str) -> str:
+    """Remove combining marks while preserving non-Latin letters (search use)."""
+    normalized = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+
+
 def _fold_search(text: str) -> str:
-    """Case- and accent-insensitive form used for search/filter matching."""
-    return _strip_accents(text).lower()
+    """Case/diacritic-insensitive form for search matching; preserves Unicode scripts."""
+    return _strip_combining_marks(text).casefold()
 
 
 def _slugify(value: str, *, field: str, fold_spaces: bool = True) -> str:

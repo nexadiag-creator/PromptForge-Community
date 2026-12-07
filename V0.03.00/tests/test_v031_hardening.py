@@ -149,3 +149,67 @@ def test_write_lock_reclaims_stale_dead_pid(tmp_path) -> None:
     with write_lock(target, timeout=0.2, stale_after=1):
         pass
     assert not lock.exists()
+
+
+def test_editor_new_prompt_shows_category_input_for_empty_library(tmp_path, monkeypatch) -> None:
+    """P0: in an empty library, New Category input must be visible immediately."""
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        from PySide6.QtWidgets import QApplication
+    except Exception:
+        import pytest
+        pytest.skip("PySide6 not available")
+
+    from promptforge import PromptLibrary
+    from promptforge.editor import PromptEditor
+
+    _ = QApplication.instance() or QApplication([])
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    lib = PromptLibrary()
+    assert lib.categories == []
+
+    dlg = PromptEditor(lib, None, None)
+    # Only "New Category..." exists => the input must be visible without user action.
+    assert dlg.cat_combo.currentData() == "__new__"
+    assert not dlg.new_cat_edit.isHidden()
+
+    dlg.title_edit.setText("My first prompt")
+    dlg.new_cat_edit.setText("My Category")
+    dlg.var_prompt.setPlainText("Body")
+    dlg._save()
+
+    prompts = lib.list_prompts()
+    assert len(prompts) == 1
+    assert prompts[0].category == "my_category"
+    dlg.close()
+
+
+def test_search_preserves_non_latin_and_diacritics(tmp_path, monkeypatch) -> None:
+    from promptforge import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    lib = PromptLibrary()
+    lib.save_prompt(Prompt(id="fr", title="Café résumé", category="dev", function="general", tags=[], description="",
+                           variants={"claude": LLMVariant(llm="claude", prompt="p", notes="")}))
+    lib.save_prompt(Prompt(id="ar", title="موجه اختبار", category="dev", function="general", tags=[], description="",
+                           variants={"claude": LLMVariant(llm="claude", prompt="p", notes="")}))
+    lib.save_prompt(Prompt(id="en", title="Simple", category="dev", function="general", tags=[], description="",
+                           variants={"claude": LLMVariant(llm="claude", prompt="p", notes="")}))
+
+    # French accent-insensitive
+    assert [p.id for p in lib.filter(search="cafe resume")] == ["fr"]
+    # Arabic exact script preserved (must not collapse to empty query)
+    assert [p.id for p in lib.filter(search="اختبار")] == ["ar"]
+    # Arabic no-match returns empty (must NOT return whole library)
+    assert lib.filter(search="غيرموجود") == []
+    # Latin no-match
+    assert lib.filter(search="zzzz-nope") == []
+    # Empty search keeps default behavior (no filter)
+    assert len(lib.filter(search="")) == 3
