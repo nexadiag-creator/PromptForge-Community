@@ -3,7 +3,7 @@
 > **Working document (historical context).** Updated for v0.3.0 pre-release status where noted; some sections describe earlier 0.3.0-dev decisions. For current release status see `RELEASE_NOTES_0.3.0.md` and `PROMPTFORGE_V030_RELEASE_READINESS.md`.
 
 
-> Development edition, not qualified. Package metadata intentionally not bumped to `0.3.0` before qualification. Based on v0.2.1.
+> Historical note (early 0.3.x working draft): metadata/versioning decisions described below reflect that stage. For current published pre-release status see `RELEASE_NOTES_0.3.0.md`.
 
 ## Core rule
 **No silent data loss.** Every creation, edit, rename, import, replacement, deletion, export, migration, backup and restoration must preserve data unless explicit safe intent. Unknown/corrupt data is reported, never silently injected or reset.

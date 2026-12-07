@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/nexadiag-creator/PromptForge-Community/blob/main/SECURITY.md
     about: Please report security issues privately, not as a public issue.
   - name: Documentation
-    url: https://github.com/nexadiag-creator/PromptForge-Community/tree/main/V0.02.00/docs
-    about: Guides, tutorial and development notes.
+    url: https://github.com/nexadiag-creator/PromptForge-Community/blob/main/V0.03.00/README.md
+    about: Installation, usage notes and v0.3.0 documentation.

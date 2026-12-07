@@ -1,4 +1,4 @@
-# Third-Party Notices — PromptForge v0.2.1
+# Third-Party Notices - PromptForge (v0.3.x)
 
 PromptForge depends on third-party components distributed under their own licenses.
 
