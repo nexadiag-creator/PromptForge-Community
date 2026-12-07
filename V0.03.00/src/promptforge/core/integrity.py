@@ -53,7 +53,8 @@ def _pid_is_running(pid: int) -> bool:
                 kernel32.CloseHandle(handle)
                 return True
             # Access denied can also mean process exists; fall back conservatively.
-            err = ctypes.GetLastError()
+            get_last_error = getattr(ctypes, "get_last_error", None)
+            err = int(get_last_error()) if callable(get_last_error) else 0
             # ERROR_ACCESS_DENIED = 5 means process exists but we can't query.
             if err == 5:
                 return True
