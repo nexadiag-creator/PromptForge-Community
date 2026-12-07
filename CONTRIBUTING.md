@@ -4,7 +4,7 @@ Thank you for your interest in contributing.
 
 ## Scope
 
-PromptForge Community is a free, local-first workspace for structuring, organizing, versioning and reusing prompts. Contributions should preserve:
+PromptForge Community is a free, local-first workspace for structuring, organizing, refining and reusing prompts. Contributions should preserve:
 - the code-only packaging model (no private prompt content in distributions),
 - the separation between code and user library data,
 - keeping user prompt libraries separate from the public code repository; do not add private prompt content or user data.
