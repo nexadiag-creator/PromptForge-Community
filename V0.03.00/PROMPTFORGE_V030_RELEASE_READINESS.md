@@ -6,7 +6,9 @@ Date: 2026-12-04
 
 ## Verdict
 
-**NOT READY FOR RELEASE — QUALIFICATION PARTIELLE, RÉSERVES.**
+**PRE-RELEASE PUBLISHED (v0.3.0) — NOT A STABLE RELEASE. Remaining qualification gaps apply.**
+
+> Status update (2026-12-07): v0.3.0 published as GitHub pre-release (tag `8b11b19`, unsigned Windows installer, SHA-256 `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`). Local `winget install --manifest` OK (hash verified, ARP matched ProductCode). WinGet PR microsoft/winget-pkgs #499099 open/in validation (not indexed). Not tested: SmartScreen browser download, Windows Sandbox, full admin qualification. CLI not added to PATH by installer. No PyPI.
 
 The data-integrity work for v0.3.0 is implemented and automatically tested.
 Release gates that require a physical Windows environment, lifecycle testing
@@ -88,3 +90,4 @@ Run the physical Windows qualification checklist in
 machine, including the three mandatory data-loss scenarios. Only after those
 pass — and with explicit authorization — consider the `0.3.0` bump and release
 steps.
+

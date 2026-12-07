@@ -1,4 +1,4 @@
-name: PromptForge v0.3.0 candidate CI
+name: PromptForge v0.3.0 CI
 
 on:
   push:
@@ -95,3 +95,4 @@ jobs:
         run: python -m pytest tests/test_source_encoding.py -q
       - name: pip check
         run: python -m pip check
+

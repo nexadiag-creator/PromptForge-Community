@@ -23,9 +23,24 @@ code-only: no prompt library is supplied and no LLM provider is called.
 
 ## Install
 
-### Option A - from the v0.2.1 release (local wheel / sdist)
+### Windows installer (v0.3.0 pre-release)
 
-The [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) provides published distribution assets (wheel and source distribution). GitHub may also display auto-generated source archives (zip/tar.gz) for the tag; those are repository snapshots, not the Python distribution packages.
+The [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) provides a Windows installer (`PromptForge-Setup-0.3.0.exe`, **unsigned**, per-user). It is a **pre-release** (not marked latest/stable).
+
+- Download the installer from the v0.3.0 release assets.
+- **SmartScreen / signature:** the installer is **not code-signed**. Windows may show a SmartScreen warning; verify the source before running.
+- **Verify SHA-256** before running (PowerShell):
+  ```powershell
+  Get-FileHash .\PromptForge-Setup-0.3.0.exe -Algorithm SHA256
+  # Expected: CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2
+  ```
+- The `promptforge` CLI command is **not added to PATH** by the installer (known limitation; planned for a later version). Use the Start Menu shortcut for the GUI, or run the CLI from the install directory.
+
+**WinGet:** a manifest submission is **in validation** (PR [microsoft/winget-pkgs#499099](https://github.com/microsoft/winget-pkgs/pull/499099)); **not yet indexed/available** via `winget install` until merged.
+
+### Option A - Python wheel/sdist (v0.2.1, current Python package release)
+
+The [v0.2.1 release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.2.1) provides published Python distribution assets (wheel and source distribution). GitHub may also display auto-generated source archives (zip/tar.gz) for the tag; those are repository snapshots, not the Python distribution packages.
 
 After downloading a release asset:
 

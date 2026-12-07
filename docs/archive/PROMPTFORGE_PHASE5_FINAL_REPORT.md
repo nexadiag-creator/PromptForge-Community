@@ -1,3 +1,5 @@
+> **Rapport historique, non maintenu.** Archivé le 2026-12-07 ; contenu conservé tel quel (état à la date du rapport).
+
 # PROMPTFORGE COMMUNITY — Rapport final Phase 5
 
 > **Mission** : Synchronisation GitHub, qualification finale Windows, cohérence publique et préparation de distribution.

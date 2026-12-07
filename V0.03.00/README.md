@@ -1,15 +1,26 @@
-# PromptForge v0.3.0rc1 (published pre-release)
+# PromptForge v0.3.0 (GitHub pre-release)
 
-> **v0.3.0rc1 is a published GitHub pre-release, not a stable release.** The stable `0.3.0` release remains unqualified and unpublished. The candidate is maintained independently in `V0.03.00/`; released `v0.2.1`, `main` and the historical RC1 tag remain unchanged.
+> **v0.3.0 is published as a GitHub pre-release (not latest/stable).** Tag on `8b11b19`. Windows installer is **unsigned** (SHA-256 `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`). `v0.3.0rc1` remains an earlier published pre-release. v0.2.1 remains the previous Python wheel/sdist release line; no PyPI publication.
 
 **Local Prompt Engineering Toolkit** — create, organize, filter and export your own prompt text by category, function and LLM label. No provider is called.
 
-## Installation
+## Installation (Windows installer)
 
-Install the wheel asset attached to the [v0.3.0rc1 GitHub pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0rc1):
+Download from the [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0): `PromptForge-Setup-0.3.0.exe` (**unsigned**, per-user). Verify SHA-256 before running:
 
 ```powershell
-py -m pip install .\promptforge-0.3.0rc1-py3-none-any.whl
+Get-FileHash .\PromptForge-Setup-0.3.0.exe -Algorithm SHA256
+# Expected: CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2
+```
+
+Known limitation: `promptforge` CLI is not added to PATH by the installer. WinGet manifest is **in validation** (microsoft/winget-pkgs #499099), **not yet indexed/available**.
+
+## Installation (Python wheel)
+
+Wheel assets are attached to the [v0.3.0 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0) and [v0.3.0rc1 pre-release](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0rc1). No PyPI publication.
+
+```powershell
+py -m pip install .\promptforge-0.3.0-py3-none-any.whl
 promptforge --help
 promptforge-gui
 ```

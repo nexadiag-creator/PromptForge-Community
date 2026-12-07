@@ -1,3 +1,5 @@
+> **Rapport historique, non maintenu.** Archivé le 2026-12-07 ; contenu conservé tel quel (état à la date du rapport).
+
 # PROMPTFORGE COMMUNITY — Rapport final de clôture globale
 
 > **Date** : 2026-12-03

@@ -1,7 +1,16 @@
 # Changelog
 
-## [0.3.0rc1] - candidate, not published
-> Candidate package version is `0.3.0rc1` (qualification/pre-release preparation). Public released version remains `v0.2.1` unchanged (`main`/tag untouched). No GitHub release/tag/publication performed by this mission.
+## [0.3.0] - 2026-12-07 (GitHub pre-release, not latest/stable)
+- Published as GitHub pre-release (tag `v0.3.0` on `8b11b19`), not marked latest/stable.
+- Assets: `promptforge-0.3.0-py3-none-any.whl`, `promptforge-0.3.0.tar.gz`, `PromptForge-Setup-0.3.0.exe` (Windows, unsigned, per-user), `SHA256SUMS.txt`.
+- Installer SHA-256: `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`.
+- Local validation reported: `winget validate` + `winget install --manifest` OK (hash verified, ARP matched ProductCode); Defender local scan no detection.
+- WinGet manifest submission: PR microsoft/winget-pkgs #499099 **open/in validation** (not indexed/available).
+- Not tested: SmartScreen on browser download, Windows Sandbox, full admin qualification. CLI not added to PATH by installer (known limitation).
+- No PyPI publication. v0.2.1 remains the previous Python wheel/sdist release line.
+
+## [0.3.0rc1] - 2026-12-07 (GitHub pre-release, published)
+> `v0.3.0rc1` was published as a GitHub pre-release (earlier RC). Not stable/latest. v0.2.1 remains the previous Python wheel/sdist release line.
 
 ### Hardening pass (this session)
 - Compatibility (read-tolerant, safe): legacy variant keys/LLM fields with uppercase letters (e.g. `"Claude"`) are normalized to lowercase on load with a warning log; the source file is never modified on load. Ambiguous collisions after normalization are rejected explicitly. Added compatibility/non-regression tests.
