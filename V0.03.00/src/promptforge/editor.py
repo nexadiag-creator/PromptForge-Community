@@ -378,12 +378,55 @@ class PromptEditor(QDialog):
         if hasattr(self, "variant_status"):
             self.variant_status.setText(t("editor.variant_active").format(llm=vd["llm"].capitalize()))
 
+    def _current_variant_dirty(self) -> bool:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data):
+            return False
+        vd = self._variant_data[row]
+        return (
+            self.var_prompt.toPlainText() != vd.get("prompt", "")
+            or self.var_notes.text() != vd.get("notes", "")
+            or self.var_system_prompt.toPlainText() != vd.get("system_prompt", "")
+            or (self.llm_combo.currentData() or "") != vd.get("llm", "")
+        )
+
     def _on_variant_selected(self, row: Any) -> None:
         # The rowChanged signal exposes the NEW row, so save the widgets against
         # the previously displayed row (tracked explicitly) before switching.
         if row == self._current_variant_row:
             return
-        self._save_current_variant()
+        if self._current_variant_dirty():
+            # Offscreen/headless: keep safe default (save) to avoid modal hangs.
+            try:
+                from PySide6.QtWidgets import QApplication
+                app = QApplication.instance()
+                platform = str(getattr(app, "platformName", lambda: "")()).lower() if app is not None else ""
+            except Exception:
+                platform = ""
+            if (not self.isVisible()) or platform in {"offscreen", "minimal", "vnc"}:
+                self._save_current_variant()
+            else:
+                msg = QMessageBox(self)
+                msg.setWindowTitle(t("editor.unsaved_variant_title"))
+                msg.setText(t("editor.unsaved_variant_body"))
+                save_btn = msg.addButton(t("editor.save_variant"), QMessageBox.ButtonRole.AcceptRole)
+                discard_btn = msg.addButton(t("editor.discard_variant"), QMessageBox.ButtonRole.DestructiveRole)
+                cancel_btn = msg.addButton(t("editor.cancel"), QMessageBox.ButtonRole.RejectRole)
+                msg.setDefaultButton(save_btn)
+                msg.exec()
+                clicked = msg.clickedButton()
+                if clicked == cancel_btn:
+                    # Revert selection without re-triggering logic.
+                    self.variant_list.blockSignals(True)
+                    self.variant_list.setCurrentRow(self._current_variant_row)
+                    self.variant_list.blockSignals(False)
+                    return
+                if clicked == save_btn:
+                    self._save_current_variant()
+                # discard: do not save current widgets
+                _ = discard_btn
+        else:
+            self._save_current_variant()
         self._current_variant_row = row
         self._load_variant(row)
 
