@@ -467,7 +467,7 @@ class PromptLibrary:
                     )
                 if not isinstance(vdata, dict):
                     raise PromptValidationError(f"variant {key!r} must be an object")
-                allowed = {"llm", "prompt", "notes", "system_prompt"}
+                allowed = {"llm", "prompt", "notes", "system_prompt", "name"}
                 if set(vdata) - allowed:
                     raise PromptValidationError(f"unknown variant fields in {key!r}: {sorted(set(vdata) - allowed)}")
                 llm_raw = _expect_str(vdata.get("llm", vkey), f"variant {key!r}.llm", allow_empty=False)
@@ -482,6 +482,7 @@ class PromptLibrary:
                     prompt=_expect_str(vdata.get("prompt", ""), f"variant {key!r}.prompt"),
                     notes=_expect_str(vdata.get("notes", ""), f"variant {key!r}.notes"),
                     system_prompt=_expect_str(vdata.get("system_prompt", ""), f"variant {key!r}.system_prompt"),
+                    name=_expect_str(vdata.get("name", ""), f"variant {key!r}.name"),
                 )
             pid = _validate_slug(_expect_str(data.pop("id", path.stem), "id", allow_empty=False), field="id")
             category = _validate_slug(_expect_str(data.pop("category", ""), "category", allow_empty=False), field="category")
@@ -687,6 +688,7 @@ class PromptLibrary:
             "variants": {
                 _validate_slug(k, field="variant key"): {
                     "llm": _validate_slug(v.llm, field="variant.llm"),
+                    "name": v.name,
                     "prompt": v.prompt,
                     "notes": v.notes,
                     "system_prompt": v.system_prompt,

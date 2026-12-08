@@ -25,7 +25,7 @@ PROMPT_FIELDS = {
     "id", "title", "category", "function", "description", "context", "source",
     "tags", "variants", "expected_result", "variables",
 }
-VARIANT_FIELDS = {"llm", "prompt", "notes", "system_prompt"}
+VARIANT_FIELDS = {"llm", "prompt", "notes", "system_prompt", "name"}
 
 
 def _str(v: Any, field: str, *, allow_empty: bool = True) -> str:
@@ -62,6 +62,7 @@ def prompt_to_native(p: Prompt, *, favorites: set[str] | list[str] | None = None
             "variants": {
                 _validate_slug(k, field="variant key"): {
                     "llm": _validate_slug(v.llm, field="variant.llm"),
+                    "name": _str(getattr(v, "name", ""), "variant.name"),
                     "prompt": _str(v.prompt, "variant.prompt"),
                     "notes": _str(v.notes, "variant.notes"),
                     "system_prompt": _str(v.system_prompt, "variant.system_prompt"),
@@ -106,6 +107,7 @@ def native_to_prompt(data: dict[str, Any]) -> tuple[Prompt, set[str]]:
             raise PromptValidationError(f"unknown variant fields: {sorted(unk)}")
         variants[key] = LLMVariant(
             llm=_validate_slug(_str(v.get("llm", key), "variant.llm", allow_empty=False), field="variant.llm"),
+            name=_str(v.get("name", ""), "variant.name"),
             prompt=_str(v.get("prompt", ""), "variant.prompt"),
             notes=_str(v.get("notes", ""), "variant.notes"),
             system_prompt=_str(v.get("system_prompt", ""), "variant.system_prompt"),
