@@ -594,6 +594,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         dlg = PromptEditor(self.library, None, self)
         dlg.exec()
         self._refresh_after_change()
+        self.prompt_list.setFocus()
 
     def _edit_prompt(self, pid: str | None = None) -> None:
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
@@ -605,6 +606,8 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         dlg = PromptEditor(self.library, p, self)
         dlg.exec()
         self._refresh_after_change()
+        if hasattr(self, "prompt_list"):
+            self.prompt_list.setFocus()
 
     def _delete_prompt(self, pid: str | None = None) -> None:
         pid = pid or (self.current_prompt.id if self.current_prompt else None)
