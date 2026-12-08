@@ -10,7 +10,7 @@ UpgradeBehavior: install
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/nexadiag-creator/PromptForge-Community/releases/download/v0.3.1/PromptForge-Setup-0.3.1.exe
-    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    InstallerSha256: 3D3991320F785D8E1059E2D109D2C588F90EB16445CB56D3745C725BA5ED518E
     AppsAndFeaturesEntries:
       - DisplayName: PromptForge Community
         Publisher: NexaDiag

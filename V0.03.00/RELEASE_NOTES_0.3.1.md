@@ -1,6 +1,6 @@
-# PromptForge v0.3.1 — Release Notes (PREP / NOT PUBLISHED)
+# PromptForge v0.3.1 — Release Notes (GitHub pre-release)
 
-> **Status:** preparation only. **Not released, not tagged, not published.** No GitHub release assets, no PyPI, no WinGet PR.
+> **Status:** Published as a GitHub **pre-release** (not latest/stable). Tag `v0.3.1` on `ff39d04`. No PyPI. No WinGet PR opened/updated.
 
 ## What this release is for
 v0.3.1 is a hardening/QA-fix release for issues reported after v0.3.0.
