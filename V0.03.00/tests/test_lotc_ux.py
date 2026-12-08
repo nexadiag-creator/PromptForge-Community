@@ -6,16 +6,19 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+
 def _app():
     from PySide6.QtWidgets import QApplication
+
     return QApplication.instance() or QApplication([])
 
 
 def test_preview_shows_system_prompt_and_notes(tmp_path: Path, monkeypatch) -> None:
     try:
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication  # noqa: F401
     except Exception:
         import pytest
+
         pytest.skip("PySide6 not available")
 
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
@@ -29,30 +32,51 @@ def test_preview_shows_system_prompt_and_notes(tmp_path: Path, monkeypatch) -> N
 
     _app()
     lib = PromptLibrary()
-    lib.save_prompt(Prompt(
-        id="p1", title="Prompt 1", category="dev", function="general", tags=[], description="d",
-        variants={"claude": LLMVariant(llm="claude", prompt="MAIN PROMPT", notes="MY NOTES", system_prompt="MY SYSTEM")},
-    ))
+    lib.save_prompt(
+        Prompt(
+            id="p1",
+            title="Prompt 1",
+            category="dev",
+            function="general",
+            tags=[],
+            description="d",
+            variants={
+                "claude": LLMVariant(
+                    llm="claude",
+                    prompt="MAIN PROMPT",
+                    notes="MY NOTES",
+                    system_prompt="MY SYSTEM",
+                )
+            },
+        )
+    )
     win = PromptForgeGUI()
     try:
-        win.show(); _app().processEvents()
+        win.show()
+        _app().processEvents()
         assert win.prompt_list.count() == 1
-        win.prompt_list.setCurrentRow(0); _app().processEvents()
+        win.prompt_list.setCurrentRow(0)
+        _app().processEvents()
         assert win.preview.toPlainText() == "MAIN PROMPT"
         assert win.preview_system.toPlainText() == "MY SYSTEM"
         assert win.preview_notes.toPlainText() == "MY NOTES"
-        # copy copies prompt
         win._copy()
         assert _app().clipboard().text() == "MAIN PROMPT"
+        win._copy_preview_field("system")
+        assert _app().clipboard().text() == "MY SYSTEM"
+        win._copy_all_preview()
+        clip = _app().clipboard().text()
+        assert "MY SYSTEM" in clip and "MAIN PROMPT" in clip and "MY NOTES" in clip
     finally:
         win.close()
 
 
 def test_empty_library_shows_actionable_state(tmp_path: Path, monkeypatch) -> None:
     try:
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication  # noqa: F401
     except Exception:
         import pytest
+
         pytest.skip("PySide6 not available")
 
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
@@ -61,24 +85,29 @@ def test_empty_library_shows_actionable_state(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setenv("PROMPTFORGE_LANG", "en")
 
     from promptforge._gui_app import PromptForgeGUI
+
     _app()
     win = PromptForgeGUI()
     try:
-        win.show(); _app().processEvents()
+        win.show()
+        _app().processEvents()
         assert win.prompt_list.count() == 0
         assert win.list_empty_label.isVisible()
-        assert "New" in win.list_empty_label.text() or "nouveau" in win.list_empty_label.text().lower()
+        txt = win.list_empty_label.text().lower()
+        assert "new" in txt or "nouveau" in txt
         assert win.generate_btn.isEnabled() is False
         assert win.copy_btn.isEnabled() is False
+        assert win.copy_all_btn.isEnabled() is False
     finally:
         win.close()
 
 
 def test_editor_variant_feedback(tmp_path: Path, monkeypatch) -> None:
     try:
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication  # noqa: F401
     except Exception:
         import pytest
+
         pytest.skip("PySide6 not available")
 
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
@@ -92,15 +121,25 @@ def test_editor_variant_feedback(tmp_path: Path, monkeypatch) -> None:
 
     _app()
     lib = PromptLibrary()
-    p = Prompt(id="p1", title="P1", category="dev", function="general", tags=[], description="d",
-               variants={"claude": LLMVariant(llm="claude", prompt="x", notes="", system_prompt="")})
+    p = Prompt(
+        id="p1",
+        title="P1",
+        category="dev",
+        function="general",
+        tags=[],
+        description="d",
+        variants={"claude": LLMVariant(llm="claude", prompt="x", notes="", system_prompt="")},
+    )
     lib.save_prompt(p)
     dlg = PromptEditor(lib, p, None)
     try:
-        dlg.show(); _app().processEvents()
+        dlg.show()
+        _app().processEvents()
         assert "claude" in dlg.variant_status.text().lower()
-        dlg._add_variant(); _app().processEvents()
+        dlg._add_variant()
+        _app().processEvents()
         assert dlg.variant_list.count() == 2
-        assert "added" in dlg.variant_status.text().lower() or "ajout" in dlg.variant_status.text().lower()
+        status = dlg.variant_status.text().lower()
+        assert "added" in status or "ajout" in status
     finally:
         dlg.close()

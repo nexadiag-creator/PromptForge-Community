@@ -933,6 +933,8 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.generate_btn.setEnabled(False)
         self.edit_btn.setEnabled(False)
         self.copy_btn.setEnabled(False)
+        if hasattr(self, "copy_all_btn"):
+            self.copy_all_btn.setEnabled(False)
         self.fav_btn.setEnabled(False)
         self.export_btn.setEnabled(False)
         self.fav_btn.setText(t("preview.favorite"))
@@ -1109,6 +1111,8 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.generate_btn.setEnabled(True)
         self.edit_btn.setEnabled(True)
         self.copy_btn.setEnabled(True)
+        if hasattr(self, "copy_all_btn"):
+            self.copy_all_btn.setEnabled(True)
         self.fav_btn.setEnabled(True)
         self.export_btn.setEnabled(True)
         is_fav = p.id in self.favorites
@@ -1241,10 +1245,43 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
     def _copy(self) -> None:
         text = self.preview.toPlainText()
         if not text:
+            self.statusBar().showMessage(t("preview.empty_hint"))
             return
         QApplication.clipboard().setText(text)
         self.copy_btn.setText(t("copy.done"))
-        QTimer.singleShot(1500, lambda: self.copy_btn.setText(t("preview.copy")))
+        QTimer.singleShot(1500, lambda: self.copy_btn.setText(t("preview.copy_prompt")))
+        self.statusBar().showMessage(t("copy.done"), 1500)
+
+    def _copy_preview_field(self, field: str) -> None:
+        widget = {"system": getattr(self, "preview_system", None), "prompt": self.preview, "notes": getattr(self, "preview_notes", None)}.get(field)
+        if widget is None:
+            return
+        text = widget.toPlainText()
+        if not text:
+            self.statusBar().showMessage(t("preview.empty_hint"), 1500)
+            return
+        QApplication.clipboard().setText(text)
+        self.statusBar().showMessage(t("copy.done"), 1500)
+
+    def _copy_all_preview(self) -> None:
+        parts = []
+        sys_t = self.preview_system.toPlainText().strip() if hasattr(self, "preview_system") else ""
+        prompt_t = self.preview.toPlainText().strip()
+        notes_t = self.preview_notes.toPlainText().strip() if hasattr(self, "preview_notes") else ""
+        if sys_t:
+            parts.append(f"## {t('preview.system_prompt')}\n\n{sys_t}")
+        if prompt_t:
+            parts.append(f"## {t('preview.prompt')}\n\n{prompt_t}")
+        if notes_t:
+            parts.append(f"## {t('preview.notes')}\n\n{notes_t}")
+        text = "\n\n".join(parts).strip()
+        if not text:
+            self.statusBar().showMessage(t("preview.empty_hint"), 1500)
+            return
+        QApplication.clipboard().setText(text)
+        self.copy_all_btn.setText(t("copy.done"))
+        QTimer.singleShot(1500, lambda: self.copy_all_btn.setText(t("preview.copy_all")))
+        self.statusBar().showMessage(t("copy.done"), 1500)
 
     # ── Generator Tab ─────────────────────────────────────────
 
@@ -1297,6 +1334,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.preview_llm_combo = QComboBox()
         self.preview_llm_combo.hide()
         self.preview_llm_combo.setFixedWidth(140)
+        self.preview_llm_combo.setAccessibleName(t("preview.prompt"))
         self.preview_llm_combo.currentIndexChanged.connect(self._on_preview_llm_changed)
         detail_header.addWidget(self.preview_llm_combo)
         pt_layout.addLayout(detail_header)
@@ -1306,35 +1344,43 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self._style_meta_label(self.detail_meta)
         pt_layout.addWidget(self.detail_meta)
 
-        def _section_label(text: str) -> QLabel:
+        def _section_row(text: str, copy_cb) -> QHBoxLayout:
+            row = QHBoxLayout()
             lbl = QLabel(text)
             lbl.setStyleSheet(f"font-weight:600; color:{self._pal.text_muted}; font-size:11px; padding-top:2px;")
-            return lbl
+            row.addWidget(lbl)
+            row.addStretch()
+            btn = QPushButton(t("preview.copy"))
+            btn.setFixedHeight(24)
+            btn.setToolTip(text)
+            btn.clicked.connect(copy_cb)
+            row.addWidget(btn)
+            return row
 
-        self.preview_system_label = _section_label(t("preview.system_prompt"))
-        pt_layout.addWidget(self.preview_system_label)
+        pt_layout.addLayout(_section_row(t("preview.system_prompt"), lambda: self._copy_preview_field("system")))
         self.preview_system = QTextEdit()
         self.preview_system.setReadOnly(True)
         self.preview_system.setPlaceholderText(t("preview.no_system_prompt"))
         self.preview_system.setMinimumHeight(56)
-        self.preview_system.setMaximumHeight(140)
+        self.preview_system.setMaximumHeight(160)
+        self.preview_system.setAccessibleName(t("preview.system_prompt"))
         pt_layout.addWidget(self.preview_system)
 
-        self.preview_prompt_label = _section_label(t("preview.prompt"))
-        pt_layout.addWidget(self.preview_prompt_label)
+        pt_layout.addLayout(_section_row(t("preview.prompt"), lambda: self._copy_preview_field("prompt")))
         self.preview = QTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setPlaceholderText(t("preview.empty_hint"))
         self.preview.setMinimumHeight(120)
+        self.preview.setAccessibleName(t("preview.prompt"))
         pt_layout.addWidget(self.preview, stretch=3)
 
-        self.preview_notes_label = _section_label(t("preview.notes"))
-        pt_layout.addWidget(self.preview_notes_label)
+        pt_layout.addLayout(_section_row(t("preview.notes"), lambda: self._copy_preview_field("notes")))
         self.preview_notes = QTextEdit()
         self.preview_notes.setReadOnly(True)
         self.preview_notes.setPlaceholderText(t("preview.no_notes"))
         self.preview_notes.setMinimumHeight(48)
-        self.preview_notes.setMaximumHeight(140)
+        self.preview_notes.setMaximumHeight(160)
+        self.preview_notes.setAccessibleName(t("preview.notes"))
         pt_layout.addWidget(self.preview_notes)
 
         self.vars_group = QGroupBox(t("preview.variables"))
@@ -1347,6 +1393,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.generate_btn = QPushButton(t("preview.generate"))
         self.generate_btn.clicked.connect(self._generate)
         self.generate_btn.setToolTip(t("preview.generate"))
+        self.generate_btn.setAccessibleName(t("preview.generate"))
         self._btn_primary(self.generate_btn)
         btn_row.addWidget(self.generate_btn)
 
@@ -1356,10 +1403,15 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.edit_btn.setEnabled(False)
         btn_row.addWidget(self.edit_btn)
 
-        self.copy_btn = QPushButton(t("preview.copy"))
+        self.copy_btn = QPushButton(t("preview.copy_prompt"))
         self.copy_btn.setToolTip(t("preview.copy_prompt"))
         self.copy_btn.clicked.connect(self._copy)
         btn_row.addWidget(self.copy_btn)
+
+        self.copy_all_btn = QPushButton(t("preview.copy_all"))
+        self.copy_all_btn.setToolTip(t("preview.copy_all"))
+        self.copy_all_btn.clicked.connect(self._copy_all_preview)
+        btn_row.addWidget(self.copy_all_btn)
 
         self.fav_btn = QPushButton(t("preview.favorite"))
         self.fav_btn.setToolTip(t("preview.favorite"))
