@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from pathlib import Path
@@ -167,6 +168,8 @@ def cmd_export(args: argparse.Namespace) -> None:
         console.print(f"[red]Export error:[/] {_esc(str(exc))}")
         sys.exit(1)
     console.print(f"[green]Exported {count} file(s) to {out.resolve()}[/]")
+    if str(getattr(args, "format", "md")) == "md":
+        console.print("[yellow]Note:[/] Markdown export is for reading/sharing and is not fully reversible (id/tags/function/source/expected result may be lost on import; variants become separate prompts).")
 
 
 def cmd_import(args: argparse.Namespace) -> None:
@@ -455,7 +458,41 @@ def cmd_interactive(args: argparse.Namespace) -> None:
             break
 
 
+def _configure_stdio_utf8() -> None:
+    """Best-effort UTF-8 stdio for Windows redirection/PyInstaller (cp1252/cp1256)."""
+    changed = False
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            continue
+        enc = (getattr(stream, "encoding", "") or "").lower().replace("_", "-")
+        if enc in {"utf-8", "utf8"}:
+            continue
+        # Prefer reconfigure (works for normal Python streams).
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+                changed = True
+                continue
+            except Exception:
+                pass
+        # Fallback for frozen/odd streams: wrap underlying buffer.
+        buffer = getattr(stream, "buffer", None)
+        if buffer is not None:
+            try:
+                wrapped = io.TextIOWrapper(buffer, encoding="utf-8", errors="replace", line_buffering=True)
+                setattr(sys, stream_name, wrapped)
+                changed = True
+            except Exception:
+                pass
+    if changed:
+        global console
+        console = Console()
+
+
 def main() -> None:
+    _configure_stdio_utf8()
     parser = argparse.ArgumentParser(
         prog="promptforge",
         description="Professional Prompt Engineering Toolkit",

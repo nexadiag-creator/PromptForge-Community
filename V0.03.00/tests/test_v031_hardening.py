@@ -213,3 +213,37 @@ def test_search_preserves_non_latin_and_diacritics(tmp_path, monkeypatch) -> Non
     assert lib.filter(search="zzzz-nope") == []
     # Empty search keeps default behavior (no filter)
     assert len(lib.filter(search="")) == 3
+
+
+def test_cli_configure_stdio_utf8_reconfigures_non_utf8(monkeypatch) -> None:
+    import io
+    import sys
+
+    from promptforge import cli
+
+    fake_out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    fake_err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", fake_out)
+    monkeypatch.setattr(sys, "stderr", fake_err)
+    cli._configure_stdio_utf8()
+    assert "utf" in (sys.stdout.encoding or "").lower().replace("_", "-")
+    assert "utf" in (sys.stderr.encoding or "").lower().replace("_", "-")
+    # must not raise on unicode output
+    print("ok ✓ café مرحبا", file=sys.stdout)
+    sys.stdout.flush()
+
+
+def test_missing_library_dir_logs_debug_not_error(tmp_path, monkeypatch, caplog) -> None:
+    import logging
+
+    from promptforge import PromptLibrary
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    missing = tmp_path / "nope-lib"
+    with caplog.at_level(logging.DEBUG, logger="promptforge.core.library"):
+        caplog.clear()
+        PromptLibrary(missing)
+    errors = [r for r in caplog.records if r.levelno >= logging.ERROR and "Library dir does not exist" in r.getMessage()]
+    assert errors == []

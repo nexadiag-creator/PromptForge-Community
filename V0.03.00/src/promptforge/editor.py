@@ -234,6 +234,9 @@ class PromptEditor(QDialog):
     def _confirm_discard_if_dirty(self) -> bool:
         if not getattr(self, "_dirty", False):
             return True
+        # Avoid blocking headless/programmatic contexts (tests, automation).
+        if not self.isVisible():
+            return True
         ret = QMessageBox.question(
             self,
             "Unsaved changes",

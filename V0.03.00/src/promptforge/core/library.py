@@ -353,7 +353,8 @@ class PromptLibrary:
     def _load_from_dir(self, library_dir: Path, override: bool = False) -> None:
         if not library_dir.is_dir():
             if not override:
-                logger.error("Library dir does not exist: %s", library_dir)
+                # Normal in code-only distribution (no bundled prompts shipped).
+                logger.debug("Library dir does not exist: %s", library_dir)
             return
         manifest = library_dir / "categories.json"
         if manifest.is_file():

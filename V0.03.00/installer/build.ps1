@@ -79,7 +79,8 @@ $specCli = Join-Path $work "spec_cli"; $specGui = Join-Path $work "spec_gui"
 foreach ($d in @($workCli, $workGui, $specCli, $specGui)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
 
 & $Python -m PyInstaller --noconfirm --clean --onedir --console --name promptforge `
-    --paths $src --hidden-import promptforge._gui_app `
+    --paths $src `
+    --exclude-module PySide6 --exclude-module shiboken6 --exclude-module PIL `
     --distpath $dist --workpath $workCli --specpath $specCli `
     (Join-Path $entries 'cli_entry.py')
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller CLI build failed" }
