@@ -154,6 +154,7 @@ class PromptEditor(QDialog):
         variant_toolbar = QHBoxLayout()
         self.variant_list = QListWidget()
         self.variant_list.setFixedHeight(80)
+        self.variant_list.setAccessibleName(t("editor.variants"))
         self.variant_list.currentRowChanged.connect(self._on_variant_selected)
         variant_toolbar.addWidget(self.variant_list, stretch=1)
 

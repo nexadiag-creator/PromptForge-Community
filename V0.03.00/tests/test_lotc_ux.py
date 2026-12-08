@@ -323,3 +323,36 @@ def test_editor_rename_button_focuses_name_and_preserves_selection(tmp_path: Pat
         assert dlg._current_variant_row == 1
     finally:
         dlg.close()
+
+
+def test_editor_escape_rejects_when_clean(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    p = Prompt(
+        id="p1", title="P1", category="dev", function="general", tags=[], description="d",
+        variants={"claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt="")},
+    )
+    lib.save_prompt(p)
+    dlg = PromptEditor(lib, p, None)
+    dlg.show()
+    _app().processEvents()
+    assert not dlg._dirty
+    dlg.reject()  # Escape triggers reject on QDialog
+    _app().processEvents()
+    assert dlg.result() == 0
