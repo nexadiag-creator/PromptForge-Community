@@ -16,12 +16,12 @@ Scope: community, local-first, no cloud/account/AI dependency. This is a practic
 
 ## In progress
 - Variant UX safety/polish (clear active state, dirty state, no silent overwrite) — partially covered.
+- Variant rename/display name: **partially done** (P1/P2). `name` field persisted (save/native roundtrip, backward-compatible default), editor rename action + name+LLM label, case-insensitive duplicate-name validation (editor). Remaining: richer rename dialog/inline UX polish, model-level policy decision if needed.
 
 ## Planned (next, by user impact)
-1. **Variant rename (high impact, needs schema decision)**
-   - Model currently identifies variants by LLM key (no separate display name). 
-   - Conservative option: add optional `name` field with backward-compatible default/migration; validate empty/duplicate; preserve existing data.
-   - Do not repurpose LLM field as name.
+1. **Variant rename (remaining polish)**
+   - Keep conservative `name` field (implemented) compatible with existing data.
+   - Improve rename affordance/feedback consistency and edge-case tests as needed.
 2. **Accessibility pass (high)**
    - Tab order/focus return, accessible names/tooltips, Esc behavior checks, keyboard variant navigation, destructive-action confirmations.
 3. **FR/EN completion (high)**
