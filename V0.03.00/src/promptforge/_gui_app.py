@@ -223,13 +223,13 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         hl.addStretch()
 
         new_btn = QPushButton(t("header.new_prompt"))
-        new_btn.setToolTip("Create a new prompt (Ctrl+N)")
+        new_btn.setToolTip(t("header.new_prompt") + " (Ctrl+N)")
         new_btn.clicked.connect(self._new_prompt)
         self._btn_primary(new_btn, self._pal.green)
         hl.addWidget(new_btn)
 
         data_btn = QPushButton(t("header.data"))
-        data_btn.setToolTip("Import, backup, restore, validate")
+        data_btn.setToolTip(t("header.data"))
         data_menu = QMenu(self)
         data_menu.addAction(t("menu.import"), self._import_gui)
         data_menu.addAction(t("menu.backup"), self._backup_gui)
