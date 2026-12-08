@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    PromptForge v0.3.0 — reproducible Inno Setup installer build (Lot 2, REAL).
+    PromptForge v0.3.1 — reproducible Inno Setup installer build.
 
 .DESCRIPTION
     Isolated, reproducible build. Reads version (read-only); does NOT modify
@@ -44,8 +44,8 @@ $manifestRaw = Get-Content $manifest -Raw
 if ($manifestRaw -match '(?m)^PackageVersion:\s*(.+)$') { $manifestVersion = $Matches[1].Trim() } else { throw "PackageVersion not found in manifest" }
 if ($Version -ne $manifestVersion) { throw "AppVersion ($Version) != manifest PackageVersion ($manifestVersion)" }
 if ($pyVersion -and $Version -ne $pyVersion) { throw "AppVersion ($Version) != pyproject version ($pyVersion)" }
-# refuse placeholder SHA256
-if ($manifestRaw -match '(?im)InstallerSha256:\s*0{64}\b') { Write-Warning "Manifest InstallerSha256 is placeholder (all zeros) - replace with real hosted asset hash before any winget PR." }
+# refuse placeholder SHA256 (release guard: do not build/publish a release candidate with unresolved winget hash)
+if ($manifestRaw -match '(?im)InstallerSha256:\s*0{64}\b') { throw "Manifest InstallerSha256 is placeholder (all zeros). Set real published-asset SHA256 before building a release installer." }
 Write-Host "Version (validated): $Version (pyproject=$pyVersion, manifest=$manifestVersion)" 
 
 # ── resolve Inno compiler ────────────────────────────────────────────────

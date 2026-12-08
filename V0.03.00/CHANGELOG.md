@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.1] - unreleased (release-prep PR; not published)
+- Status: NOT released/published. No tag, no GitHub release, no PyPI, no WinGet PR.
+- Hardening fixes (from merged PR #14):
+  - GUI editor: show category input on empty library; start new prompts with one variant; avoid headless discard-confirm hang and keep a single discard-confirmation path.
+  - CLI: escape user-controlled fields in Rich output (`show`, `list`, `search`, interactive/import messages); configure UTF-8 stdio on Windows; add Markdown export non-reversible note.
+  - Core/library: no `Path.cwd()` fallback for bundled library discovery; missing bundled library logged at debug (not error).
+  - Search: Unicode-safe case folding (preserves non-Latin scripts; avoids Arabic empty-query normalization).
+  - GUI: clearer PySide6 install hint for wheel/installer users.
+  - Build: CLI PyInstaller bundle excludes PySide6/shiboken6/PIL (packaging size reduction; functional qualification required).
+  - CI: Python 3.11/3.12 matrix on Linux/Windows, job timeouts, setuptools upgrade before pip-audit.
+- Validation (verified): local full suite `271 passed, 4 skipped, 76.78%` (Python 3.12.10, Windows, QT offscreen, isolated temp dirs); ruff/mypy/compileall PASS; PR #14 CI green (8/8 jobs, 2 runs) before squash merge.
+- Limits (not claimed): installer not signed; SmartScreen not observed; Windows 10/11 external QA reported for v0.3.0 issues but v0.3.1 installer real-machine qualification not completed in this PR; no WinGet publication/indexing; no PyPI.
+
+
 ## [0.3.0] - 2026-12-07 (GitHub pre-release, not latest/stable)
 - Published as GitHub pre-release (tag `v0.3.0` on `8b11b19`), not marked latest/stable.
 - Assets: `promptforge-0.3.0-py3-none-any.whl`, `promptforge-0.3.0.tar.gz`, `PromptForge-Setup-0.3.0.exe` (Windows, unsigned, per-user), `SHA256SUMS.txt`.

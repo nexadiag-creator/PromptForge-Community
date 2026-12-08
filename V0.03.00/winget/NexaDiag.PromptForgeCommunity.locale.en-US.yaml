@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
 PackageIdentifier: NexaDiag.PromptForgeCommunity
-PackageVersion: 0.3.0
+PackageVersion: 0.3.1
 PackageLocale: en-US
 PackageName: PromptForge Community
 Publisher: NexaDiag
@@ -8,6 +8,6 @@ ShortDescription: Local-first prompt library and generator (no LLM provider call
 License: MIT
 LicenseUrl: https://github.com/nexadiag-creator/PromptForge-Community/blob/main/LICENSE
 PackageUrl: https://github.com/nexadiag-creator/PromptForge-Community
-ReleaseNotesUrl: https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.0
+ReleaseNotesUrl: https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.1
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0
