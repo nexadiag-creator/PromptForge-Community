@@ -160,10 +160,20 @@ class PromptEditor(QDialog):
         vbtn_col = QVBoxLayout()
         self.add_var_btn = QPushButton(t("editor.add"))
         self.add_var_btn.clicked.connect(self._add_variant)
+        self.add_var_btn.setAccessibleName(t("editor.add"))
         self.del_var_btn = QPushButton(t("editor.remove"))
         self.del_var_btn.clicked.connect(self._remove_variant)
         self.del_var_btn.setEnabled(False)
+        self.del_var_btn.setAccessibleName(t("editor.remove"))
+        self.up_var_btn = QPushButton(t("editor.move_up"))
+        self.up_var_btn.clicked.connect(self._move_variant_up)
+        self.up_var_btn.setAccessibleName(t("editor.move_up"))
+        self.down_var_btn = QPushButton(t("editor.move_down"))
+        self.down_var_btn.clicked.connect(self._move_variant_down)
+        self.down_var_btn.setAccessibleName(t("editor.move_down"))
         vbtn_col.addWidget(self.add_var_btn)
+        vbtn_col.addWidget(self.up_var_btn)
+        vbtn_col.addWidget(self.down_var_btn)
         vbtn_col.addWidget(self.del_var_btn)
         vbtn_col.addStretch()
         variant_toolbar.addLayout(vbtn_col)
@@ -235,6 +245,14 @@ class PromptEditor(QDialog):
         if not getattr(self, '_dirty', False):
             self._dirty = True
             self._update_title()
+        if hasattr(self, "variant_status") and getattr(self, "_current_variant_row", -1) >= 0:
+            try:
+                if self._current_variant_dirty():
+                    llm = (self.llm_combo.currentData() or "")
+                    if llm:
+                        self.variant_status.setText(t("editor.variant_active").format(llm=llm.capitalize()) + " — " + t("editor.unsaved_changes"))
+            except Exception:
+                pass
 
     def _update_title(self) -> None:
         base = getattr(self, '_base_title', self.windowTitle().rstrip(' *'))
@@ -345,6 +363,10 @@ class PromptEditor(QDialog):
             self.var_system_prompt.setPlainText("")
             self.var_system_prompt.setEnabled(False)
             self.del_var_btn.setEnabled(False)
+            if hasattr(self, "up_var_btn"):
+                self.up_var_btn.setEnabled(False)
+            if hasattr(self, "down_var_btn"):
+                self.down_var_btn.setEnabled(False)
             return
 
         if target < 0 or target >= len(self._variant_data):
@@ -357,6 +379,10 @@ class PromptEditor(QDialog):
     def _load_variant(self, row: int) -> None:
         """Show variant ``row`` in the editor widgets."""
         self.del_var_btn.setEnabled(row >= 0 and len(self._variant_data) > 1)
+        if hasattr(self, "up_var_btn"):
+            self.up_var_btn.setEnabled(row > 0)
+        if hasattr(self, "down_var_btn"):
+            self.down_var_btn.setEnabled(0 <= row < len(self._variant_data) - 1)
         if row < 0 or row >= len(self._variant_data):
             self._current_variant_row = -1
             self.var_prompt.setPlainText("")
@@ -484,6 +510,26 @@ class PromptEditor(QDialog):
         self._refresh_variant_list(select_row=min(row, len(self._variant_data) - 1))
         if hasattr(self, "variant_status"):
             self.variant_status.setText(t("editor.variant_removed"))
+
+    def _move_variant_up(self) -> None:
+        row = self._current_variant_row
+        if row <= 0 or row >= len(self._variant_data):
+            return
+        self._save_current_variant()
+        self._variant_data[row - 1], self._variant_data[row] = self._variant_data[row], self._variant_data[row - 1]
+        self._refresh_variant_list(select_row=row - 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_moved"))
+
+    def _move_variant_down(self) -> None:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data) - 1:
+            return
+        self._save_current_variant()
+        self._variant_data[row + 1], self._variant_data[row] = self._variant_data[row], self._variant_data[row + 1]
+        self._refresh_variant_list(select_row=row + 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_moved"))
 
     def _save(self) -> None:
         # The live editor widgets are authoritative: never save the stale cache.

@@ -143,3 +143,53 @@ def test_editor_variant_feedback(tmp_path: Path, monkeypatch) -> None:
         assert "added" in status or "ajout" in status
     finally:
         dlg.close()
+
+
+def test_editor_variant_reorder_preserves_active(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    p = Prompt(
+        id="p1",
+        title="P1",
+        category="dev",
+        function="general",
+        tags=[],
+        description="d",
+        variants={
+            "claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt=""),
+            "chatgpt": LLMVariant(llm="chatgpt", prompt="B", notes="", system_prompt=""),
+        },
+    )
+    lib.save_prompt(p)
+    dlg = PromptEditor(lib, p, None)
+    try:
+        dlg.show()
+        _app().processEvents()
+        assert dlg._current_variant_row == 0
+        dlg._move_variant_down()
+        _app().processEvents()
+        assert dlg._current_variant_row == 1
+        assert dlg._variant_data[0]["llm"] == "chatgpt"
+        assert dlg._variant_data[1]["llm"] == "claude"
+        dlg._move_variant_up()
+        _app().processEvents()
+        assert dlg._current_variant_row == 0
+        assert dlg._variant_data[0]["llm"] == "claude"
+    finally:
+        dlg.close()
