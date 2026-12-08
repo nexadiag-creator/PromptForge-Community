@@ -264,12 +264,6 @@ class PromptEditor(QDialog):
         if self._confirm_discard_if_dirty():
             super().reject()
 
-    def closeEvent(self, event: Any) -> None:  # noqa: N802 (Qt API)
-        if self._confirm_discard_if_dirty():
-            super().closeEvent(event)
-        else:
-            event.ignore()
-
     def _populate(self) -> None:
         if not self.prompt:
             return

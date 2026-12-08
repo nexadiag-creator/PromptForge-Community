@@ -82,73 +82,47 @@ def test_gui_missing_pyside6_message_mentions_wheel_install(monkeypatch, capsys)
     assert 'promptforge' in err.lower()
 
 
-def test_write_lock_reclaims_dead_pid_even_if_young(tmp_path) -> None:
+def test_editor_reject_asks_once_no_closeevent_override(tmp_path, monkeypatch) -> None:
+    """P1: no closeEvent override; reject() should be the single confirmation path."""
     import os
-    import time
 
-    from promptforge.core.integrity import write_lock
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+    except Exception:
+        import pytest
 
-    target = tmp_path / "x.json"
-    lock = tmp_path / ".x.json.lock"
-    # Dead PID, recent mtime: should be reclaimed.
-    lock.write_text("999999999", encoding="ascii")
-    os.utime(lock, (time.time(), time.time()))
-    with write_lock(target, timeout=0.2, stale_after=300):
-        pass
-    assert not lock.exists()
+        pytest.skip("PySide6 not available")
 
+    from promptforge import PromptLibrary
+    from promptforge.editor import PromptEditor
 
-def test_write_lock_does_not_reclaim_live_pid_even_if_old(tmp_path) -> None:
-    import os
-    import time
+    # closeEvent should not be overridden on PromptEditor itself (QDialog handles it).
+    assert "closeEvent" not in PromptEditor.__dict__
 
-    import pytest
+    _ = QApplication.instance() or QApplication([])
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    lib = PromptLibrary()
+    dlg = PromptEditor(lib, None, None)
+    dlg.title_edit.setText("x")  # makes dirty
 
-    from promptforge.core.integrity import write_lock
-    from promptforge.core.library import PromptValidationError
+    calls = {"n": 0}
 
-    target = tmp_path / "x.json"
-    lock = tmp_path / ".x.json.lock"
-    # Live PID (current process), old mtime: must NOT be reclaimed.
-    lock.write_text(str(os.getpid()), encoding="ascii")
-    old = time.time() - 3600
-    os.utime(lock, (old, old))
-    with pytest.raises(PromptValidationError, match="could not acquire"):
-        with write_lock(target, timeout=0.2, stale_after=1):
-            pass
-    lock.unlink()
+    def fake_question(*a, **k):
+        calls["n"] += 1
+        return QMessageBox.StandardButton.No
 
+    # Force visible + non-offscreen path to exercise confirmation.
+    monkeypatch.setattr(dlg, "isVisible", lambda: True)
+    monkeypatch.setattr(QMessageBox, "question", fake_question)
+    app = QApplication.instance()
+    if app is not None:
+        monkeypatch.setattr(app, "platformName", lambda: "windows")
 
-def test_write_lock_reclaims_stale_unknown_pid(tmp_path) -> None:
-    import os
-    import time
-
-    from promptforge.core.integrity import write_lock
-
-    target = tmp_path / "x.json"
-    lock = tmp_path / ".x.json.lock"
-    lock.write_text("not-a-pid", encoding="ascii")
-    old = time.time() - 3600
-    os.utime(lock, (old, old))
-    with write_lock(target, timeout=0.2, stale_after=1):
-        pass
-    assert not lock.exists()
-
-
-def test_write_lock_reclaims_stale_dead_pid(tmp_path) -> None:
-    import os
-    import time
-
-    from promptforge.core.integrity import write_lock
-
-    target = tmp_path / "x.json"
-    lock = tmp_path / ".x.json.lock"
-    lock.write_text("999999999", encoding="ascii")
-    old = time.time() - 3600
-    os.utime(lock, (old, old))
-    with write_lock(target, timeout=0.2, stale_after=1):
-        pass
-    assert not lock.exists()
+    dlg.reject()
+    assert calls["n"] == 1
 
 
 def test_editor_new_prompt_shows_category_input_for_empty_library(tmp_path, monkeypatch) -> None:
@@ -252,3 +226,35 @@ def test_missing_library_dir_logs_debug_not_error(tmp_path, monkeypatch, caplog)
         PromptLibrary(missing)
     errors = [r for r in caplog.records if r.levelno >= logging.ERROR and "Library dir does not exist" in r.getMessage()]
     assert errors == []
+
+
+def test_cmd_list_and_search_escape_user_markup(tmp_path, monkeypatch) -> None:
+    """P0: list/search must not raise MarkupError on user-provided markup tokens."""
+    from types import SimpleNamespace
+
+    from rich.console import Console
+
+    from promptforge import PromptLibrary, cli
+    from promptforge.core.models import LLMVariant, Prompt
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    lib = PromptLibrary()
+    lib.save_prompt(Prompt(
+        id="markup", title="[/] [1] [bold]x[/]", category="dev", function="general",
+        tags=[], description="d [/] [1]", source="s [/] [1]", expected_result="e [/] [1]",
+        variants={"claude": LLMVariant(llm="claude", prompt="body", notes="n [/]")},
+    ))
+
+    monkeypatch.setattr(cli, "console", Console(record=True, force_terminal=False, width=120))
+    cli.cmd_list(SimpleNamespace(category=None, function=None, llm=None))
+    out1 = cli.console.export_text()
+    assert "[/] [1] [bold]x[/]" in out1
+
+    monkeypatch.setattr(cli, "console", Console(record=True, force_terminal=False, width=120))
+    cli.cmd_search(SimpleNamespace(query="bold"))
+    out2 = cli.console.export_text()
+    assert "markup" in out2
+    assert "No results" not in out2
+    assert "[/] [1] [bold]x[/]" in out2

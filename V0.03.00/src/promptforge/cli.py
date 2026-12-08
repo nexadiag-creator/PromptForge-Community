@@ -91,10 +91,10 @@ def cmd_list(args: argparse.Namespace) -> None:
         for p in prompts:
             llm_list = ", ".join(k.capitalize() for k in p.variants)
             table.add_row(
-                p.title,
-                cid.replace("_", " ").title(),
-                p.function.capitalize() if p.function else "—",
-                llm_list,
+                _esc(p.title),
+                _esc(cid.replace("_", " ").title()),
+                _esc(p.function.capitalize() if p.function else "-"),
+                _esc(llm_list),
                 str(len(p.variants)),
             )
 
@@ -135,7 +135,7 @@ def cmd_search(args: argparse.Namespace) -> None:
     table.add_column("Category", style="dim")
     table.add_column("Function", style="dim")
     for p in results:
-        table.add_row(p.id, p.title, p.category, p.function)
+        table.add_row(_esc(p.id), _esc(p.title), _esc(p.category), _esc(p.function))
     console.print(table)
 
 
@@ -243,9 +243,9 @@ def cmd_import_markdown(args: argparse.Namespace) -> None:
     try:
         p = lib.import_markdown(Path(args.file), args.category)
     except Exception as exc:
-        console.print(f"[red]Import error:[/] {exc}")
+        console.print(f"[red]Import error:[/] {_esc(str(exc))}")
         sys.exit(1)
-    console.print(f"[green]Imported '{p.title}' (ID: {p.id})[/]")
+    console.print(f"[green]Imported '{_esc(p.title)}' (ID: {_esc(p.id)})[/]")
 
 
 def cmd_import_markdown_many(args: argparse.Namespace) -> None:
@@ -376,7 +376,7 @@ def cmd_interactive(args: argparse.Namespace) -> None:
             table.add_row("0", "← Back")
         for i, opt in enumerate(options, 1):
             label = opt if isinstance(opt, str) else (opt[1] if len(opt) >= 2 else str(opt))
-            table.add_row(str(i), str(label))
+            table.add_row(str(i), _esc(str(label)))
         console.print(table)
         while True:
             choice = RichPrompt.ask(prompt, default="")
@@ -432,7 +432,7 @@ def cmd_interactive(args: argparse.Namespace) -> None:
         vars_needed = p.detect_variables(llm_key)
         values = {}
         if vars_needed:
-            console.print(f"\n[bold]Variables:[/] {', '.join(vars_needed)}")
+            console.print(f"\n[bold]Variables:[/] {_esc(', '.join(vars_needed))}")
             for var in vars_needed:
                 val = RichPrompt.ask(f"  {var.replace('_', ' ').lower()}", default="")
                 if val:
@@ -444,14 +444,14 @@ def cmd_interactive(args: argparse.Namespace) -> None:
 
         console.print(Panel(
             Syntax(text, "markdown", theme="monokai", word_wrap=True),
-            title=f"[bold cyan]{p.title}[/] ([white]{variant.llm}[/])",
+            title=f"[bold cyan]{_esc(p.title)}[/] ([white]{_esc(variant.llm)}[/])",
             border_style="cyan",
         ))
         if p.expected_result:
             result = p.expected_result
             for key, val in values.items():
                 result = result.replace(f"{{{{{key}}}}}", val)
-            console.print(f"\n[bold yellow]Expected result:[/]\n{result}\n")
+            console.print(f"\n[bold yellow]Expected result:[/]\n{_esc(result)}\n")
 
         again = RichPrompt.ask("\n[Enter] continue, [q] quit", default="")
         if again == "q":
