@@ -63,7 +63,7 @@ class PromptEditor(QDialog):
         self._on_cat_changed(self.cat_combo.currentIndex())
         # New prompt: start with one editable variant to avoid silent data loss.
         if not self.prompt and not self._variant_data:
-            self._variant_data.append({"llm": LLM_CHOICES[0], "prompt": "", "notes": "", "system_prompt": ""})
+            self._variant_data.append({"llm": LLM_CHOICES[0], "prompt": "", "notes": "", "system_prompt": "", "name": ""})
             self._refresh_variant_list(select_row=0)
         self._connect_dirty_signals()
         self._dirty = False
@@ -191,6 +191,11 @@ class PromptEditor(QDialog):
         variants_layout.addWidget(QLabel(t("editor.field.llm")))
         variants_layout.addWidget(self.llm_combo)
 
+        self.var_name = QLineEdit()
+        self.var_name.setPlaceholderText(t("editor.ph.variant_name"))
+        variants_layout.addWidget(QLabel(t("editor.field.variant_name")))
+        variants_layout.addWidget(self.var_name)
+
         self.var_prompt = QTextEdit()
         self.var_prompt.setPlaceholderText(t("editor.ph.prompt"))
         variants_layout.addWidget(QLabel(t("editor.field.prompt")))
@@ -228,7 +233,7 @@ class PromptEditor(QDialog):
         self._current_variant_row = -1
 
     def _connect_dirty_signals(self) -> None:
-        for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes'):
+        for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes', 'var_name'):
             w = getattr(self, name, None)
             if w is not None:
                 w.textChanged.connect(self._mark_dirty)
@@ -247,6 +252,18 @@ class PromptEditor(QDialog):
             self._update_title()
         if hasattr(self, "variant_status") and getattr(self, "_current_variant_row", -1) >= 0:
             try:
+                # keep list label live when name is edited
+                row = self._current_variant_row
+                item = self.variant_list.item(row)
+                if item is not None and 0 <= row < len(self._variant_data):
+                    vd = self._variant_data[row]
+                    name = self.var_name.text().strip() if hasattr(self, "var_name") else vd.get("name", "")
+                    base = name or vd.get("llm", "").capitalize()
+                    llm = vd.get("llm", "").capitalize()
+                    label = base if base.lower() == llm.lower() else f"{base} ({llm})"
+                    if row == self._current_variant_row:
+                        label = f"{label}  ✓"
+                    item.setText(label)
                 if self._current_variant_dirty():
                     llm = (self.llm_combo.currentData() or "")
                     if llm:
@@ -318,6 +335,7 @@ class PromptEditor(QDialog):
                 "prompt": v.prompt,
                 "notes": v.notes,
                 "system_prompt": v.system_prompt,
+                "name": getattr(v, "name", ""),
             })
         self._refresh_variant_list()
 
@@ -346,7 +364,9 @@ class PromptEditor(QDialog):
         self.variant_list.blockSignals(True)
         self.variant_list.clear()
         for i, vd in enumerate(self._variant_data):
-            label = vd["llm"].capitalize()
+            base = (vd.get("name") or "").strip() or vd["llm"].capitalize()
+            llm = vd["llm"].capitalize()
+            label = base if base.lower() == llm.lower() else f"{base} ({llm})"
             if i == target:
                 label = f"{label}  ✓"
             item = QListWidgetItem(label)
@@ -362,6 +382,9 @@ class PromptEditor(QDialog):
             self.var_notes.setEnabled(False)
             self.var_system_prompt.setPlainText("")
             self.var_system_prompt.setEnabled(False)
+            if hasattr(self, "var_name"):
+                self.var_name.setText("")
+                self.var_name.setEnabled(False)
             self.del_var_btn.setEnabled(False)
             if hasattr(self, "up_var_btn"):
                 self.up_var_btn.setEnabled(False)
@@ -398,6 +421,9 @@ class PromptEditor(QDialog):
         self.var_prompt.setPlainText(vd["prompt"])
         self.var_notes.setText(vd.get("notes", ""))
         self.var_system_prompt.setPlainText(vd.get("system_prompt", ""))
+        if hasattr(self, "var_name"):
+            self.var_name.setText(vd.get("name", ""))
+            self.var_name.setEnabled(True)
         self.var_prompt.setEnabled(True)
         self.var_notes.setEnabled(True)
         self.var_system_prompt.setEnabled(True)
@@ -414,6 +440,7 @@ class PromptEditor(QDialog):
             or self.var_notes.text() != vd.get("notes", "")
             or self.var_system_prompt.toPlainText() != vd.get("system_prompt", "")
             or (self.llm_combo.currentData() or "") != vd.get("llm", "")
+            or (self.var_name.text() if hasattr(self, "var_name") else "") != vd.get("name", "")
         )
 
     def _on_variant_selected(self, row: Any) -> None:
@@ -465,7 +492,7 @@ class PromptEditor(QDialog):
             QMessageBox.information(self, t("editor.info.all_llms"), t("editor.info.all_llms_body"))
             return
         llm = available[0]
-        self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": ""})
+        self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": "", "name": ""})
         self._refresh_variant_list(select_row=len(self._variant_data) - 1)
         if hasattr(self, "variant_status"):
             self.variant_status.setText(t("editor.variant_added").format(llm=llm.capitalize()))
@@ -500,6 +527,18 @@ class PromptEditor(QDialog):
         self._variant_data[row]["prompt"] = self.var_prompt.toPlainText()
         self._variant_data[row]["notes"] = self.var_notes.text()
         self._variant_data[row]["system_prompt"] = self.var_system_prompt.toPlainText()
+        if hasattr(self, "var_name"):
+            self._variant_data[row]["name"] = self.var_name.text().strip()
+        # keep list label in sync with name/llm without resetting selection
+        item = self.variant_list.item(row)
+        if item is not None:
+            vd = self._variant_data[row]
+            base = (vd.get("name") or "").strip() or vd["llm"].capitalize()
+            llm = vd["llm"].capitalize()
+            label = base if base.lower() == llm.lower() else f"{base} ({llm})"
+            if row == self._current_variant_row:
+                label = f"{label}  ✓"
+            item.setText(label)
 
     def _remove_variant(self) -> None:
         row = self._current_variant_row
@@ -597,6 +636,12 @@ class PromptEditor(QDialog):
             QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.one_variant"))
             return
 
+        names = [(vd.get("name", "") or "").strip().lower() for vd in self._variant_data]
+        names = [n for n in names if n]
+        if len(names) != len(set(names)):
+            QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.duplicate_variant_name"))
+            return
+
         variants = {}
         for vd in self._variant_data:
             llm = vd["llm"]
@@ -608,6 +653,7 @@ class PromptEditor(QDialog):
                 prompt=prompt_text or "TODO: add prompt text",
                 notes=vd.get("notes", ""),
                 system_prompt=vd.get("system_prompt", ""),
+                name=(vd.get("name", "") or "").strip(),
             )
         if not variants:
             QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.one_variant_text"))
