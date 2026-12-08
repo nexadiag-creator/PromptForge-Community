@@ -58,6 +58,13 @@ class PromptEditor(QDialog):
 
         self._build_ui()
         self._populate()
+        # Ensure category input visibility matches current combo state (important
+        # for empty libraries where only "New Category..." exists).
+        self._on_cat_changed(self.cat_combo.currentIndex())
+        # New prompt: start with one editable variant to avoid silent data loss.
+        if not self.prompt and not self._variant_data:
+            self._variant_data.append({"llm": LLM_CHOICES[0], "prompt": "", "notes": "", "system_prompt": ""})
+            self._refresh_variant_list(select_row=0)
         self._connect_dirty_signals()
         self._dirty = False
         self._update_title()
@@ -228,6 +235,35 @@ class PromptEditor(QDialog):
         base = getattr(self, '_base_title', self.windowTitle().rstrip(' *'))
         self.setWindowTitle(base + (' *' if getattr(self, '_dirty', False) else ''))
 
+    def _confirm_discard_if_dirty(self) -> bool:
+        if not getattr(self, "_dirty", False):
+            return True
+        # Avoid blocking headless/programmatic contexts (tests, automation).
+        if not self.isVisible():
+            return True
+        # Offscreen/headless Qt (CI/tests): never block on modal confirmation.
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            platform_name = ""
+            if app is not None:
+                platform_name = str(getattr(app, "platformName", lambda: "")()).lower()
+            if platform_name in {"offscreen", "minimal", "vnc"}:
+                return True
+        except Exception:
+            pass
+        ret = QMessageBox.question(
+            self,
+            "Unsaved changes",
+            "Discard unsaved changes?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        return ret == QMessageBox.StandardButton.Yes
+
+    def reject(self) -> None:
+        if self._confirm_discard_if_dirty():
+            super().reject()
+
     def _populate(self) -> None:
         if not self.prompt:
             return
@@ -296,6 +332,10 @@ class PromptEditor(QDialog):
             self.llm_combo.setEnabled(False)
             self.var_prompt.setPlainText("")
             self.var_prompt.setEnabled(False)
+            self.var_notes.setText("")
+            self.var_notes.setEnabled(False)
+            self.var_system_prompt.setPlainText("")
+            self.var_system_prompt.setEnabled(False)
             self.del_var_btn.setEnabled(False)
             return
 
@@ -325,6 +365,8 @@ class PromptEditor(QDialog):
         self.var_notes.setText(vd.get("notes", ""))
         self.var_system_prompt.setPlainText(vd.get("system_prompt", ""))
         self.var_prompt.setEnabled(True)
+        self.var_notes.setEnabled(True)
+        self.var_system_prompt.setEnabled(True)
 
     def _on_variant_selected(self, row: Any) -> None:
         # The rowChanged signal exposes the NEW row, so save the widgets against

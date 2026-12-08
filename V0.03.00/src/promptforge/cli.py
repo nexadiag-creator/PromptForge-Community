@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Any
 
 from rich import box
 from rich.console import Console
+from rich.markup import escape as _esc
 from rich.panel import Panel
 from rich.prompt import Prompt as RichPrompt
 from rich.syntax import Syntax
@@ -44,20 +46,20 @@ def _render_prompt(p: Prompt, llm: str | None = None, show_source: bool = False)
     variant = p.best_variant(llm)
     if not variant:
         return
-    title = f"[bold cyan]{p.title}[/]  [dim]({p.category} · {p.function})[/]"
+    title = f"[bold cyan]{_esc(p.title)}[/]  [dim]({_esc(p.category)} / {_esc(p.function)})[/]"
     header = Panel(
-        f"[dim]LLM:[/] [white]{variant.llm.capitalize()}[/]  "
-        f"[dim]ID:[/] [white]{p.id}[/]"
-        + (f"\n[dim]{p.description}[/]" if p.description else ""),
+        f"[dim]LLM:[/] [white]{_esc(variant.llm.capitalize())}[/]  "
+        f"[dim]ID:[/] [white]{_esc(p.id)}[/]"
+        + (f"\n[dim]{_esc(p.description)}[/]" if p.description else ""),
         title=title,
         border_style="cyan",
     )
     console.print(header)
     console.print(Syntax(variant.prompt, "markdown", theme="monokai", word_wrap=True))
     if p.expected_result:
-        console.print(f"\n[bold yellow]Expected Result:[/]\n{p.expected_result}")
+        console.print(f"\n[bold yellow]Expected Result:[/]\n{_esc(p.expected_result)}")
     if show_source and p.source:
-        console.print(f"\n[dim]Source: {p.source}[/]")
+        console.print(f"\n[dim]Source: {_esc(p.source)}[/]")
     console.print()
 
 
@@ -89,10 +91,10 @@ def cmd_list(args: argparse.Namespace) -> None:
         for p in prompts:
             llm_list = ", ".join(k.capitalize() for k in p.variants)
             table.add_row(
-                p.title,
-                cid.replace("_", " ").title(),
-                p.function.capitalize() if p.function else "—",
-                llm_list,
+                _esc(p.title),
+                _esc(cid.replace("_", " ").title()),
+                _esc(p.function.capitalize() if p.function else "-"),
+                _esc(llm_list),
                 str(len(p.variants)),
             )
 
@@ -106,7 +108,7 @@ def cmd_show(args: argparse.Namespace) -> None:
         if p:
             _render_prompt(p, args.llm, show_source=True)
         else:
-            console.print(f"[red]Prompt '{args.id}' not found.[/]")
+            console.print(f"[red]Prompt '{_esc(args.id or '')}' not found.[/]")
         return
 
     prompts = lib.filter(category=args.category, llm=args.llm)
@@ -123,17 +125,17 @@ def cmd_search(args: argparse.Namespace) -> None:
     lib = PromptLibrary()
     results = lib.filter(search=args.query)
     if not results:
-        console.print(f"[yellow]No results for '{args.query}'.[/]")
+        console.print(f"[yellow]No results for '{_esc(args.query)}'.[/]")
         return
 
-    console.print(f"[bold]{len(results)}[/] result(s) for [cyan]'{args.query}'[/]\n")
+    console.print(f"[bold]{len(results)}[/] result(s) for [cyan]'{_esc(args.query)}'[/]\n")
     table = Table(box=box.SIMPLE, header_style="bold")
     table.add_column("ID", style="dim", no_wrap=True)
     table.add_column("Title", style="white")
     table.add_column("Category", style="dim")
     table.add_column("Function", style="dim")
     for p in results:
-        table.add_row(p.id, p.title, p.category, p.function)
+        table.add_row(_esc(p.id), _esc(p.title), _esc(p.category), _esc(p.function))
     console.print(table)
 
 
@@ -163,25 +165,27 @@ def cmd_export(args: argparse.Namespace) -> None:
     try:
         count = lib.export_prompts(prompts, out, fmt=args.format, overwrite=getattr(args, "overwrite", False))
     except Exception as exc:
-        console.print(f"[red]Export error:[/] {exc}")
+        console.print(f"[red]Export error:[/] {_esc(str(exc))}")
         sys.exit(1)
     console.print(f"[green]Exported {count} file(s) to {out.resolve()}[/]")
+    if str(getattr(args, "format", "md")) == "md":
+        console.print("[yellow]Note:[/] Markdown export is for reading/sharing and is not fully reversible (id/tags/function/source/expected result may be lost on import; variants become separate prompts).")
 
 
 def cmd_import(args: argparse.Namespace) -> None:
     lib = PromptLibrary()
     path = Path(args.file)
     if not path.is_file():
-        console.print(f"[red]File not found: {path}[/]")
+        console.print(f"[red]File not found: {_esc(str(path))}[/]")
         sys.exit(1)
 
     try:
         p = lib.import_markdown(path, args.category)
     except Exception as exc:
-        console.print(f"[red]Import error:[/] {exc}")
+        console.print(f"[red]Import error:[/] {_esc(str(exc))}")
         sys.exit(1)
     if p:
-        console.print(f"[green]Imported '{p.title}' (ID: {p.id})[/]")
+        console.print(f"[green]Imported '{_esc(p.title)}' (ID: {_esc(p.id)})[/]")
     else:
         console.print("[red]Failed to import file.[/]")
         sys.exit(1)
@@ -199,7 +203,7 @@ def cmd_json_export(args: argparse.Namespace) -> None:
             single_file=Path(args.file) if getattr(args, "file", None) else None,
         )
     except Exception as exc:
-        console.print(f"[red]JSON export error:[/] {exc}")
+        console.print(f"[red]JSON export error:[/] {_esc(str(exc))}")
         sys.exit(1)
     console.print(f"[green]Exported {count} native JSON prompt(s) to {Path(args.output).resolve()}[/]")
 
@@ -226,11 +230,11 @@ def cmd_json_import(args: argparse.Namespace) -> None:
         else:
             p, favs = lib.import_native_json(path)
             console.print(
-                f"[green]Imported native JSON '{p.title}' (ID: {p.id}); "
-                f"favorites={sorted(favs)}[/]"
+                f"[green]Imported native JSON '{_esc(p.title)}' (ID: {_esc(p.id)}); "
+                f"favorites={_esc(str(sorted(favs)))}[/]"
             )
     except Exception as exc:
-        console.print(f"[red]JSON import error:[/] {exc}")
+        console.print(f"[red]JSON import error:[/] {_esc(str(exc))}")
         sys.exit(1)
 
 
@@ -239,9 +243,9 @@ def cmd_import_markdown(args: argparse.Namespace) -> None:
     try:
         p = lib.import_markdown(Path(args.file), args.category)
     except Exception as exc:
-        console.print(f"[red]Import error:[/] {exc}")
+        console.print(f"[red]Import error:[/] {_esc(str(exc))}")
         sys.exit(1)
-    console.print(f"[green]Imported '{p.title}' (ID: {p.id})[/]")
+    console.print(f"[green]Imported '{_esc(p.title)}' (ID: {_esc(p.id)})[/]")
 
 
 def cmd_import_markdown_many(args: argparse.Namespace) -> None:
@@ -249,7 +253,7 @@ def cmd_import_markdown_many(args: argparse.Namespace) -> None:
     try:
         ps = lib.import_markdown_many([Path(p) for p in args.files], args.category)
     except Exception as exc:
-        console.print(f"[red]Batch import error (nothing silently partial):[/] {exc}")
+        console.print(f"[red]Batch import error (nothing silently partial):[/] {_esc(str(exc))}")
         sys.exit(1)
     console.print(f"[green]Imported {len(ps)} markdown prompt(s)[/]")
 
@@ -259,9 +263,9 @@ def cmd_backup(args: argparse.Namespace) -> None:
     try:
         b = lib.backup_library(label=getattr(args, "label", None))
     except Exception as exc:
-        console.print(f"[red]Backup error:[/] {exc}")
+        console.print(f"[red]Backup error:[/] {_esc(str(exc))}")
         sys.exit(1)
-    console.print(f"[green]Backup created: {b}[/]")
+    console.print(f"[green]Backup created: {_esc(str(b))}[/]")
 
 
 def cmd_restore(args: argparse.Namespace) -> None:
@@ -269,9 +273,9 @@ def cmd_restore(args: argparse.Namespace) -> None:
     try:
         target = lib.restore_library(Path(args.backup), restore_into=Path(args.into) if args.into else None)
     except Exception as exc:
-        console.print(f"[red]Restore error:[/] {exc}")
+        console.print(f"[red]Restore error:[/] {_esc(str(exc))}")
         sys.exit(1)
-    console.print(f"[green]Restored backup into: {target}[/]")
+    console.print(f"[green]Restored backup into: {_esc(str(target))}[/]")
 
 
 def cmd_validate(args: argparse.Namespace) -> None:
@@ -280,7 +284,7 @@ def cmd_validate(args: argparse.Namespace) -> None:
     errors = lib.get_load_errors()
     if errors:
         for e in errors:
-            console.print(f"[red]{e}[/]")
+            console.print(f"[red]{_esc(str(e))}[/]")
         sys.exit(1)
     console.print(f"[green]Library valid; {len(lib.all_prompts)} prompt(s), no load errors.[/]")
 
@@ -289,7 +293,7 @@ def cmd_lang(args: argparse.Namespace) -> None:
     requested = getattr(args, "set", None)
     if requested:
         effective = i18n.set_language(requested)
-        console.print(f"[green]Language set to '{effective}'.[/]")
+        console.print(f"[green]Language set to '{_esc(str(effective))}'.[/]")
     else:
         console.print(f"[bold]{i18n.t('lang.current')}:[/] {i18n.get_language()}")
 
@@ -317,11 +321,11 @@ def cmd_generate(args: argparse.Namespace) -> None:
 
     console.print(
         Panel.fit(
-            f"[bold cyan]Generating Prompt[/]  [dim]({level} · {cat or 'auto'} · {fn or 'auto'} · {llm})[/]",
+            f"[bold cyan]Generating Prompt[/]  [dim]({_esc(str(level))} / {_esc(str(cat or 'auto'))} / {_esc(str(fn or 'auto'))} / {_esc(str(llm))})[/]",
             border_style="cyan",
         )
     )
-    console.print(f"\n[bold]Description:[/]\n{args.description}\n")
+    console.print(f"\n[bold]Description:[/]\n{_esc(args.description)}\n")
 
     try:
         result = generate(
@@ -333,19 +337,19 @@ def cmd_generate(args: argparse.Namespace) -> None:
         )
         console.print(Panel(
             Syntax(result.prompt, "markdown", theme="monokai", word_wrap=True),
-            title=f"[bold cyan]{result.title}[/]  [dim](ID: {result.id})[/]",
+            title=f"[bold cyan]{_esc(result.title)}[/]  [dim](ID: {_esc(result.id)})[/]",
             border_style="cyan",
         ))
 
         if args.save:
             path = result.save_to_library(lib.library_dir)
-            console.print(f"[green]Saved to library:[/] {path}")
+            console.print(f"[green]Saved to library:[/] {_esc(str(path))}")
         else:
             console.print(
                 "\n[dim]Tip: use [bold]--save[/] to save this prompt to the library.[/]"
             )
     except Exception as e:
-        console.print(f"[red]Error:[/] {e}")
+        console.print(f"[red]Error:[/] {_esc(str(e))}")
         sys.exit(1)
 
 
@@ -355,8 +359,8 @@ def cmd_interactive(args: argparse.Namespace) -> None:
     s = library.stats()
     console.print(
         Panel.fit(
-            f"[bold cyan]PromptForge[/]  [dim]{s['total_prompts']} prompts · "
-            f"{s['categories']} categories · {s['llms']} LLMs[/]",
+            f"[bold cyan]PromptForge[/]  [dim]{s['total_prompts']} prompts - "
+            f"{s['categories']} categories - {s['llms']} LLMs[/]",
             border_style="cyan",
         )
     )
@@ -372,7 +376,7 @@ def cmd_interactive(args: argparse.Namespace) -> None:
             table.add_row("0", "← Back")
         for i, opt in enumerate(options, 1):
             label = opt if isinstance(opt, str) else (opt[1] if len(opt) >= 2 else str(opt))
-            table.add_row(str(i), str(label))
+            table.add_row(str(i), _esc(str(label)))
         console.print(table)
         while True:
             choice = RichPrompt.ask(prompt, default="")
@@ -428,7 +432,7 @@ def cmd_interactive(args: argparse.Namespace) -> None:
         vars_needed = p.detect_variables(llm_key)
         values = {}
         if vars_needed:
-            console.print(f"\n[bold]Variables:[/] {', '.join(vars_needed)}")
+            console.print(f"\n[bold]Variables:[/] {_esc(', '.join(vars_needed))}")
             for var in vars_needed:
                 val = RichPrompt.ask(f"  {var.replace('_', ' ').lower()}", default="")
                 if val:
@@ -440,21 +444,55 @@ def cmd_interactive(args: argparse.Namespace) -> None:
 
         console.print(Panel(
             Syntax(text, "markdown", theme="monokai", word_wrap=True),
-            title=f"[bold cyan]{p.title}[/] ([white]{variant.llm}[/])",
+            title=f"[bold cyan]{_esc(p.title)}[/] ([white]{_esc(variant.llm)}[/])",
             border_style="cyan",
         ))
         if p.expected_result:
             result = p.expected_result
             for key, val in values.items():
                 result = result.replace(f"{{{{{key}}}}}", val)
-            console.print(f"\n[bold yellow]Expected result:[/]\n{result}\n")
+            console.print(f"\n[bold yellow]Expected result:[/]\n{_esc(result)}\n")
 
         again = RichPrompt.ask("\n[Enter] continue, [q] quit", default="")
         if again == "q":
             break
 
 
+def _configure_stdio_utf8() -> None:
+    """Best-effort UTF-8 stdio for Windows redirection/PyInstaller (cp1252/cp1256)."""
+    changed = False
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            continue
+        enc = (getattr(stream, "encoding", "") or "").lower().replace("_", "-")
+        if enc in {"utf-8", "utf8"}:
+            continue
+        # Prefer reconfigure (works for normal Python streams).
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+                changed = True
+                continue
+            except Exception:
+                pass
+        # Fallback for frozen/odd streams: wrap underlying buffer.
+        buffer = getattr(stream, "buffer", None)
+        if buffer is not None:
+            try:
+                wrapped = io.TextIOWrapper(buffer, encoding="utf-8", errors="replace", line_buffering=True)
+                setattr(sys, stream_name, wrapped)
+                changed = True
+            except Exception:
+                pass
+    if changed:
+        global console
+        console = Console()
+
+
 def main() -> None:
+    _configure_stdio_utf8()
     parser = argparse.ArgumentParser(
         prog="promptforge",
         description="Professional Prompt Engineering Toolkit",
