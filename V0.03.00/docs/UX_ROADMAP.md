@@ -18,19 +18,26 @@ Scope: community, local-first, no cloud/account/AI dependency. This is a practic
 - Variant UX safety/polish (clear active state, dirty state, no silent overwrite) — partially covered.
 - Variant rename/display name: **partially done** (P1/P2). `name` field persisted (save/native roundtrip, backward-compatible default), editor rename action + name+LLM label, case-insensitive duplicate-name validation (editor). Remaining: richer rename dialog/inline UX polish, model-level policy decision if needed.
 
-## Planned (next, by user impact)
-1. **Variant rename (remaining polish)**
+## Planned / remaining (next, by user impact)
+1. **Variant rename (remaining polish)** — partial
    - Keep conservative `name` field (implemented) compatible with existing data.
    - Improve rename affordance/feedback consistency and edge-case tests as needed.
-2. **Accessibility pass (high)**
+2. **Accessibility pass (high)** — partial
    - Tab order/focus return, accessible names/tooltips, Esc behavior checks, keyboard variant navigation, destructive-action confirmations.
-3. **FR/EN completion (high)**
+   - Done so far: some main-control accessible names, focus restore after editor close, rename focus action.
+3. **FR/EN completion (high)** — partial
    - Audit remaining hardcoded tooltips/dialog/status strings; centralize in `i18n.py`; add missing-key regression tests.
-4. **DPI/layout robustness (medium/high)**
+   - Done so far: header tooltip hardcoded strings localized.
+4. **DPI/layout robustness (medium/high)** — not started
    - Fix min sizes/scroll/stretch in main window, editor, preview, dialogs at 100/125/150%.
    - Automated layout checks possible; **Windows physical DPI certification remains manual/NOT TESTED**.
-5. **Editor ergonomics (medium)**
+5. **Editor ergonomics (medium)** — partial
    - Clearer save/cancel affordances, visible saved/unsaved state, validation messages.
+6. **Synthetic demo (P7)** — partial
+   - Reproducible script added: `V0.03.00/scripts/demo_synthetic.py` (isolated temp data, synthetic only).
+   - Remaining: fuller capture flow (export/copy), optional GIF, docs.
+7. **WinGet 0.3.1 prep (P8)** — blocked/coordination
+   - Real SHA256 known for v0.3.1 installer; PR #16 branch has hash-updated manifest. `feature/lot-c-ux` manifest still placeholder (avoid conflicting edit). No external PR/submission.
 
 ## Validation notes
 - Automated: `compileall`, `ruff`, targeted pytest, full pytest (currently 275 passed, 4 skipped on local run; re-run after changes).
