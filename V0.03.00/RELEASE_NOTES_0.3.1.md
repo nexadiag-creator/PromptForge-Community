@@ -25,7 +25,7 @@ v0.3.1 is a hardening/QA-fix release for issues reported after v0.3.0.
 - No PyPI publication.
 
 ## Winget manifest note
-`V0.03.00/winget/*` is bumped to `0.3.1` with placeholder `InstallerSha256` (zeros) intentionally. `installer/build.ps1` fails on zero hash to prevent building/publishing a release installer with unresolved manifest hash. Real hash must be set only after the real v0.3.1 installer asset is published.
+`V0.03.00/winget/*` is bumped to `0.3.1` with placeholder `InstallerSha256` (zeros) intentionally because the real v0.3.1 installer is not published yet. The real hash must be set only after the real v0.3.1 installer asset is published. Publication guard remains `check_winget_manifest.py` (and WinGet PR only after published asset + matching hash).
 
 ## Release checklist (after merge, before any publish)
 - Rebuild v0.3.1 installer once from merged main commit (outside repo).
