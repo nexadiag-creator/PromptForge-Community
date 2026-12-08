@@ -161,17 +161,22 @@ class PromptEditor(QDialog):
         self.add_var_btn = QPushButton(t("editor.add"))
         self.add_var_btn.clicked.connect(self._add_variant)
         self.add_var_btn.setAccessibleName(t("editor.add"))
-        self.del_var_btn = QPushButton(t("editor.remove"))
-        self.del_var_btn.clicked.connect(self._remove_variant)
-        self.del_var_btn.setEnabled(False)
-        self.del_var_btn.setAccessibleName(t("editor.remove"))
+        self.rename_var_btn = QPushButton(t("editor.rename"))
+        self.rename_var_btn.clicked.connect(self._rename_variant)
+        self.rename_var_btn.setAccessibleName(t("editor.rename"))
+        self.rename_var_btn.setToolTip(t("editor.rename"))
         self.up_var_btn = QPushButton(t("editor.move_up"))
         self.up_var_btn.clicked.connect(self._move_variant_up)
         self.up_var_btn.setAccessibleName(t("editor.move_up"))
         self.down_var_btn = QPushButton(t("editor.move_down"))
         self.down_var_btn.clicked.connect(self._move_variant_down)
         self.down_var_btn.setAccessibleName(t("editor.move_down"))
+        self.del_var_btn = QPushButton(t("editor.remove"))
+        self.del_var_btn.clicked.connect(self._remove_variant)
+        self.del_var_btn.setEnabled(False)
+        self.del_var_btn.setAccessibleName(t("editor.remove"))
         vbtn_col.addWidget(self.add_var_btn)
+        vbtn_col.addWidget(self.rename_var_btn)
         vbtn_col.addWidget(self.up_var_btn)
         vbtn_col.addWidget(self.down_var_btn)
         vbtn_col.addWidget(self.del_var_btn)
@@ -193,7 +198,10 @@ class PromptEditor(QDialog):
 
         self.var_name = QLineEdit()
         self.var_name.setPlaceholderText(t("editor.ph.variant_name"))
-        variants_layout.addWidget(QLabel(t("editor.field.variant_name")))
+        self.var_name.setAccessibleName(t("editor.field.variant_name"))
+        name_lbl = QLabel(t("editor.field.variant_name"))
+        name_lbl.setBuddy(self.var_name)
+        variants_layout.addWidget(name_lbl)
         variants_layout.addWidget(self.var_name)
 
         self.var_prompt = QTextEdit()
@@ -402,6 +410,8 @@ class PromptEditor(QDialog):
     def _load_variant(self, row: int) -> None:
         """Show variant ``row`` in the editor widgets."""
         self.del_var_btn.setEnabled(row >= 0 and len(self._variant_data) > 1)
+        if hasattr(self, "rename_var_btn"):
+            self.rename_var_btn.setEnabled(row >= 0)
         if hasattr(self, "up_var_btn"):
             self.up_var_btn.setEnabled(row > 0)
         if hasattr(self, "down_var_btn"):
@@ -540,10 +550,39 @@ class PromptEditor(QDialog):
                 label = f"{label}  ✓"
             item.setText(label)
 
+    def _rename_variant(self) -> None:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data):
+            return
+        # Simple discoverable rename: focus the name field. (No modal dialog in offscreen/headless.)
+        if hasattr(self, "var_name"):
+            self.var_name.setEnabled(True)
+            self.var_name.setFocus()
+            self.var_name.selectAll()
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_rename_hint"))
+
     def _remove_variant(self) -> None:
         row = self._current_variant_row
         if row < 0 or len(self._variant_data) <= 1:
             return
+        # Confirm destructive action in interactive mode only.
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            platform = str(getattr(app, "platformName", lambda: "")()).lower() if app is not None else ""
+        except Exception:
+            platform = ""
+        if self.isVisible() and platform not in {"offscreen", "minimal", "vnc"}:
+            answer = QMessageBox.question(
+                self,
+                t("editor.remove"),
+                t("editor.confirm_remove_variant"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         self._save_current_variant()
         self._variant_data.pop(row)
         self._refresh_variant_list(select_row=min(row, len(self._variant_data) - 1))

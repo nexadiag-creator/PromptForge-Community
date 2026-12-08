@@ -276,3 +276,50 @@ def test_editor_rejects_duplicate_variant_names(tmp_path: Path, monkeypatch) -> 
         assert dlg.result() != 1  # not accepted
     finally:
         dlg.close()
+
+
+def test_editor_rename_button_focuses_name_and_preserves_selection(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    p = Prompt(
+        id="p1", title="P1", category="dev", function="general", tags=[], description="d",
+        variants={
+            "claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt="", name="Old"),
+            "chatgpt": LLMVariant(llm="chatgpt", prompt="B", notes="", system_prompt=""),
+        },
+    )
+    lib.save_prompt(p)
+    dlg = PromptEditor(lib, p, None)
+    try:
+        dlg.show()
+        _app().processEvents()
+        dlg.variant_list.setCurrentRow(0)
+        _app().processEvents()
+        dlg._rename_variant()
+        _app().processEvents()
+        assert dlg.var_name.hasFocus()
+        assert dlg.var_name.text() == "Old"
+        # rename and ensure data is saved on switch
+        dlg.var_name.setText("Renamed")
+        dlg.variant_list.setCurrentRow(1)
+        _app().processEvents()
+        assert dlg._variant_data[0]["name"] == "Renamed"
+        assert dlg._current_variant_row == 1
+    finally:
+        dlg.close()
