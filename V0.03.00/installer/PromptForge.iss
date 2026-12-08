@@ -1,5 +1,5 @@
 ; ─────────────────────────────────────────────────────────────────
-; PromptForge v0.3.0 — Inno Setup installer  **CONSTRUCTION LOT 2**
+; PromptForge v0.3.1 — Inno Setup installer  **CONSTRUCTION LOT 2**
 ;
 ; Payload = PyInstaller onedir, standalone (no system Python required).
 ;   stage\promptforge\promptforge.exe          (CLI, console)

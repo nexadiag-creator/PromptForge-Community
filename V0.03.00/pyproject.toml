@@ -1,6 +1,6 @@
 [project]
 name = "promptforge"
-version = "0.3.0"
+version = "0.3.1"
 description = "Local-first prompt library with data-integrity safeguards: create, organize, filter and export prompt text; no LLM provider is called"
 readme = "README.md"
 authors = [{ name = "PromptForge" }]
