@@ -169,6 +169,11 @@ class PromptEditor(QDialog):
         variant_toolbar.addLayout(vbtn_col)
         variants_layout.addLayout(variant_toolbar)
 
+        self.variant_status = QLabel("")
+        self.variant_status.setWordWrap(True)
+        self.variant_status.setStyleSheet("color: #7fbf7f; font-size: 11px;")
+        variants_layout.addWidget(self.variant_status)
+
         self.llm_combo = QComboBox()
         for llm in LLM_CHOICES:
             self.llm_combo.addItem(llm.capitalize(), llm)
@@ -322,8 +327,11 @@ class PromptEditor(QDialog):
 
         self.variant_list.blockSignals(True)
         self.variant_list.clear()
-        for vd in self._variant_data:
-            item = QListWidgetItem(vd["llm"].capitalize())
+        for i, vd in enumerate(self._variant_data):
+            label = vd["llm"].capitalize()
+            if i == target:
+                label = f"{label}  ✓"
+            item = QListWidgetItem(label)
             self.variant_list.addItem(item)
 
         if not self._variant_data:
@@ -367,6 +375,8 @@ class PromptEditor(QDialog):
         self.var_prompt.setEnabled(True)
         self.var_notes.setEnabled(True)
         self.var_system_prompt.setEnabled(True)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_active").format(llm=vd["llm"].capitalize()))
 
     def _on_variant_selected(self, row: Any) -> None:
         # The rowChanged signal exposes the NEW row, so save the widgets against
@@ -388,6 +398,8 @@ class PromptEditor(QDialog):
         llm = available[0]
         self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": ""})
         self._refresh_variant_list(select_row=len(self._variant_data) - 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_added").format(llm=llm.capitalize()))
 
     def _on_variant_llm_changed(self, idx: Any) -> None:
         """Validate LLM uniqueness when the variant LLM combo changes."""
@@ -427,6 +439,8 @@ class PromptEditor(QDialog):
         self._save_current_variant()
         self._variant_data.pop(row)
         self._refresh_variant_list(select_row=min(row, len(self._variant_data) - 1))
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_removed"))
 
     def _save(self) -> None:
         # The live editor widgets are authoritative: never save the stale cache.

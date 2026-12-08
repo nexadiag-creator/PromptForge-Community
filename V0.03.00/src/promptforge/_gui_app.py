@@ -986,6 +986,8 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         if hasattr(self, "prompt_count_label"):
             self.prompt_count_label.setText(str(count))
         if hasattr(self, "list_empty_label"):
+            total = len(getattr(self.library, "all_prompts", []))
+            self.list_empty_label.setText(t("preview.empty_library") if total == 0 else t("preview.no_results"))
             self.list_empty_label.setVisible(count == 0)
             self.prompt_list.setVisible(count != 0)
 
@@ -1049,12 +1051,28 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             self.fn_filter.setCurrentIndex(idx)
         self.fn_filter.blockSignals(False)
 
+    def _clear_preview(self) -> None:
+        self.current_prompt = None
+        self.current_preview_llm = ""
+        self.preview_llm_combo.hide()
+        self.detail_title.setText(t("preview.empty_title"))
+        self.detail_meta.setText(t("preview.empty_hint"))
+        self.preview.setPlainText("")
+        if hasattr(self, "preview_system"):
+            self.preview_system.setPlainText("")
+        if hasattr(self, "preview_notes"):
+            self.preview_notes.setPlainText("")
+        self.generate_btn.setEnabled(False)
+        self.edit_btn.setEnabled(False)
+        self.copy_btn.setEnabled(False)
+        self.fav_btn.setEnabled(False)
+        self.export_btn.setEnabled(False)
+
     def _on_prompt_selected(self, row: Any) -> None:
         self._stash_current_var_values()
         self._clear_vars()
         self._saved_var_values = {}
-        self.current_prompt = None
-        self.preview_llm_combo.hide()
+        self._clear_preview()
         visible_prompts = getattr(self, "_visible_prompts", self.current_prompts)
         if row < 0 or row >= len(visible_prompts):
             return
@@ -1100,12 +1118,20 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         if not self.current_prompt or not llm_key:
             self.current_preview_llm = ""
             self.preview.setPlainText(self.current_prompt.description if self.current_prompt else "")
+            if hasattr(self, "preview_system"):
+                self.preview_system.setPlainText("")
+            if hasattr(self, "preview_notes"):
+                self.preview_notes.setPlainText("")
             return
         variant = self.current_prompt.variants.get(llm_key)
         if not variant:
             return
         self.current_preview_llm = llm_key
         self.preview.setPlainText(variant.prompt)
+        if hasattr(self, "preview_system"):
+            self.preview_system.setPlainText(variant.system_prompt or "")
+        if hasattr(self, "preview_notes"):
+            self.preview_notes.setPlainText(variant.notes or "")
         self.statusBar().showMessage(
             f"{self.current_prompt.title}  ·  {llm_key.capitalize()}  ·  "
             f"{self.current_prompt.category.replace('_', ' ').title()}"
@@ -1248,7 +1274,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.prompt_list.setSpacing(2)
         cl.addWidget(self.prompt_list, stretch=1)
 
-        self.list_empty_label = QLabel("No prompts match the current filters.\nCtrl+N new prompt · Ctrl+Shift+K clear search · Data > Import")
+        self.list_empty_label = QLabel(t("preview.no_results"))
         self.list_empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.list_empty_label.setWordWrap(True)
         self._style_empty_state(self.list_empty_label)
@@ -1258,14 +1284,14 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         body.addWidget(center)
 
     def _build_preview_tab(self) -> None:
-        # ── Tab 1: Preview / detail (dev-first workbench) ──
+        # Tab 1: Preview / detail (dev-first workbench)
         preview_tab = QWidget()
         pt_layout = QVBoxLayout(preview_tab)
         pt_layout.setContentsMargins(10, 10, 10, 10)
         pt_layout.setSpacing(8)
 
         detail_header = QHBoxLayout()
-        self.detail_title = QLabel("Sélectionner un prompt" if get_language() == 'fr' else "Select a prompt")
+        self.detail_title = QLabel(t("preview.empty_title"))
         self._style_title_label(self.detail_title)
         detail_header.addWidget(self.detail_title, stretch=1)
         self.preview_llm_combo = QComboBox()
@@ -1275,15 +1301,41 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         detail_header.addWidget(self.preview_llm_combo)
         pt_layout.addLayout(detail_header)
 
-        self.detail_meta = QLabel("Choisissez un prompt dans la liste. Ctrl+2 liste · Ctrl+K recherche · Ctrl+N nouveau." if get_language() == 'fr' else "Choose a prompt from the list. Ctrl+2 list · Ctrl+K search · Ctrl+N new.")
+        self.detail_meta = QLabel(t("preview.empty_hint"))
         self.detail_meta.setWordWrap(True)
         self._style_meta_label(self.detail_meta)
         pt_layout.addWidget(self.detail_meta)
 
+        def _section_label(text: str) -> QLabel:
+            lbl = QLabel(text)
+            lbl.setStyleSheet(f"font-weight:600; color:{self._pal.text_muted}; font-size:11px; padding-top:2px;")
+            return lbl
+
+        self.preview_system_label = _section_label(t("preview.system_prompt"))
+        pt_layout.addWidget(self.preview_system_label)
+        self.preview_system = QTextEdit()
+        self.preview_system.setReadOnly(True)
+        self.preview_system.setPlaceholderText(t("preview.no_system_prompt"))
+        self.preview_system.setMinimumHeight(56)
+        self.preview_system.setMaximumHeight(140)
+        pt_layout.addWidget(self.preview_system)
+
+        self.preview_prompt_label = _section_label(t("preview.prompt"))
+        pt_layout.addWidget(self.preview_prompt_label)
         self.preview = QTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("Prompt content will appear here…")
+        self.preview.setPlaceholderText(t("preview.empty_hint"))
+        self.preview.setMinimumHeight(120)
         pt_layout.addWidget(self.preview, stretch=3)
+
+        self.preview_notes_label = _section_label(t("preview.notes"))
+        pt_layout.addWidget(self.preview_notes_label)
+        self.preview_notes = QTextEdit()
+        self.preview_notes.setReadOnly(True)
+        self.preview_notes.setPlaceholderText(t("preview.no_notes"))
+        self.preview_notes.setMinimumHeight(48)
+        self.preview_notes.setMaximumHeight(140)
+        pt_layout.addWidget(self.preview_notes)
 
         self.vars_group = QGroupBox(t("preview.variables"))
         self.vars_grid = QGridLayout(self.vars_group)
@@ -1294,35 +1346,35 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         btn_row.setSpacing(6)
         self.generate_btn = QPushButton(t("preview.generate"))
         self.generate_btn.clicked.connect(self._generate)
-        self.generate_btn.setToolTip("Générer le prompt avec les variables" if get_language() == 'fr' else "Generate prompt with variables")
+        self.generate_btn.setToolTip(t("preview.generate"))
         self._btn_primary(self.generate_btn)
         btn_row.addWidget(self.generate_btn)
 
         self.edit_btn = QPushButton(t("preview.edit"))
-        self.edit_btn.setToolTip("Edit this prompt (Ctrl+E)")
+        self.edit_btn.setToolTip(t("preview.edit") + " (Ctrl+E)")
         self.edit_btn.clicked.connect(lambda: self._edit_prompt())
         self.edit_btn.setEnabled(False)
         btn_row.addWidget(self.edit_btn)
 
         self.copy_btn = QPushButton(t("preview.copy"))
-        self.copy_btn.setToolTip("Copy prompt text to clipboard")
+        self.copy_btn.setToolTip(t("preview.copy_prompt"))
         self.copy_btn.clicked.connect(self._copy)
         btn_row.addWidget(self.copy_btn)
 
         self.fav_btn = QPushButton(t("preview.favorite"))
-        self.fav_btn.setToolTip("Toggle favorite")
+        self.fav_btn.setToolTip(t("preview.favorite"))
         self.fav_btn.clicked.connect(self._toggle_current_fav)
         self.fav_btn.setEnabled(False)
         btn_row.addWidget(self.fav_btn)
 
         self.export_btn = QPushButton(t("preview.export"))
-        self.export_btn.setToolTip("Export this prompt to a file")
+        self.export_btn.setToolTip(t("preview.export"))
         self.export_btn.clicked.connect(self._export_prompt)
         self.export_btn.setEnabled(False)
         btn_row.addWidget(self.export_btn)
 
         pt_layout.addLayout(btn_row)
-        self.right_tabs.addTab(preview_tab, "Preview")
+        self.right_tabs.addTab(preview_tab, t("preview.tab"))
 
 
 
