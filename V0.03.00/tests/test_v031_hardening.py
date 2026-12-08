@@ -157,9 +157,10 @@ def test_editor_new_prompt_shows_category_input_for_empty_library(tmp_path, monk
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     try:
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication, QMessageBox
     except Exception:
         import pytest
+
         pytest.skip("PySide6 not available")
 
     from promptforge import PromptLibrary
@@ -169,6 +170,10 @@ def test_editor_new_prompt_shows_category_input_for_empty_library(tmp_path, monk
     monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
     monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    # Prevent accidental blocking dialogs.
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
     lib = PromptLibrary()
     assert lib.categories == []
 
@@ -182,7 +187,7 @@ def test_editor_new_prompt_shows_category_input_for_empty_library(tmp_path, monk
     dlg.var_prompt.setPlainText("Body")
     dlg._save()
 
-    prompts = lib.list_prompts()
+    prompts = lib.all_prompts
     assert len(prompts) == 1
     assert prompts[0].category == "my_category"
     dlg.close()

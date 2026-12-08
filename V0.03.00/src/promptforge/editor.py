@@ -61,6 +61,10 @@ class PromptEditor(QDialog):
         # Ensure category input visibility matches current combo state (important
         # for empty libraries where only "New Category..." exists).
         self._on_cat_changed(self.cat_combo.currentIndex())
+        # New prompt: start with one editable variant to avoid silent data loss.
+        if not self.prompt and not self._variant_data:
+            self._variant_data.append({"llm": LLM_CHOICES[0], "prompt": "", "notes": "", "system_prompt": ""})
+            self._refresh_variant_list(select_row=0)
         self._connect_dirty_signals()
         self._dirty = False
         self._update_title()
@@ -237,6 +241,17 @@ class PromptEditor(QDialog):
         # Avoid blocking headless/programmatic contexts (tests, automation).
         if not self.isVisible():
             return True
+        # Offscreen/headless Qt (CI/tests): never block on modal confirmation.
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            platform_name = ""
+            if app is not None:
+                platform_name = str(getattr(app, "platformName", lambda: "")()).lower()
+            if platform_name in {"offscreen", "minimal", "vnc"}:
+                return True
+        except Exception:
+            pass
         ret = QMessageBox.question(
             self,
             "Unsaved changes",
