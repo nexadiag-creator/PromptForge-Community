@@ -356,3 +356,39 @@ def test_editor_escape_rejects_when_clean(tmp_path: Path, monkeypatch) -> None:
     dlg.reject()  # Escape triggers reject on QDialog
     _app().processEvents()
     assert dlg.result() == 0
+
+
+def test_editor_dirty_reject_offscreen_is_safe(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    p = Prompt(
+        id="p1", title="P1", category="dev", function="general", tags=[], description="d",
+        variants={"claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt="")},
+    )
+    lib.save_prompt(p)
+    dlg = PromptEditor(lib, p, None)
+    dlg.show()
+    _app().processEvents()
+    dlg.var_prompt.setPlainText("CHANGED")
+    _app().processEvents()
+    assert dlg._dirty is True
+    # offscreen/headless: reject should not block; safe default allows close
+    dlg.reject()
+    _app().processEvents()
+    assert dlg.result() == 0

@@ -303,8 +303,8 @@ class PromptEditor(QDialog):
             pass
         ret = QMessageBox.question(
             self,
-            "Unsaved changes",
-            "Discard unsaved changes?",
+            t("editor.unsaved_changes_title"),
+            t("editor.unsaved_changes_discard"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         return ret == QMessageBox.StandardButton.Yes
