@@ -61,8 +61,8 @@ def prompt_to_native(p: Prompt, *, favorites: set[str] | list[str] | None = None
             "expected_result": _str(p.expected_result, "expected_result"),
             "variants": {
                 _validate_slug(k, field="variant key"): {
-                    "llm": _validate_slug(v.llm, field="variant.llm"),
-                    "name": _str(getattr(v, "name", ""), "variant.name"),
+                    **{"llm": _validate_slug(v.llm, field="variant.llm")},
+                    **({"name": _str(getattr(v, "name", ""), "variant.name")} if str(getattr(v, "name", "") or "").strip() else {}),
                     "prompt": _str(v.prompt, "variant.prompt"),
                     "notes": _str(v.notes, "variant.notes"),
                     "system_prompt": _str(v.system_prompt, "variant.system_prompt"),
