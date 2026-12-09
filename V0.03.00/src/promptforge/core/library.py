@@ -687,8 +687,8 @@ class PromptLibrary:
             "variables": prompt.variables,
             "variants": {
                 _validate_slug(k, field="variant key"): {
-                    "llm": _validate_slug(v.llm, field="variant.llm"),
-                    "name": v.name,
+                    **{"llm": _validate_slug(v.llm, field="variant.llm")},
+                    **({"name": v.name} if str(getattr(v, "name", "") or "").strip() else {}),
                     "prompt": v.prompt,
                     "notes": v.notes,
                     "system_prompt": v.system_prompt,
