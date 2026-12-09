@@ -459,14 +459,22 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         super().closeEvent(event)
 
     def _setup_tab_order(self) -> None:
-        # Logical keyboard order: search -> filters -> sidebar -> list -> detail actions
+        # Logical keyboard order: search -> filters -> list -> preview/actions
         try:
             self.setTabOrder(self.search_input, self.tags_input)
             self.setTabOrder(self.tags_input, self.llm_filter)
             self.setTabOrder(self.llm_filter, self.fn_filter)
-            self.setTabOrder(self.fn_filter, self.category_list)
-            self.setTabOrder(self.category_list, self.prompt_list)
-            self.setTabOrder(self.prompt_list, self.preview)
+            self.setTabOrder(self.fn_filter, self.prompt_list)
+            self.setTabOrder(self.prompt_list, self.preview_llm_combo)
+            self.setTabOrder(self.preview_llm_combo, self.preview_system)
+            self.setTabOrder(self.preview_system, self.preview)
+            self.setTabOrder(self.preview, self.preview_notes)
+            self.setTabOrder(self.preview_notes, self.generate_btn)
+            self.setTabOrder(self.generate_btn, self.edit_btn)
+            self.setTabOrder(self.edit_btn, self.copy_btn)
+            self.setTabOrder(self.copy_btn, self.copy_all_btn)
+            self.setTabOrder(self.copy_all_btn, self.fav_btn)
+            self.setTabOrder(self.fav_btn, self.export_btn)
         except Exception:
             pass
 
@@ -628,7 +636,9 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
                 self._show_error(t("delete.error.title"), exc)
                 return
             self._refresh_after_change()
-            self.statusBar().showMessage(f"Deleted {pid}", 4000)
+            self.statusBar().showMessage(t("status.deleted").format(id=pid), 4000)
+            if hasattr(self, "prompt_list"):
+                self.prompt_list.setFocus()
 
     def _duplicate_prompt(self, pid: str | None = None) -> None:
         pid = pid or (self.current_prompt.id if self.current_prompt else None)

@@ -392,3 +392,35 @@ def test_editor_dirty_reject_offscreen_is_safe(tmp_path: Path, monkeypatch) -> N
     dlg.reject()
     _app().processEvents()
     assert dlg.result() == 0
+
+
+def test_main_window_tab_order_chain(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge._gui_app import PromptForgeGUI
+
+    _app()
+    win = PromptForgeGUI()
+    try:
+        win.show()
+        _app().processEvents()
+        assert win.search_input.focusPolicy() is not None
+        # behavioral: focus can move through the main chain
+        win.search_input.setFocus()
+        _app().processEvents()
+        assert win.search_input.hasFocus()
+        win.focusNextChild()
+        _app().processEvents()
+        assert win.tags_input.hasFocus()
+    finally:
+        win.close()

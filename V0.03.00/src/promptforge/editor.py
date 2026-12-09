@@ -240,6 +240,33 @@ class PromptEditor(QDialog):
         # We cannot rely on variant_list.currentRow() after a clear(), and the
         # rowChanged signal already exposes the *new* row when it fires.
         self._current_variant_row = -1
+        self._setup_tab_order()
+
+    def _setup_tab_order(self) -> None:
+        try:
+            from PySide6.QtWidgets import QWidget
+            QWidget.setTabOrder(self.title_edit, self.id_edit)
+            QWidget.setTabOrder(self.id_edit, self.cat_combo)
+            QWidget.setTabOrder(self.cat_combo, self.new_cat_edit)
+            QWidget.setTabOrder(self.new_cat_edit, self.fn_combo)
+            QWidget.setTabOrder(self.fn_combo, self.desc_edit)
+            QWidget.setTabOrder(self.desc_edit, self.context_edit)
+            QWidget.setTabOrder(self.context_edit, self.source_edit)
+            QWidget.setTabOrder(self.source_edit, self.tags_edit)
+            QWidget.setTabOrder(self.tags_edit, self.expected_edit)
+            QWidget.setTabOrder(self.expected_edit, self.variant_list)
+            QWidget.setTabOrder(self.variant_list, self.add_var_btn)
+            QWidget.setTabOrder(self.add_var_btn, self.rename_var_btn)
+            QWidget.setTabOrder(self.rename_var_btn, self.up_var_btn)
+            QWidget.setTabOrder(self.up_var_btn, self.down_var_btn)
+            QWidget.setTabOrder(self.down_var_btn, self.del_var_btn)
+            QWidget.setTabOrder(self.del_var_btn, self.llm_combo)
+            QWidget.setTabOrder(self.llm_combo, self.var_name)
+            QWidget.setTabOrder(self.var_name, self.var_prompt)
+            QWidget.setTabOrder(self.var_prompt, self.var_notes)
+            QWidget.setTabOrder(self.var_notes, self.var_system_prompt)
+        except Exception:
+            pass
 
     def _connect_dirty_signals(self) -> None:
         for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes', 'var_name'):
