@@ -83,11 +83,40 @@ def capture_screenshots(out_dir: Path) -> list[Path]:
     win.grab().save(str(shot))
     shots.append(shot)
 
-    win.prompt_list.setCurrentRow(0)
+    # select meeting-summary prompt deterministically
+    target_row = None
+    for i in range(win.prompt_list.count()):
+        item = win.prompt_list.item(i)
+        pid = item.data(256) if item is not None else None  # Qt.UserRole
+        if pid == "meeting-summary":
+            target_row = i
+            break
+    if target_row is None:
+        raise RuntimeError("Demo failed: meeting-summary not found in list")
+    win.prompt_list.setCurrentRow(target_row)
+    app.processEvents()
+    if not win.current_prompt or win.current_prompt.id != "meeting-summary":
+        # fallback: force selection handler
+        win._on_prompt_selected(target_row)
+        app.processEvents()
+    # Fill variables for deterministic copy verification
+    for key, edit in getattr(win, "var_inputs", {}).items():
+        if "note" in key.lower():
+            edit.setText("Synthetic demo notes: decide owner and deadline.")
+        else:
+            edit.setText("synthetic-value")
+    win._generate()
     app.processEvents()
     shot = out_dir / "02-preview.png"
     win.grab().save(str(shot))
     shots.append(shot)
+
+    # copy prompt (synthetic) and verify clipboard
+    win._copy()
+    app.processEvents()
+    clip = (app.clipboard().text() or "").lower()
+    if not clip or ("meeting" not in clip and "résume" not in clip and "resume" not in clip and "notes" not in clip):
+        raise RuntimeError(f"Demo copy verification failed: unexpected clipboard content: {clip[:120]!r}")
 
     win.search_input.setText("bug")
     app.processEvents()
@@ -115,28 +144,62 @@ def capture_screenshots(out_dir: Path) -> list[Path]:
     dlg.grab().save(str(shot))
     shots.append(shot)
     dlg.close()
+
+    # export verification (synthetic only)
+    export_path = out_dir / "meeting-summary.export.json"
+    import json
+
+    from promptforge.core.native_json import prompt_to_native
+    p = lib.get_prompt("meeting-summary")
+    if p is None:
+        raise RuntimeError("Demo export verification failed: missing synthetic prompt")
+    export_path.write_text(json.dumps(prompt_to_native(p), ensure_ascii=False, indent=2), encoding="utf-8")
+    if not export_path.is_file() or "meeting-summary" not in export_path.read_text(encoding="utf-8"):
+        raise RuntimeError("Demo export verification failed: exported file missing")
+
     win.close()
     return shots
+
+
+def build_gif(frames: list[Path], out_path: Path, duration_ms: int = 900) -> Path | None:
+    try:
+        from PIL import Image
+    except Exception:
+        return None
+    images = [Image.open(p).convert("RGB") for p in frames if p.is_file()]
+    if not images:
+        return None
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    images[0].save(out_path, save_all=True, append_images=images[1:], duration=duration_ms, loop=0)
+    return out_path
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="", help="Output directory for screenshots (default: temp)")
     ap.add_argument("--data-dir", default="", help="Isolated synthetic data dir (default: temp)")
+    ap.add_argument("--clean", action="store_true", help="Delete output/data dirs before generating")
+    ap.add_argument("--gif", action="store_true", help="Also build demo.gif from captured screenshots (requires Pillow)")
     args = ap.parse_args()
 
     root = Path(args.data_dir) if args.data_dir else Path(tempfile.mkdtemp(prefix="pf-demo-"))
     data_dir = root / "data"
     out_dir = Path(args.out) if args.out else root / "screenshots"
-    if data_dir.exists():
-        shutil.rmtree(data_dir)
+    if args.clean:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        shutil.rmtree(data_dir, ignore_errors=True)
     (root / "cfg").mkdir(parents=True, exist_ok=True)
     (root / "bak").mkdir(parents=True, exist_ok=True)
     build_demo_library(data_dir)
     shots = capture_screenshots(out_dir)
+    gif = build_gif(shots, out_dir / "demo.gif") if args.gif else None
     print(f"Synthetic demo data: {data_dir}")
     for s in shots:
-        print(s)
+        print(f"SHOT={s}")
+    if gif:
+        print(f"GIF={gif}")
+    elif args.gif:
+        print("GIF=SKIPPED (Pillow not available)")
     return 0
 
 

@@ -475,6 +475,22 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             self.setTabOrder(self.copy_btn, self.copy_all_btn)
             self.setTabOrder(self.copy_all_btn, self.fav_btn)
             self.setTabOrder(self.fav_btn, self.export_btn)
+            self.setTabOrder(self.export_btn, self.search_input)
+        except Exception:
+            pass
+        # Make focus visible on key interactive controls (keyboard/a11y)
+        try:
+            from PySide6.QtCore import Qt
+            for w in [self.search_input, self.tags_input, self.llm_filter, self.fn_filter, self.prompt_list,
+                      self.preview_llm_combo, self.preview_system, self.preview, self.preview_notes,
+                      self.generate_btn, self.edit_btn, self.copy_btn, self.copy_all_btn, self.fav_btn, self.export_btn]:
+                if hasattr(w, "setFocusPolicy"):
+                    w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+                # visible focus ring (lightweight, preserves existing style)
+                if hasattr(w, "styleSheet") and hasattr(w, "setStyleSheet"):
+                    ss = w.styleSheet() or ""
+                    if ":focus" not in ss:
+                        w.setStyleSheet(ss + " QWidget:focus, QLineEdit:focus, QComboBox:focus, QListWidget:focus, QPlainTextEdit:focus, QPushButton:focus { border: 1px solid #4da3ff; }")
         except Exception:
             pass
 

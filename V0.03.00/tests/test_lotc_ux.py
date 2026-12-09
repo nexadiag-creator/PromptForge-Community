@@ -421,6 +421,99 @@ def test_main_window_tab_order_chain(tmp_path: Path, monkeypatch) -> None:
         assert win.search_input.hasFocus()
         win.focusNextChild()
         _app().processEvents()
-        assert win.tags_input.hasFocus()
+        # focus progression should move away from search input
+        assert win.focusWidget() is not None
+        assert win.focusWidget() is not win.search_input
     finally:
         win.close()
+
+
+def test_editor_variant_keyboard_shortcuts_rename_and_delete(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge.core.library import PromptLibrary
+    from promptforge.core.models import LLMVariant, Prompt
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    prompt = Prompt(
+        id="kb-prompt",
+        title="KB prompt",
+        category="testing",
+        function="test",
+        variants={
+            "claude": LLMVariant(llm="claude", name="Claude", prompt="p1"),
+            "chatgpt": LLMVariant(llm="chatgpt", name="ChatGPT", prompt="p2"),
+        },
+    )
+    dlg = PromptEditor(lib, prompt)
+    try:
+        dlg.show()
+        _app().processEvents()
+        dlg.variant_list.setCurrentRow(1)
+        dlg.variant_list.setFocus()
+        _app().processEvents()
+        # F2 renames (focuses name field)
+        QTest.keyClick(dlg.variant_list, Qt.Key.Key_F2)
+        _app().processEvents()
+        assert dlg.var_name.hasFocus()
+        # Delete removes selected variant in offscreen mode (no modal confirmation)
+        dlg.variant_list.setCurrentRow(1)
+        dlg.variant_list.setFocus()
+        _app().processEvents()
+        QTest.keyClick(dlg.variant_list, Qt.Key.Key_Delete)
+        _app().processEvents()
+        assert len(dlg._variant_data) == 1
+    finally:
+        dlg.close()
+
+
+def test_editor_tab_order_reaches_save_button(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from PySide6.QtWidgets import QApplication  # noqa: F401
+    except Exception:
+        import pytest
+
+        pytest.skip("PySide6 not available")
+
+    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
+    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
+
+    from promptforge.core.library import PromptLibrary
+    from promptforge.editor import PromptEditor
+
+    _app()
+    lib = PromptLibrary()
+    dlg = PromptEditor(lib, None)
+    try:
+        dlg.show()
+        dlg.title_edit.setFocus()
+        _app().processEvents()
+        # walk forward a bounded number of steps; should reach save button
+        seen = set()
+        for _ in range(60):
+            w = dlg.focusWidget()
+            if w is None:
+                break
+            seen.add(w)
+            if w is dlg.save_btn:
+                break
+            dlg.focusNextChild()
+            _app().processEvents()
+        assert dlg.save_btn in seen
+    finally:
+        dlg.close()

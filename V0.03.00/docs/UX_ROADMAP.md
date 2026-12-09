@@ -6,6 +6,8 @@ Scope: community, local-first, no cloud/account/AI dependency. This is a practic
 ## Baseline
 - `772bdf8` (feature/lot-c-ux, PR #17): variant reorder (up/down, active preserved) + unsaved-variant dirty indicator + FR/EN keys + reorder regression test.
 - Earlier Lot C commits on PR #17 (`207cc0a`, `b46ac09`, `92c6d7e`): preview system/prompt/notes sections, per-section copy + copy-all, empty-library actionable state, variant feedback, unsaved-change guard (Save/Discard/Cancel, offscreen-safe).
+- `1070906`: explicit tab-order setup (main/editor), focus restore after delete, localized delete status, behavioral tab-focus test.
+- This cycle: PR #16 merged (docs/winget hash) into main; feature/lot-c-ux rebased/aligned with main (coordination).
 
 ## Done (automated tests exist; manual Windows qualification still needed)
 - Preview shows System prompt / Prompt / Notes sections (read-only) and copy actions.

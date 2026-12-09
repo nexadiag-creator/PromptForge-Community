@@ -226,13 +226,14 @@ class PromptEditor(QDialog):
         # ── Buttons ──
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        cancel_btn = QPushButton(t("editor.cancel"))
-        cancel_btn.clicked.connect(self.reject)
-        btn_row.addWidget(cancel_btn)
-        save_btn = QPushButton(t("editor.save"))
-        save_btn.clicked.connect(self._save)
-        save_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
-        btn_row.addWidget(save_btn)
+        self.cancel_btn = QPushButton(t("editor.cancel"))
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_row.addWidget(self.cancel_btn)
+        self.save_btn = QPushButton(t("editor.save"))
+        self.save_btn.clicked.connect(self._save)
+        self.save_btn.setDefault(True)
+        self.save_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
+        btn_row.addWidget(self.save_btn)
         outer.addLayout(btn_row)
 
         self._variant_data: list[dict[str, Any]] = []
@@ -243,6 +244,17 @@ class PromptEditor(QDialog):
         self._setup_tab_order()
 
     def _setup_tab_order(self) -> None:
+        try:
+            from PySide6.QtCore import Qt
+            for w in [self.title_edit, self.id_edit, self.cat_combo, self.new_cat_edit, self.fn_combo,
+                      self.desc_edit, self.context_edit, self.source_edit, self.tags_edit, self.expected_edit,
+                      self.variant_list, self.add_var_btn, self.rename_var_btn, self.up_var_btn, self.down_var_btn,
+                      self.del_var_btn, self.llm_combo, self.var_name, self.var_prompt, self.var_notes,
+                      self.var_system_prompt, self.cancel_btn, self.save_btn]:
+                if hasattr(w, "setFocusPolicy"):
+                    w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        except Exception:
+            pass
         try:
             from PySide6.QtWidgets import QWidget
             QWidget.setTabOrder(self.title_edit, self.id_edit)
@@ -265,6 +277,19 @@ class PromptEditor(QDialog):
             QWidget.setTabOrder(self.var_name, self.var_prompt)
             QWidget.setTabOrder(self.var_prompt, self.var_notes)
             QWidget.setTabOrder(self.var_notes, self.var_system_prompt)
+            QWidget.setTabOrder(self.var_system_prompt, self.btn_cancel)
+            QWidget.setTabOrder(self.btn_cancel, self.btn_save)
+        except Exception:
+            pass
+        # keyboard actions for variant list
+        try:
+            from PySide6.QtGui import QKeySequence, QShortcut
+            QShortcut(QKeySequence("Delete"), self.variant_list, self._remove_variant)
+            QShortcut(QKeySequence("F2"), self.variant_list, self._rename_variant)
+            QShortcut(QKeySequence("Ctrl+Up"), self.variant_list, self._move_variant_up)
+            QShortcut(QKeySequence("Ctrl+Down"), self.variant_list, self._move_variant_down)
+            QShortcut(QKeySequence("Alt+Up"), self.variant_list, self._move_variant_up)
+            QShortcut(QKeySequence("Alt+Down"), self.variant_list, self._move_variant_down)
         except Exception:
             pass
 
