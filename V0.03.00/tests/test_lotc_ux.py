@@ -196,135 +196,6 @@ def test_editor_variant_reorder_preserves_active(tmp_path: Path, monkeypatch) ->
         dlg.close()
 
 
-def test_variant_name_backward_compat_and_roundtrip(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
-    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
-
-    from promptforge import PromptLibrary
-
-
-    # old-style variant without name should load (name defaults to "")
-    pdir = tmp_path / "data" / "library" / "prompts" / "dev"
-    pdir.mkdir(parents=True)
-    (pdir / "p.json").write_text('{"id":"p","title":"P","category":"dev","function":"general","tags":[],"description":"","context":"","source":"","variables":[],"expected_result":"","variants":{"claude":{"llm":"claude","prompt":"hi","notes":"","system_prompt":""},"chatgpt":{"llm":"chatgpt","prompt":"yo","notes":"","system_prompt":""}}}', encoding="utf-8")
-    lib2 = PromptLibrary()
-    got = lib2.get_prompt("p")
-    assert got is not None
-    assert got.variants["claude"].name == ""
-    assert got.variants["chatgpt"].name == ""
-    # order preserved
-    assert list(got.variants.keys()) == ["claude", "chatgpt"]
-
-    # save with name roundtrips (real save/load flow)
-    got.variants["claude"].name = "My Claude"
-    got.variants["chatgpt"].name = "  "  # whitespace -> treated as empty display name
-    lib2.save_prompt(got, overwrite=True)
-    lib3 = PromptLibrary()
-    got2 = lib3.get_prompt("p")
-    assert got2 is not None
-    assert got2.variants["claude"].name == "My Claude"
-    assert got2.variants["chatgpt"].name == "  "  # stored as-is; UI strips on edit
-    assert list(got2.variants.keys()) == ["claude", "chatgpt"]
-
-    # native json roundtrip preserves name
-    from promptforge.core.native_json import native_to_prompt, prompt_to_native
-    native = prompt_to_native(got2)
-    assert native["prompt"]["variants"]["claude"]["name"] == "My Claude"
-    restored, _favs = native_to_prompt(native)
-    assert restored.variants["claude"].name == "My Claude"
-
-
-def test_editor_rejects_duplicate_variant_names(tmp_path: Path, monkeypatch) -> None:
-    try:
-        from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: F401
-    except Exception:
-        import pytest
-
-        pytest.skip("PySide6 not available")
-
-    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
-    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
-    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
-
-    from promptforge import PromptLibrary
-    from promptforge.core.models import LLMVariant, Prompt
-    from promptforge.editor import PromptEditor
-
-    warnings = {}
-    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: warnings.setdefault("msg", a[2] if len(a) > 2 else "")))
-
-    _app()
-    lib = PromptLibrary()
-    p = Prompt(
-        id="p1", title="P1", category="dev", function="general", tags=[], description="d",
-        variants={
-            "claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt="", name="Same"),
-            "chatgpt": LLMVariant(llm="chatgpt", prompt="B", notes="", system_prompt="", name="Same"),
-        },
-    )
-    lib.save_prompt(p)
-    dlg = PromptEditor(lib, p, None)
-    try:
-        dlg.show()
-        _app().processEvents()
-        dlg.title_edit.setText("P1")
-        dlg._save()
-        # duplicate name should block save
-        assert "msg" in warnings
-        assert dlg.result() != 1  # not accepted
-    finally:
-        dlg.close()
-
-
-def test_editor_rename_button_focuses_name_and_preserves_selection(tmp_path: Path, monkeypatch) -> None:
-    try:
-        from PySide6.QtWidgets import QApplication  # noqa: F401
-    except Exception:
-        import pytest
-
-        pytest.skip("PySide6 not available")
-
-    monkeypatch.setenv("PROMPTFORGE_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("PROMPTFORGE_CONFIG_DIR", str(tmp_path / "cfg"))
-    monkeypatch.setenv("PROMPTFORGE_BACKUP_DIR", str(tmp_path / "bak"))
-    monkeypatch.setenv("PROMPTFORGE_LANG", "en")
-
-    from promptforge import PromptLibrary
-    from promptforge.core.models import LLMVariant, Prompt
-    from promptforge.editor import PromptEditor
-
-    _app()
-    lib = PromptLibrary()
-    p = Prompt(
-        id="p1", title="P1", category="dev", function="general", tags=[], description="d",
-        variants={
-            "claude": LLMVariant(llm="claude", prompt="A", notes="", system_prompt="", name="Old"),
-            "chatgpt": LLMVariant(llm="chatgpt", prompt="B", notes="", system_prompt=""),
-        },
-    )
-    lib.save_prompt(p)
-    dlg = PromptEditor(lib, p, None)
-    try:
-        dlg.show()
-        _app().processEvents()
-        dlg.variant_list.setCurrentRow(0)
-        _app().processEvents()
-        dlg._rename_variant()
-        _app().processEvents()
-        assert dlg.var_name.hasFocus()
-        assert dlg.var_name.text() == "Old"
-        # rename and ensure data is saved on switch
-        dlg.var_name.setText("Renamed")
-        dlg.variant_list.setCurrentRow(1)
-        _app().processEvents()
-        assert dlg._variant_data[0]["name"] == "Renamed"
-        assert dlg._current_variant_row == 1
-    finally:
-        dlg.close()
-
-
 def test_editor_escape_rejects_when_clean(tmp_path: Path, monkeypatch) -> None:
     try:
         from PySide6.QtWidgets import QApplication  # noqa: F401
@@ -454,8 +325,8 @@ def test_editor_variant_keyboard_shortcuts_rename_and_delete(tmp_path: Path, mon
         category="testing",
         function="test",
         variants={
-            "claude": LLMVariant(llm="claude", name="Claude", prompt="p1"),
-            "chatgpt": LLMVariant(llm="chatgpt", name="ChatGPT", prompt="p2"),
+            "claude": LLMVariant(llm="claude", prompt="p1"),
+            "chatgpt": LLMVariant(llm="chatgpt", prompt="p2"),
         },
     )
     dlg = PromptEditor(lib, prompt)

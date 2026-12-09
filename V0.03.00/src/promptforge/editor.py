@@ -555,7 +555,7 @@ class PromptEditor(QDialog):
             QMessageBox.information(self, t("editor.info.all_llms"), t("editor.info.all_llms_body"))
             return
         llm = available[0]
-        self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": "", "name": ""})
+        self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": ""})
         self._refresh_variant_list(select_row=len(self._variant_data) - 1)
         if hasattr(self, "variant_status"):
             self.variant_status.setText(t("editor.variant_added").format(llm=llm.capitalize()))
@@ -728,11 +728,6 @@ class PromptEditor(QDialog):
             QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.one_variant"))
             return
 
-        names = [(vd.get("name", "") or "").strip().lower() for vd in self._variant_data]
-        names = [n for n in names if n]
-        if len(names) != len(set(names)):
-            QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.duplicate_variant_name"))
-            return
 
         variants = {}
         for vd in self._variant_data:
@@ -745,7 +740,6 @@ class PromptEditor(QDialog):
                 prompt=prompt_text or "TODO: add prompt text",
                 notes=vd.get("notes", ""),
                 system_prompt=vd.get("system_prompt", ""),
-                name=(vd.get("name", "") or "").strip(),
             )
         if not variants:
             QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.one_variant_text"))

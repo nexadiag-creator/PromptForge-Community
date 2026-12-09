@@ -1199,9 +1199,9 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
                 lbl = QLabel(f"{var.replace('_', ' ').lower()}")
                 lbl.setStyleSheet(f"color:{self._pal.text_dim}; font-size:11px;")
                 inp = QLineEdit()
-                inp.setPlaceholderText(f"Enter {var.replace('_', ' ').lower()}...")
+                inp.setPlaceholderText(t("preview.enter_value").format(name=var.replace('_', ' ').lower()))
                 if var in ("PROJECT_NAME", "PROJECT"):
-                    inp.setPlaceholderText("Project name...")
+                    inp.setPlaceholderText(t("preview.project_name"))
                 # Restore previously saved value
                 if var in self._saved_var_values:
                     inp.setText(self._saved_var_values[var])
