@@ -23,7 +23,6 @@ class LLMVariant:
     prompt: str
     notes: str = ""
     system_prompt: str = ""
-    name: str = ""
 
 
 @dataclass
