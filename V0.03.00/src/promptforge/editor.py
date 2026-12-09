@@ -197,14 +197,6 @@ class PromptEditor(QDialog):
         variants_layout.addWidget(QLabel(t("editor.field.llm")))
         variants_layout.addWidget(self.llm_combo)
 
-        self.var_name = QLineEdit()
-        self.var_name.setPlaceholderText(t("editor.ph.variant_name"))
-        self.var_name.setAccessibleName(t("editor.field.variant_name"))
-        name_lbl = QLabel(t("editor.field.variant_name"))
-        name_lbl.setBuddy(self.var_name)
-        variants_layout.addWidget(name_lbl)
-        variants_layout.addWidget(self.var_name)
-
         self.var_prompt = QTextEdit()
         self.var_prompt.setPlaceholderText(t("editor.ph.prompt"))
         variants_layout.addWidget(QLabel(t("editor.field.prompt")))
@@ -249,7 +241,7 @@ class PromptEditor(QDialog):
             for w in [self.title_edit, self.id_edit, self.cat_combo, self.new_cat_edit, self.fn_combo,
                       self.desc_edit, self.context_edit, self.source_edit, self.tags_edit, self.expected_edit,
                       self.variant_list, self.add_var_btn, self.rename_var_btn, self.up_var_btn, self.down_var_btn,
-                      self.del_var_btn, self.llm_combo, self.var_name, self.var_prompt, self.var_notes,
+                      self.del_var_btn, self.llm_combo, self.var_prompt, self.var_notes,
                       self.var_system_prompt, self.cancel_btn, self.save_btn]:
                 if hasattr(w, "setFocusPolicy"):
                     w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -273,8 +265,7 @@ class PromptEditor(QDialog):
             QWidget.setTabOrder(self.up_var_btn, self.down_var_btn)
             QWidget.setTabOrder(self.down_var_btn, self.del_var_btn)
             QWidget.setTabOrder(self.del_var_btn, self.llm_combo)
-            QWidget.setTabOrder(self.llm_combo, self.var_name)
-            QWidget.setTabOrder(self.var_name, self.var_prompt)
+            QWidget.setTabOrder(self.llm_combo, self.var_prompt)
             QWidget.setTabOrder(self.var_prompt, self.var_notes)
             QWidget.setTabOrder(self.var_notes, self.var_system_prompt)
             QWidget.setTabOrder(self.var_system_prompt, self.btn_cancel)
@@ -294,7 +285,7 @@ class PromptEditor(QDialog):
             pass
 
     def _connect_dirty_signals(self) -> None:
-        for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes', 'var_name'):
+        for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes'):
             w = getattr(self, name, None)
             if w is not None:
                 w.textChanged.connect(self._mark_dirty)
@@ -313,18 +304,6 @@ class PromptEditor(QDialog):
             self._update_title()
         if hasattr(self, "variant_status") and getattr(self, "_current_variant_row", -1) >= 0:
             try:
-                # keep list label live when name is edited
-                row = self._current_variant_row
-                item = self.variant_list.item(row)
-                if item is not None and 0 <= row < len(self._variant_data):
-                    vd = self._variant_data[row]
-                    name = self.var_name.text().strip() if hasattr(self, "var_name") else vd.get("name", "")
-                    base = name or vd.get("llm", "").capitalize()
-                    llm = vd.get("llm", "").capitalize()
-                    label = base if base.lower() == llm.lower() else f"{base} ({llm})"
-                    if row == self._current_variant_row:
-                        label = f"{label}  ✓"
-                    item.setText(label)
                 if self._current_variant_dirty():
                     llm = (self.llm_combo.currentData() or "")
                     if llm:
@@ -443,9 +422,6 @@ class PromptEditor(QDialog):
             self.var_notes.setEnabled(False)
             self.var_system_prompt.setPlainText("")
             self.var_system_prompt.setEnabled(False)
-            if hasattr(self, "var_name"):
-                self.var_name.setText("")
-                self.var_name.setEnabled(False)
             self.del_var_btn.setEnabled(False)
             if hasattr(self, "up_var_btn"):
                 self.up_var_btn.setEnabled(False)
@@ -484,9 +460,6 @@ class PromptEditor(QDialog):
         self.var_prompt.setPlainText(vd["prompt"])
         self.var_notes.setText(vd.get("notes", ""))
         self.var_system_prompt.setPlainText(vd.get("system_prompt", ""))
-        if hasattr(self, "var_name"):
-            self.var_name.setText(vd.get("name", ""))
-            self.var_name.setEnabled(True)
         self.var_prompt.setEnabled(True)
         self.var_notes.setEnabled(True)
         self.var_system_prompt.setEnabled(True)
@@ -503,7 +476,6 @@ class PromptEditor(QDialog):
             or self.var_notes.text() != vd.get("notes", "")
             or self.var_system_prompt.toPlainText() != vd.get("system_prompt", "")
             or (self.llm_combo.currentData() or "") != vd.get("llm", "")
-            or (self.var_name.text() if hasattr(self, "var_name") else "") != vd.get("name", "")
         )
 
     def _on_variant_selected(self, row: Any) -> None:
@@ -590,8 +562,6 @@ class PromptEditor(QDialog):
         self._variant_data[row]["prompt"] = self.var_prompt.toPlainText()
         self._variant_data[row]["notes"] = self.var_notes.text()
         self._variant_data[row]["system_prompt"] = self.var_system_prompt.toPlainText()
-        if hasattr(self, "var_name"):
-            self._variant_data[row]["name"] = self.var_name.text().strip()
         # keep list label in sync with name/llm without resetting selection
         item = self.variant_list.item(row)
         if item is not None:
@@ -608,12 +578,9 @@ class PromptEditor(QDialog):
         if row < 0 or row >= len(self._variant_data):
             return
         # Simple discoverable rename: focus the name field. (No modal dialog in offscreen/headless.)
-        if hasattr(self, "var_name"):
-            self.var_name.setEnabled(True)
-            self.var_name.setFocus()
-            self.var_name.selectAll()
+        # Variant display name is tracked in PR #18 (data-format). No silent-loss field on this branch.
         if hasattr(self, "variant_status"):
-            self.variant_status.setText(t("editor.variant_rename_hint"))
+            self.variant_status.setText(t("editor.variant_active").format(llm=(self.llm_combo.currentData() or '').capitalize()))
 
     def _remove_variant(self) -> None:
         row = self._current_variant_row
