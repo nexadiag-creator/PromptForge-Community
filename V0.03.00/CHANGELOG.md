@@ -1,7 +1,7 @@
 # Changelog
 
-## [0.3.1] - unreleased (release-prep PR; not published)
-- Status: NOT released/published. No tag, no GitHub release, no PyPI, no WinGet PR.
+## [0.3.1] - 2026-12-08 (GitHub pre-release, not latest)
+- Status: Published as GitHub pre-release (tag `v0.3.1` on `ff39d04`), not marked latest/stable. No PyPI. No WinGet PR opened/updated.
 - Hardening fixes (from merged PR #14):
   - GUI editor: show category input on empty library; start new prompts with one variant; avoid headless discard-confirm hang and keep a single discard-confirmation path.
   - CLI: escape user-controlled fields in Rich output (`show`, `list`, `search`, interactive/import messages); configure UTF-8 stdio on Windows; add Markdown export non-reversible note.
