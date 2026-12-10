@@ -100,7 +100,7 @@ The v0.2.1 wheel declares PySide6 as a dependency, unlike the optional GUI depen
 For v0.3.1, download the [SHA256SUMS.txt file](https://github.com/nexadiag-creator/PromptForge-Community/releases/download/v0.3.1/SHA256SUMS.txt) from the release assets. From the folder containing the downloaded wheel, run:
 
 ```powershell
-Get-FileHash .\promptforge-0.3.0-py3-none-any.whl -Algorithm SHA256
+Get-FileHash .\promptforge-0.3.1-py3-none-any.whl -Algorithm SHA256
 ```
 
 Compare the result with the matching wheel entry in `SHA256SUMS.txt`. The same file contains hashes for the v0.3.1 source archive and Windows installer.
@@ -123,17 +123,16 @@ For the desktop GUI, install the GUI extra instead:
 python -m pip install -e ".[gui]"
 ```
 
-### Quick start
+### Try it in 2 minutes (synthetic example)
 
 1. **Install** PromptForge using the Windows installer or Python instructions above.
 2. **Launch** it:
-   - Windows installer: Start Menu → **PromptForge Community**.
-   - Python GUI: `promptforge-gui` (or `python -m promptforge.gui`, after installing PySide6).
-   - Python CLI: `promptforge --help`.
-3. **Create** your first prompt. The library starts empty.
-4. **Organize** it with categories, functions, tags, and an optional provider label.
-5. **Copy** the prompt and paste it into the AI tool you choose, such as ChatGPT, Claude, or Gemini. PromptForge does not send it.
-6. **Back up** your library. Use native JSON when you need to preserve the library's data faithfully.
+   - Windows installer: Start Menu -> **PromptForge Community**.
+   - Python GUI: promptforge-gui (or python -m promptforge.gui, after installing PySide6 in the same environment).
+   - Python CLI: promptforge --help.
+3. **Create a test prompt** (no real data needed): click **New prompt**, set title Code review checklist, body Review {{code}} for bugs and suggest fixes., choose any category/function, then save.
+4. **Reuse it:** select the prompt, enter a small sample value for code, click **Generate**, then **Copy**. Paste into the AI tool you choose (PromptForge does not send it).
+5. **Organize/backup:** add variants/tags, then back up your library. Use native JSON when you need faithful data preservation.
 
 ## What is PromptForge?
 
