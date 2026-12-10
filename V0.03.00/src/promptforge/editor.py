@@ -154,20 +154,41 @@ class PromptEditor(QDialog):
         variant_toolbar = QHBoxLayout()
         self.variant_list = QListWidget()
         self.variant_list.setFixedHeight(80)
+        self.variant_list.setAccessibleName(t("editor.variants"))
         self.variant_list.currentRowChanged.connect(self._on_variant_selected)
         variant_toolbar.addWidget(self.variant_list, stretch=1)
 
         vbtn_col = QVBoxLayout()
         self.add_var_btn = QPushButton(t("editor.add"))
         self.add_var_btn.clicked.connect(self._add_variant)
+        self.add_var_btn.setAccessibleName(t("editor.add"))
+        self.rename_var_btn = QPushButton(t("editor.rename"))
+        self.rename_var_btn.clicked.connect(self._rename_variant)
+        self.rename_var_btn.setAccessibleName(t("editor.rename"))
+        self.rename_var_btn.setToolTip(t("editor.rename"))
+        self.up_var_btn = QPushButton(t("editor.move_up"))
+        self.up_var_btn.clicked.connect(self._move_variant_up)
+        self.up_var_btn.setAccessibleName(t("editor.move_up"))
+        self.down_var_btn = QPushButton(t("editor.move_down"))
+        self.down_var_btn.clicked.connect(self._move_variant_down)
+        self.down_var_btn.setAccessibleName(t("editor.move_down"))
         self.del_var_btn = QPushButton(t("editor.remove"))
         self.del_var_btn.clicked.connect(self._remove_variant)
         self.del_var_btn.setEnabled(False)
+        self.del_var_btn.setAccessibleName(t("editor.remove"))
         vbtn_col.addWidget(self.add_var_btn)
+        vbtn_col.addWidget(self.rename_var_btn)
+        vbtn_col.addWidget(self.up_var_btn)
+        vbtn_col.addWidget(self.down_var_btn)
         vbtn_col.addWidget(self.del_var_btn)
         vbtn_col.addStretch()
         variant_toolbar.addLayout(vbtn_col)
         variants_layout.addLayout(variant_toolbar)
+
+        self.variant_status = QLabel("")
+        self.variant_status.setWordWrap(True)
+        self.variant_status.setStyleSheet("color: #7fbf7f; font-size: 11px;")
+        variants_layout.addWidget(self.variant_status)
 
         self.llm_combo = QComboBox()
         for llm in LLM_CHOICES:
@@ -202,13 +223,14 @@ class PromptEditor(QDialog):
         # ── Buttons ──
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        cancel_btn = QPushButton(t("editor.cancel"))
-        cancel_btn.clicked.connect(self.reject)
-        btn_row.addWidget(cancel_btn)
-        save_btn = QPushButton(t("editor.save"))
-        save_btn.clicked.connect(self._save)
-        save_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
-        btn_row.addWidget(save_btn)
+        self.cancel_btn = QPushButton(t("editor.cancel"))
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_row.addWidget(self.cancel_btn)
+        self.save_btn = QPushButton(t("editor.save"))
+        self.save_btn.clicked.connect(self._save)
+        self.save_btn.setDefault(True)
+        self.save_btn.setStyleSheet(f"background:{self._pal.accent}; color:{self._pal.darker_bg}; font-weight:700;")
+        btn_row.addWidget(self.save_btn)
         outer.addLayout(btn_row)
 
         self._variant_data: list[dict[str, Any]] = []
@@ -216,6 +238,56 @@ class PromptEditor(QDialog):
         # We cannot rely on variant_list.currentRow() after a clear(), and the
         # rowChanged signal already exposes the *new* row when it fires.
         self._current_variant_row = -1
+        self._setup_tab_order()
+
+    def _setup_tab_order(self) -> None:
+        try:
+            from PySide6.QtCore import Qt
+            for w in [self.title_edit, self.id_edit, self.cat_combo, self.new_cat_edit, self.fn_combo,
+                      self.desc_edit, self.context_edit, self.source_edit, self.tags_edit, self.expected_edit,
+                      self.variant_list, self.add_var_btn, self.rename_var_btn, self.up_var_btn, self.down_var_btn,
+                      self.del_var_btn, self.llm_combo, self.var_prompt, self.var_notes,
+                      self.var_system_prompt, self.cancel_btn, self.save_btn]:
+                if hasattr(w, "setFocusPolicy"):
+                    w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        except Exception:
+            pass
+        try:
+            from PySide6.QtWidgets import QWidget
+            QWidget.setTabOrder(self.title_edit, self.id_edit)
+            QWidget.setTabOrder(self.id_edit, self.cat_combo)
+            QWidget.setTabOrder(self.cat_combo, self.new_cat_edit)
+            QWidget.setTabOrder(self.new_cat_edit, self.fn_combo)
+            QWidget.setTabOrder(self.fn_combo, self.desc_edit)
+            QWidget.setTabOrder(self.desc_edit, self.context_edit)
+            QWidget.setTabOrder(self.context_edit, self.source_edit)
+            QWidget.setTabOrder(self.source_edit, self.tags_edit)
+            QWidget.setTabOrder(self.tags_edit, self.expected_edit)
+            QWidget.setTabOrder(self.expected_edit, self.variant_list)
+            QWidget.setTabOrder(self.variant_list, self.add_var_btn)
+            QWidget.setTabOrder(self.add_var_btn, self.rename_var_btn)
+            QWidget.setTabOrder(self.rename_var_btn, self.up_var_btn)
+            QWidget.setTabOrder(self.up_var_btn, self.down_var_btn)
+            QWidget.setTabOrder(self.down_var_btn, self.del_var_btn)
+            QWidget.setTabOrder(self.del_var_btn, self.llm_combo)
+            QWidget.setTabOrder(self.llm_combo, self.var_prompt)
+            QWidget.setTabOrder(self.var_prompt, self.var_notes)
+            QWidget.setTabOrder(self.var_notes, self.var_system_prompt)
+            QWidget.setTabOrder(self.var_system_prompt, self.cancel_btn)
+            QWidget.setTabOrder(self.cancel_btn, self.save_btn)
+        except Exception:
+            pass
+        # keyboard actions for variant list
+        try:
+            from PySide6.QtGui import QKeySequence, QShortcut
+            QShortcut(QKeySequence("Delete"), self.variant_list, self._remove_variant)
+            QShortcut(QKeySequence("F2"), self.variant_list, self._rename_variant)
+            QShortcut(QKeySequence("Ctrl+Up"), self.variant_list, self._move_variant_up)
+            QShortcut(QKeySequence("Ctrl+Down"), self.variant_list, self._move_variant_down)
+            QShortcut(QKeySequence("Alt+Up"), self.variant_list, self._move_variant_up)
+            QShortcut(QKeySequence("Alt+Down"), self.variant_list, self._move_variant_down)
+        except Exception:
+            pass
 
     def _connect_dirty_signals(self) -> None:
         for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes', 'var_name'):
@@ -247,7 +319,7 @@ class PromptEditor(QDialog):
                     llm = vd.get("llm", "").capitalize()
                     label = base if base.lower() == llm.lower() else f"{base} ({llm})"
                     if row == self._current_variant_row:
-                        label = f"{label}  ✓"
+                        label = f"{label}  V"
                     item.setText(label)
                 if self._current_variant_dirty():
                     llm = (self.llm_combo.currentData() or "")
@@ -279,8 +351,8 @@ class PromptEditor(QDialog):
             pass
         ret = QMessageBox.question(
             self,
-            "Unsaved changes",
-            "Discard unsaved changes?",
+            t("editor.unsaved_changes_title"),
+            t("editor.unsaved_changes_discard"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         return ret == QMessageBox.StandardButton.Yes
@@ -371,6 +443,10 @@ class PromptEditor(QDialog):
                 self.var_name.setText("")
                 self.var_name.setEnabled(False)
             self.del_var_btn.setEnabled(False)
+            if hasattr(self, "up_var_btn"):
+                self.up_var_btn.setEnabled(False)
+            if hasattr(self, "down_var_btn"):
+                self.down_var_btn.setEnabled(False)
             return
 
         if target < 0 or target >= len(self._variant_data):
@@ -383,6 +459,12 @@ class PromptEditor(QDialog):
     def _load_variant(self, row: int) -> None:
         """Show variant ``row`` in the editor widgets."""
         self.del_var_btn.setEnabled(row >= 0 and len(self._variant_data) > 1)
+        if hasattr(self, "rename_var_btn"):
+            self.rename_var_btn.setEnabled(row >= 0)
+        if hasattr(self, "up_var_btn"):
+            self.up_var_btn.setEnabled(row > 0)
+        if hasattr(self, "down_var_btn"):
+            self.down_var_btn.setEnabled(0 <= row < len(self._variant_data) - 1)
         if row < 0 or row >= len(self._variant_data):
             self._current_variant_row = -1
             self.var_prompt.setPlainText("")
@@ -425,7 +507,38 @@ class PromptEditor(QDialog):
         # the previously displayed row (tracked explicitly) before switching.
         if row == self._current_variant_row:
             return
-        self._save_current_variant()
+        if self._current_variant_dirty():
+            # Offscreen/headless: keep safe default (save) to avoid modal hangs.
+            try:
+                from PySide6.QtWidgets import QApplication
+                app = QApplication.instance()
+                platform = str(getattr(app, "platformName", lambda: "")()).lower() if app is not None else ""
+            except Exception:
+                platform = ""
+            if (not self.isVisible()) or platform in {"offscreen", "minimal", "vnc"}:
+                self._save_current_variant()
+            else:
+                msg = QMessageBox(self)
+                msg.setWindowTitle(t("editor.unsaved_variant_title"))
+                msg.setText(t("editor.unsaved_variant_body"))
+                save_btn = msg.addButton(t("editor.save_variant"), QMessageBox.ButtonRole.AcceptRole)
+                discard_btn = msg.addButton(t("editor.discard_variant"), QMessageBox.ButtonRole.DestructiveRole)
+                cancel_btn = msg.addButton(t("editor.cancel"), QMessageBox.ButtonRole.RejectRole)
+                msg.setDefaultButton(save_btn)
+                msg.exec()
+                clicked = msg.clickedButton()
+                if clicked == cancel_btn:
+                    # Revert selection without re-triggering logic.
+                    self.variant_list.blockSignals(True)
+                    self.variant_list.setCurrentRow(self._current_variant_row)
+                    self.variant_list.blockSignals(False)
+                    return
+                if clicked == save_btn:
+                    self._save_current_variant()
+                # discard: do not save current widgets
+                _ = discard_btn
+        else:
+            self._save_current_variant()
         self._current_variant_row = row
         self._load_variant(row)
 
@@ -440,6 +553,8 @@ class PromptEditor(QDialog):
         llm = available[0]
         self._variant_data.append({"llm": llm, "prompt": "", "notes": "", "system_prompt": "", "name": ""})
         self._refresh_variant_list(select_row=len(self._variant_data) - 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_added").format(llm=llm.capitalize()))
 
     def _on_variant_llm_changed(self, idx: Any) -> None:
         """Validate LLM uniqueness when the variant LLM combo changes."""
@@ -481,16 +596,67 @@ class PromptEditor(QDialog):
             llm = vd["llm"].capitalize()
             label = base if base.lower() == llm.lower() else f"{base} ({llm})"
             if row == self._current_variant_row:
-                label = f"{label}  ✓"
+                label = f"{label}  V"
             item.setText(label)
+
+    def _rename_variant(self) -> None:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data):
+            return
+        # Focus the name field (PR18 provides persisted name).
+        if hasattr(self, "var_name") and self.var_name.isEnabled():
+            self.var_name.setFocus()
+            self.var_name.selectAll()
+        if hasattr(self, "variant_status"):
+            llm = (self.llm_combo.currentData() or "").capitalize()
+            self.variant_status.setText(t("editor.variant_active").format(llm=llm))
 
     def _remove_variant(self) -> None:
         row = self._current_variant_row
         if row < 0 or len(self._variant_data) <= 1:
             return
+        # Confirm destructive action in interactive mode only.
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            platform = str(getattr(app, "platformName", lambda: "")()).lower() if app is not None else ""
+        except Exception:
+            platform = ""
+        if self.isVisible() and platform not in {"offscreen", "minimal", "vnc"}:
+            answer = QMessageBox.question(
+                self,
+                t("editor.remove"),
+                t("editor.confirm_remove_variant"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         self._save_current_variant()
         self._variant_data.pop(row)
         self._refresh_variant_list(select_row=min(row, len(self._variant_data) - 1))
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_removed"))
+
+    def _move_variant_up(self) -> None:
+        row = self._current_variant_row
+        if row <= 0 or row >= len(self._variant_data):
+            return
+        self._save_current_variant()
+        self._variant_data[row - 1], self._variant_data[row] = self._variant_data[row], self._variant_data[row - 1]
+        self._refresh_variant_list(select_row=row - 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_moved"))
+
+    def _move_variant_down(self) -> None:
+        row = self._current_variant_row
+        if row < 0 or row >= len(self._variant_data) - 1:
+            return
+        self._save_current_variant()
+        self._variant_data[row + 1], self._variant_data[row] = self._variant_data[row], self._variant_data[row + 1]
+        self._refresh_variant_list(select_row=row + 1)
+        if hasattr(self, "variant_status"):
+            self.variant_status.setText(t("editor.variant_moved"))
 
     def _save(self) -> None:
         # The live editor widgets are authoritative: never save the stale cache.
