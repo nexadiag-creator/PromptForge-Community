@@ -7,6 +7,7 @@
 - Backward compatibility: libraries/prompts saved by 0.3.1 (without `name`) load and save normally in 0.3.2; missing `name` is treated as empty.
 - Forward compatibility (IMPORTANT): a prompt/native JSON **containing a non-empty `name`** is **NOT readable by v0.3.1**. v0.3.1 rejects unknown variant fields (exact load error observed: `unknown variant fields in 'claude': ['name']`; native import: `PromptValidationError: unknown variant fields: ['name']`). To preserve 0.3.1 readability, 0.3.2 writes `name` only when it is non-empty.
 - Backups (schema v1): backups copy prompt JSON as-is. A backup containing named variants includes `name` and is therefore not readable by 0.3.1; backups with no names remain 0.3.1-readable.
+- UI: editor warns before saving a prompt that contains non-empty variant names (0.3.1 compatibility notice).
 
 ## [0.3.1] - 2026-12-08 (GitHub pre-release, not latest)
 - Status: Published as GitHub pre-release (tag `v0.3.1` on `ff39d04`), not marked latest/stable. No PyPI. No WinGet PR opened/updated.

@@ -581,6 +581,18 @@ class PromptEditor(QDialog):
             QMessageBox.warning(self, t("editor.error.validation"), t("editor.error.one_variant_text"))
             return
 
+        has_named = any((vd.get("name", "") or "").strip() for vd in self._variant_data)
+        if has_named:
+            ret = QMessageBox.warning(
+                self,
+                t("editor.name_compat.title"),
+                t("editor.name_compat.body"),
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Ok,
+            )
+            if ret != QMessageBox.StandardButton.Ok:
+                return
+
         detected = {
             name
             for v in variants.values()
