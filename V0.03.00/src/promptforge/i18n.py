@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 DEFAULT_LANGUAGE = "fr"
@@ -46,6 +47,22 @@ _CATALOG: dict[str, dict[str, str]] = {
         "import.error": "Erreur d'import, rien n'a été écrit",
         "example.added": "Exemple original ajouté (supprimable, aucune donnée privée).",
         "header.new_prompt": "+ Nouveau prompt",
+        "header.new_prompt.tip": 'Créer un nouveau prompt (Ctrl+N)',
+        "header.data.tip": 'Importer, sauvegarder, restaurer, valider',
+        "preview.generate.tip": "Générer le prompt avec les variables",
+        "preview.edit.tip": "Modifier ce prompt (Ctrl+E)",
+        "preview.copy.tip": "Copier le texte du prompt",
+        "preview.fav.tip": "Ajouter/retirer des favoris",
+        "preview.export.tip": "Exporter ce prompt vers un fichier",
+        "generator.suggest.tip": "Auto-détecter catégorie et fonction depuis la description",
+        "generator.options.tip": "Afficher/masquer les options assistées",
+        "generator.task.tip": "Type de travail demandé (plusieurs choix possibles)",
+        "generator.format.tip": "Format de sortie souhaité",
+        "generator.detail.tip": "Niveau de détail de la réponse",
+        "generator.audience.tip": "Public cible de la réponse",
+        "generator.constraints.tip": "Contraintes à appliquer (plusieurs choix possibles)",
+        "generator.clear_checks.tip": "Décoche toutes les cases assistées (les listes déroulantes sont conservées)",
+        "generator.reset.tip": "Réinitialise toutes les options assistées (le texte libre est conservé)",
         "header.data": "Données",
         "filter.llm": "LLM :",
         "filter.function": "Fonction :",
@@ -58,6 +75,21 @@ _CATALOG: dict[str, dict[str, str]] = {
         "center.prompts": "Prompts",
         "preview.variables": "Variables",
         "preview.no_variables": "Aucune variable requise",
+        "sidebar.all_prompts": 'Tous les prompts  ({count})',
+        "preview.placeholder": 'Le contenu du prompt apparaîtra ici…',
+        "preview.tab": 'Aperçu',
+        "generator.tab": 'Générateur',
+        "generator.preview_placeholder": 'Le prompt généré apparaîtra ici...',
+        "status.load_errors": '⚠ {count} erreur(s) de chargement',
+        "status.showing": 'affichés {visible}',
+        "status.prompts": "{count} prompts",
+        "status.variants": "{count} variantes",
+        "status.categories": "{count} catégories",
+        "status.llms": "{count} LLMs",
+        "dialog.file.all": 'Tous les fichiers (*)',
+        "dialog.file.manifest_json": 'Manifeste (*.json);;Tous les fichiers (*)',
+        "dialog.file.import": 'PromptForge (*.md *.json);;Markdown (*.md);;JSON natif (*.json);;Tous les fichiers (*)',
+        "preview.var_placeholder": "Entrer {var}...",
         "preview.generate": "Générer",
         "preview.edit": "Éditer",
         "preview.copy": "Copier",
@@ -230,6 +262,22 @@ _CATALOG: dict[str, dict[str, str]] = {
         "import.error": "Import error, nothing was written",
         "example.added": "Original example added (removable, no private data).",
         "header.new_prompt": "+ New Prompt",
+        "header.new_prompt.tip": 'Create a new prompt (Ctrl+N)',
+        "header.data.tip": 'Import, backup, restore, validate',
+        "preview.generate.tip": "Generate prompt with variables",
+        "preview.edit.tip": "Edit this prompt (Ctrl+E)",
+        "preview.copy.tip": "Copy prompt text to clipboard",
+        "preview.fav.tip": "Toggle favorite",
+        "preview.export.tip": "Export this prompt to a file",
+        "generator.suggest.tip": "Auto-detect category & function from description",
+        "generator.options.tip": "Show/hide assisted options",
+        "generator.task.tip": "Type of work requested (multiple choices allowed)",
+        "generator.format.tip": "Desired output format",
+        "generator.detail.tip": "Level of detail in the response",
+        "generator.audience.tip": "Target audience for the response",
+        "generator.constraints.tip": "Constraints to apply (multiple choices allowed)",
+        "generator.clear_checks.tip": "Uncheck assisted checkboxes (dropdown selections are kept)",
+        "generator.reset.tip": "Reset all assisted options (free text is preserved)",
         "header.data": "Data",
         "filter.llm": "LLM:",
         "filter.function": "Function:",
@@ -242,6 +290,21 @@ _CATALOG: dict[str, dict[str, str]] = {
         "center.prompts": "Prompts",
         "preview.variables": "Variables",
         "preview.no_variables": "No variables required",
+        "sidebar.all_prompts": 'All prompts  ({count})',
+        "preview.placeholder": 'Prompt content will appear here…',
+        "preview.tab": 'Preview',
+        "generator.tab": 'Generator',
+        "generator.preview_placeholder": 'Generated prompt will appear here...',
+        "status.load_errors": '⚠ {count} load error(s)',
+        "status.showing": 'showing {visible}',
+        "status.prompts": "{count} prompts",
+        "status.variants": "{count} variants",
+        "status.categories": "{count} categories",
+        "status.llms": "{count} LLMs",
+        "dialog.file.all": 'All files (*)',
+        "dialog.file.manifest_json": 'Manifest (*.json);;All files (*)',
+        "dialog.file.import": 'PromptForge (*.md *.json);;Markdown (*.md);;Native JSON (*.json);;All files (*)',
+        "preview.var_placeholder": "Enter {var}...",
         "preview.generate": "Generate",
         "preview.edit": "Edit",
         "preview.copy": "Copy",
@@ -394,8 +457,16 @@ def _pref_file() -> Path:
     return Path(base) / "language.json"
 
 
-def get_language() -> str:
-    """Current language; unknown/missing/invalid falls back to DEFAULT_LANGUAGE."""
+_CACHED_LANGUAGE: str | None = None
+
+
+def _state_module():
+    """Return canonical i18n module so reloads/stale refs share one cache."""
+    mod = sys.modules.get("promptforge.i18n")
+    return mod if mod is not None else sys.modules.get(__name__)
+
+
+def _read_language_from_disk() -> str:
     f = _pref_file()
     try:
         if f.is_file():
@@ -407,8 +478,37 @@ def get_language() -> str:
     return DEFAULT_LANGUAGE
 
 
-def set_language(lang: str) -> str:
-    """Persist a supported language; unknown → DEFAULT_LANGUAGE. Returns effective."""
+def get_language() -> str:
+    """Current language; unknown/missing/invalid falls back to DEFAULT_LANGUAGE."""
+    global _CACHED_LANGUAGE
+    mod = _state_module()
+    cached = getattr(mod, "_CACHED_LANGUAGE", None) if mod is not None else _CACHED_LANGUAGE
+    if cached is None:
+        cached = _read_language_from_disk()
+        if mod is not None:
+            mod._CACHED_LANGUAGE = cached
+        _CACHED_LANGUAGE = cached
+    return cached
+
+
+def reload_language() -> str:
+    """Reload language preference from disk (used by tests/startup)."""
+    global _CACHED_LANGUAGE
+    mod = _state_module()
+    lang = _read_language_from_disk()
+    if mod is not None:
+        mod._CACHED_LANGUAGE = lang
+    _CACHED_LANGUAGE = lang
+    return lang
+
+
+def set_language(lang: str, *, apply_runtime: bool = True) -> str:
+    """Persist a supported language; unknown -> DEFAULT_LANGUAGE. Returns effective.
+
+    When apply_runtime is False, the preference is saved for next launch but the
+    current process keeps using the already-cached language (prevents mixed UI).
+    """
+    global _CACHED_LANGUAGE
     lang = (lang or "").strip().lower()
     effective = lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
     f = _pref_file()
@@ -420,11 +520,16 @@ def set_language(lang: str) -> str:
     except OSError:
         # preference is best-effort; never block app on pref write
         pass
+    if apply_runtime:
+        mod = _state_module()
+        if mod is not None:
+            mod._CACHED_LANGUAGE = effective
+        _CACHED_LANGUAGE = effective
     return effective
 
 
 def t(key: str, lang: str | None = None) -> str:
-    """Translate `key`; missing key returns the key; unknown lang → default."""
+    """Translate `key`; missing key returns the key; unknown lang -> default."""
     language = (lang or get_language())
     if language not in SUPPORTED_LANGUAGES:
         language = DEFAULT_LANGUAGE

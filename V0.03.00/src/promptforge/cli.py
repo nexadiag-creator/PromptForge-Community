@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,28 @@ from promptforge.core.models import LLM_CHOICES, Prompt
 from promptforge.generator import LEVELS, generate
 
 console = Console()
+
+
+def _silence_broken_pipe() -> None:
+    """Prevent Python/Rich from emitting a noisy traceback on closed pipes."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            continue
+        try:
+            stream.flush()
+        except Exception:
+            pass
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, 1)
+        os.close(devnull)
+    except Exception:
+        pass
+    try:
+        sys.stdout = None  # type: ignore[assignment]
+    except Exception:
+        pass
 
 
 def _resolve_category_ids(library: PromptLibrary, value: str | None) -> list[str] | None:
@@ -79,12 +102,13 @@ def cmd_list(args: argparse.Namespace) -> None:
         title=f"PromptForge — {lib.total_prompts} prompts",
         box=box.ROUNDED,
         header_style="bold cyan",
+        expand=True,
     )
-    table.add_column("Title", style="white", no_wrap=True)
-    table.add_column("Category", style="dim")
-    table.add_column("Function", style="dim")
-    table.add_column("LLMs", style="blue")
-    table.add_column("Variants", justify="right", style="green")
+    table.add_column("Title", style="white", overflow="ellipsis", ratio=4, min_width=16)
+    table.add_column("Category", style="dim", no_wrap=True, min_width=8)
+    table.add_column("Function", style="dim", no_wrap=True, min_width=8)
+    table.add_column("LLMs", style="blue", overflow="ellipsis", ratio=2, min_width=8)
+    table.add_column("Variants", justify="right", style="green", no_wrap=True, min_width=3)
 
     for cid in cat_ids:
         prompts = lib.filter(category=cid, function=function, llm=llm)
@@ -109,6 +133,7 @@ def cmd_show(args: argparse.Namespace) -> None:
             _render_prompt(p, args.llm, show_source=True)
         else:
             console.print(f"[red]Prompt '{_esc(args.id or '')}' not found.[/]")
+            sys.exit(1)
         return
 
     prompts = lib.filter(category=args.category, llm=args.llm)
@@ -129,11 +154,11 @@ def cmd_search(args: argparse.Namespace) -> None:
         return
 
     console.print(f"[bold]{len(results)}[/] result(s) for [cyan]'{_esc(args.query)}'[/]\n")
-    table = Table(box=box.SIMPLE, header_style="bold")
-    table.add_column("ID", style="dim", no_wrap=True)
-    table.add_column("Title", style="white")
-    table.add_column("Category", style="dim")
-    table.add_column("Function", style="dim")
+    table = Table(box=box.SIMPLE, header_style="bold", expand=True)
+    table.add_column("ID", style="dim", no_wrap=True, min_width=8)
+    table.add_column("Title", style="white", overflow="ellipsis", ratio=4, min_width=16)
+    table.add_column("Category", style="dim", no_wrap=True, min_width=8)
+    table.add_column("Function", style="dim", no_wrap=True, min_width=8)
     for p in results:
         table.add_row(_esc(p.id), _esc(p.title), _esc(p.category), _esc(p.function))
     console.print(table)
@@ -599,7 +624,19 @@ def main() -> None:
         "generate": cmd_generate,
         "interactive": cmd_interactive,
     }
-    dispatch[args.command](args)
+    try:
+        dispatch[args.command](args)
+    except BrokenPipeError:
+        # Downstream pipe closed early (e.g. `promptforge list | head`).
+        # Exit quietly without traceback.
+        _silence_broken_pipe()
+        raise SystemExit(1) from None
+    except OSError as e:
+        # Windows may raise OSError(errno=22) on broken pipe.
+        if getattr(e, "errno", None) in (22, 32):
+            _silence_broken_pipe()
+            raise SystemExit(1) from None
+        raise
 
 
 if __name__ == "__main__":

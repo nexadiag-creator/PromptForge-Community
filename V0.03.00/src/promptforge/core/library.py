@@ -15,6 +15,7 @@ from promptforge.core.models import (
     Prompt,
 )
 from promptforge.core.paths import ensure_dir, user_data_dir
+from promptforge.core.templating import fold_search as _fold_search
 from promptforge.core.winnames import is_windows_reserved_name
 
 logger = logging.getLogger(__name__)
@@ -150,9 +151,7 @@ def _strip_combining_marks(text: str) -> str:
     return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
 
 
-def _fold_search(text: str) -> str:
-    """Case/diacritic-insensitive form for search matching; preserves Unicode scripts."""
-    return _strip_combining_marks(text).casefold()
+# _fold_search imported from promptforge.core.templating
 
 
 def _slugify(value: str, *, field: str, fold_spaces: bool = True) -> str:
@@ -586,6 +585,7 @@ class PromptLibrary:
                 or sq in _fold_search(p.context)
                 or any(sq in _fold_search(v.prompt) for v in p.variants.values())
             ]
+
         return results
 
     def stats(self) -> dict[str, int]:

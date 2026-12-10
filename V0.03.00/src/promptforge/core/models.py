@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 
 LLM_CHOICES = [
@@ -66,17 +65,15 @@ class Prompt:
         return None
 
     def detect_variables(self, llm_key: str | None = None) -> list[str]:
+        from promptforge.core.templating import extract_variables
+
         vars_set: set[str] = set()
-        pattern = r"\{\{([^{}]+)\}\}"
         if llm_key and llm_key in self.variants:
-            vars_set |= {name.strip() for name in re.findall(pattern, self.variants[llm_key].prompt)}
-            # Inclure également les variables du system_prompt de cette variante
-            if self.variants[llm_key].system_prompt:
-                vars_set |= {name.strip() for name in re.findall(pattern, self.variants[llm_key].system_prompt)}
+            v = self.variants[llm_key]
+            vars_set.update(extract_variables(v.prompt))
+            vars_set.update(extract_variables(v.system_prompt))
         else:
             for v in self.variants.values():
-                vars_set |= {name.strip() for name in re.findall(pattern, v.prompt)}
-                # Inclure également les variables du system_prompt de chaque variante
-                if v.system_prompt:
-                    vars_set |= {name.strip() for name in re.findall(pattern, v.system_prompt)}
-        return sorted(name for name in vars_set if name)
+                vars_set.update(extract_variables(v.prompt))
+                vars_set.update(extract_variables(v.system_prompt))
+        return sorted(vars_set)
