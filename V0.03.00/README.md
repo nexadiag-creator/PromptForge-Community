@@ -100,7 +100,7 @@ v0.3.1 is published as a **GitHub pre-release**, not stable/latest.
 
 Reported evidence includes Linux and Windows CI success (8/8 jobs per run, 2 runs) on PR #14 and on `main` after merge, local automated installer qualification (silent install, CLI version/redirection, first-prompt CLI creation, GUI offscreen smoke, upgrade over v0.3.0 preserving isolated data and same ARP key, silent uninstall preserving isolated data), and manual owner qualification.
 
-**Not tested or not claimed:** SmartScreen behavior during browser download, Windows Sandbox, full administrator/enterprise qualification, full DPI scaling certification at 125%/150%, Authenticode signing, macOS/Linux packaging, and PyPI publication. WinGet 0.3.1 is not available.
+**Not tested or not claimed:** Windows Sandbox, full administrator/enterprise qualification, full DPI scaling certification at 125%/150%, Authenticode signing, macOS/Linux packaging, and PyPI publication. SmartScreen: the installer is unsigned. One external tester on Windows 11 (Chrome download) reported no warning at download and a Microsoft Defender SmartScreen warning at launch, with the publisher shown as unknown and a "Run anyway" option. Single observation, not a full matrix. Verify the SHA-256 before running. WinGet 0.3.1 is not available.
 
 See:
 - [v0.3.1 release notes](RELEASE_NOTES_0.3.1.md)

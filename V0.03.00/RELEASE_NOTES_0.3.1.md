@@ -19,7 +19,7 @@ v0.3.1 is a hardening/QA-fix release for issues reported after v0.3.0.
 - PR #14 CI before merge: 8/8 jobs green (Linux/Windows, Python 3.11/3.12, 2 runs).
 
 ## Limits / not claimed
-- **Not signed.** SmartScreen not observed.
+- SmartScreen: the installer is unsigned. One external tester on Windows 11 (Chrome download) reported no warning at download and a Microsoft Defender SmartScreen warning at launch, with the publisher shown as unknown and a "Run anyway" option. Single observation, not a full matrix. Verify the SHA-256 before running.
 - **Windows 10 and 11:** external QA reported v0.3.0 issues on Windows 11; v0.3.1 real-machine install/first-run/functional qualification is **not completed** by this prep PR.
 - No WinGet publication/indexing (manifest winget PR remains separate and blocked until real installer is published with matching SHA256).
 - No PyPI publication.
