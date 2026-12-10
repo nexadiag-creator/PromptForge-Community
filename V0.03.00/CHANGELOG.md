@@ -11,7 +11,7 @@
   - Build: CLI PyInstaller bundle excludes PySide6/shiboken6/PIL (packaging size reduction; functional qualification required).
   - CI: Python 3.11/3.12 matrix on Linux/Windows, job timeouts, setuptools upgrade before pip-audit.
 - Validation (verified): local full suite `271 passed, 4 skipped, 76.78%` (Python 3.12.10, Windows, QT offscreen, isolated temp dirs); ruff/mypy/compileall PASS; PR #14 CI green (8/8 jobs, 2 runs) before squash merge.
-- Limits (not claimed): installer not signed; SmartScreen not observed; Windows 10/11 external QA reported for v0.3.0 issues but v0.3.1 installer real-machine qualification not completed in this PR; no WinGet publication/indexing; no PyPI.
+- Limits (not claimed): installer not signed; SmartScreen warning observed once at launch by external tester (Chrome/Windows 11, single observation; no full matrix); Windows 10/11 external QA reported for v0.3.0 issues but v0.3.1 installer real-machine qualification not completed in this PR; no WinGet publication/indexing; no PyPI.
 
 
 ## [0.3.0] - 2026-12-07 (GitHub pre-release, not latest/stable)
@@ -20,7 +20,7 @@
 - Installer SHA-256: `CF6256AEDEEF38FFF12869AC53C9BE8D828D9F6F80F468F0DD268C0C7DD84FC2`.
 - Local validation reported: `winget validate` + `winget install --manifest` OK (hash verified, ARP matched ProductCode); Defender local scan no detection.
 - WinGet manifest submission: PR microsoft/winget-pkgs #499099 **open/in validation** (not indexed/available).
-- Not tested: SmartScreen on browser download, Windows Sandbox, full admin qualification. CLI not added to PATH by installer (known limitation).
+- Not tested: Windows Sandbox, full admin qualification. CLI not added to PATH by installer (known limitation).
 - No PyPI publication. v0.2.1 remains the previous Python wheel/sdist release line.
 
 ## [0.3.0rc1] - 2026-12-07 (GitHub pre-release, published)

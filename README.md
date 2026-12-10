@@ -14,6 +14,8 @@ A free, local-first workspace to create, organize, refine, and reuse your own pr
 
 *Screenshot of the v0.3.0 interface captured with synthetic demo data only. v0.3.1 does not change the layout. No prompts are bundled with the package.*
 
+[Independent Windows 11 QA evidence (tester-measured, requested by the maintainer)](docs/qa/v0.3.1-windows11/README.md).
+
 ## Get PromptForge
 
 **Recommended for Windows desktop:** v0.3.1 pre-release Windows installer.  
@@ -169,7 +171,7 @@ python -m pip install -e ".[gui]"
 
 - **Python:** 3.11 and 3.12 are the documented target versions. Other versions are not validated.
 - **Windows:** v0.3.1 pre-release installer available; unsigned. Windows 10 usage has been reported. Windows 11 has not been tested.
-- **Not fully qualified:** SmartScreen behavior during browser download, Windows Sandbox, and full administrator-mode qualification.
+- **Not fully qualified:** Windows Sandbox and full administrator-mode qualification. SmartScreen: the installer is unsigned. One external tester on Windows 11 (Chrome download) reported no warning at download and a Microsoft Defender SmartScreen warning at launch, with the publisher shown as unknown and a "Run anyway" option. Single observation, not a full matrix. Verify the SHA-256 before running.
 - **Linux:** CI and Qt offscreen tests. The desktop GUI may require system Qt libraries, such as `libegl1` and `libgl1` on Debian/Ubuntu.
 - **macOS:** not demonstrated or qualified.
 - **Windows installer CLI PATH:** the `promptforge` command is not added to PATH.
@@ -191,7 +193,7 @@ python -m pip install -e ".[gui]"
 
 **Does it work offline?** The application is designed for local use after installation. Downloading packages and dependencies requires internet access.
 
-**Is the Windows installer signed?** No. It is unsigned, so SmartScreen may warn. Verify the source and SHA-256 before running it. If you are unsure, do not run it.
+**Is the Windows installer signed?** No. It is unsigned. One external tester on Windows 11 (Chrome download) reported no warning at download and a Microsoft Defender SmartScreen warning at launch, with the publisher shown as unknown and a "Run anyway" option. Single observation, not a full matrix. Verify the SHA-256 before running. If you are unsure, do not run it.
 
 **Is WinGet available?** Not yet. The manifest is under validation ([PR #499099](https://github.com/microsoft/winget-pkgs/pull/499099)); it is not indexed until the submission is merged.
 
