@@ -170,7 +170,7 @@ python -m pip install -e ".[gui]"
 ## Compatibility and limits
 
 - **Python:** 3.11 and 3.12 are the documented target versions. Other versions are not validated.
-- **Windows:** v0.3.1 pre-release installer available; unsigned. Windows 10 usage has been reported. Windows 11 has not been tested.
+- **Windows:** v0.3.1 pre-release installer available; unsigned. Windows 10 usage has been reported. Windows 11: limited external testing completed by Mohamed Abdessalem Bal ([see QA evidence](docs/qa/v0.3.1-windows11/README.md)); full real-machine qualification is not complete.
 - **Not fully qualified:** Windows Sandbox and full administrator-mode qualification. SmartScreen: the installer is unsigned. One external tester on Windows 11 (Chrome download) reported no warning at download and a Microsoft Defender SmartScreen warning at launch, with the publisher shown as unknown and a "Run anyway" option. Single observation, not a full matrix. Verify the SHA-256 before running.
 - **Linux:** CI and Qt offscreen tests. The desktop GUI may require system Qt libraries, such as `libegl1` and `libgl1` on Debian/Ubuntu.
 - **macOS:** not demonstrated or qualified.
