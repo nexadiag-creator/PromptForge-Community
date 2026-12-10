@@ -138,7 +138,7 @@ class GeneratorUIMixin(_GeneratorHost):
         act_row = QHBoxLayout()
         act_row.setSpacing(6)
         suggest_btn = QPushButton(t("generator.auto_suggest"))
-        suggest_btn.setToolTip("Auto-detect category & function from description")
+        suggest_btn.setToolTip(t("generator.suggest.tip"))
         suggest_btn.clicked.connect(self._gen_suggest)
         self._btn_secondary(suggest_btn)
         act_row.addWidget(suggest_btn)
@@ -155,7 +155,7 @@ class GeneratorUIMixin(_GeneratorHost):
         act_row.addWidget(self.gen_save_btn)
         self.gen_preview = QTextEdit()
         self.gen_preview.setReadOnly(True)
-        self.gen_preview.setPlaceholderText("Generated prompt will appear here...")
+        self.gen_preview.setPlaceholderText(t("generator.preview_placeholder"))
         gen_layout.addWidget(self.gen_preview, stretch=1)
 
         gen_scroll.setWidget(gen_inner)
@@ -173,7 +173,7 @@ class GeneratorUIMixin(_GeneratorHost):
         act_bar_layout.addWidget(self.gen_save_btn)
         gen_outer.addWidget(act_bar)
 
-        self.right_tabs.addTab(gen_tab, "Generator")
+        self.right_tabs.addTab(gen_tab, t("generator.tab"))
 
     def _build_generator_options(self, parent_layout: QVBoxLayout) -> None:
         """Optional assisted choices (no dependency, keyboard-accessible)."""
@@ -193,7 +193,7 @@ class GeneratorUIMixin(_GeneratorHost):
         self._opt_label = _opt_label
         _opts_title = ("Options assistées (optionnel)" if _lang == 'fr' else "Assisted options (optional)")
         self.gen_options_toggle = QPushButton("▶ " + _opts_title)
-        self.gen_options_toggle.setToolTip("Afficher/masquer les options assistées" if _lang == 'fr' else "Show/hide assisted options")
+        self.gen_options_toggle.setToolTip(t("generator.options.tip"))
         self.gen_options_toggle.setCheckable(True)
         self.gen_options_toggle.setChecked(False)
         self.gen_options_toggle.setFlat(True)
@@ -216,7 +216,7 @@ class GeneratorUIMixin(_GeneratorHost):
         top.setHorizontalSpacing(8)
         top.setVerticalSpacing(2)
         _lbl_task = QLabel("Tâche" if _lang == 'fr' else "Task")
-        _lbl_task.setToolTip("Type de travail demandé (plusieurs choix possibles)" if _lang == 'fr' else "Type of work requested (multiple choices allowed)")
+        _lbl_task.setToolTip(t("generator.task.tip"))
         top.addWidget(_lbl_task, 0, 0)
         task_grid = QGridLayout()
         task_grid.setHorizontalSpacing(10)
@@ -231,7 +231,7 @@ class GeneratorUIMixin(_GeneratorHost):
         top.addLayout(task_grid, 0, 1, 1, 5)
 
         _lbl_fmt = QLabel("Format")
-        _lbl_fmt.setToolTip("Format de sortie souhaité" if _lang == 'fr' else "Desired output format")
+        _lbl_fmt.setToolTip(t("generator.format.tip"))
         top.addWidget(_lbl_fmt, 1, 0)
         self.gen_format = QComboBox()
         self.gen_format.addItem("(aucun)" if _lang == "fr" else "(none)", "")
@@ -241,7 +241,7 @@ class GeneratorUIMixin(_GeneratorHost):
         top.addWidget(self.gen_format, 1, 1)
 
         _lbl_detail = QLabel("Détail" if _lang == 'fr' else "Detail")
-        _lbl_detail.setToolTip("Niveau de détail de la réponse" if _lang == 'fr' else "Level of detail in the response")
+        _lbl_detail.setToolTip(t("generator.detail.tip"))
         top.addWidget(_lbl_detail, 1, 2)
         self.gen_detail = QComboBox()
         self.gen_detail.addItem("(aucun)" if _lang == "fr" else "(none)", "")
@@ -251,7 +251,7 @@ class GeneratorUIMixin(_GeneratorHost):
         top.addWidget(self.gen_detail, 1, 3)
 
         _lbl_aud = QLabel("Public" if _lang == 'fr' else "Audience")
-        _lbl_aud.setToolTip("Public cible de la réponse" if _lang == 'fr' else "Target audience for the response")
+        _lbl_aud.setToolTip(t("generator.audience.tip"))
         top.addWidget(_lbl_aud, 1, 4)
         self.gen_audience = QComboBox()
         self.gen_audience.addItem("(aucun)" if _lang == "fr" else "(none)", "")
@@ -263,7 +263,7 @@ class GeneratorUIMixin(_GeneratorHost):
 
         # Constraints (multi) - compact grid (uses width, not height)
         _lbl_cons = QLabel("Contraintes" if _lang == 'fr' else "Constraints")
-        _lbl_cons.setToolTip("Contraintes à appliquer (plusieurs choix possibles)" if _lang == 'fr' else "Constraints to apply (multiple choices allowed)")
+        _lbl_cons.setToolTip(t("generator.constraints.tip"))
         v.addWidget(_lbl_cons)
         cg = QGridLayout()
         cg.setHorizontalSpacing(10)
@@ -284,11 +284,11 @@ class GeneratorUIMixin(_GeneratorHost):
         self.gen_choices_summary.setWordWrap(True)
         footer.addWidget(self.gen_choices_summary, stretch=1)
         clear_btn = QPushButton("Tout désélectionner" if _lang == 'fr' else "Clear selections")
-        clear_btn.setToolTip("Décoche toutes les cases assistées (les listes déroulantes sont conservées)" if _lang == 'fr' else "Uncheck assisted checkboxes (dropdown selections are kept)")
+        clear_btn.setToolTip(t("generator.clear_checks.tip"))
         clear_btn.clicked.connect(self._clear_generator_selections)
         footer.addWidget(clear_btn)
         reset = QPushButton("Réinitialiser" if _lang == 'fr' else "Reset")
-        reset.setToolTip("Réinitialise toutes les options assistées (le texte libre est conservé)" if _lang == 'fr' else "Reset all assisted options (free text is preserved)")
+        reset.setToolTip(t("generator.reset.tip"))
         reset.clicked.connect(self._reset_generator_options)
         footer.addWidget(reset)
         v.addLayout(footer)

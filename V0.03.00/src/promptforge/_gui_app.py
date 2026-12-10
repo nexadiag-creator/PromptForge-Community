@@ -115,6 +115,10 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         # the type checker knows their types and the hasattr() guards stay valid.
         self._watcher: QFileSystemWatcher | None = None
         self._debounce_timer: QTimer | None = None
+        self._search_debounce_timer = QTimer(self)
+        self._search_debounce_timer.setSingleShot(True)
+        self._search_debounce_timer.setInterval(150)
+        self._search_debounce_timer.timeout.connect(self._refresh)
 
         data_dir = ensure_dir(user_data_dir())
         self.favs_file = data_dir / "favorites.json"
@@ -190,7 +194,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(t("search.placeholder") + "  (Ctrl+K)")
-        self.search_input.textChanged.connect(self._refresh)
+        self.search_input.textChanged.connect(self._schedule_refresh)
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMinimumWidth(120)
         self.search_input.setMaximumWidth(420)
@@ -198,7 +202,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
 
         self.tags_input = QLineEdit()
         self.tags_input.setPlaceholderText(t("tags.placeholder"))
-        self.tags_input.textChanged.connect(self._refresh)
+        self.tags_input.textChanged.connect(self._schedule_refresh)
         self.tags_input.setClearButtonEnabled(True)
         self.tags_input.setMinimumWidth(80)
         self.tags_input.setMaximumWidth(160)
@@ -217,19 +221,19 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         self.fn_filter.addItem(t("filter.all_functions"), "")
         self.fn_filter.currentIndexChanged.connect(self._refresh)
         self.fn_filter.setMinimumWidth(90)
-        self.fn_filter.setMaximumWidth(140)
+        self.fn_filter.setMaximumWidth(180)
         hl.addWidget(self.fn_filter)
 
         hl.addStretch()
 
         new_btn = QPushButton(t("header.new_prompt"))
-        new_btn.setToolTip("Create a new prompt (Ctrl+N)")
+        new_btn.setToolTip(t("header.new_prompt.tip"))
         new_btn.clicked.connect(self._new_prompt)
         self._btn_primary(new_btn, self._pal.green)
         hl.addWidget(new_btn)
 
         data_btn = QPushButton(t("header.data"))
-        data_btn.setToolTip("Import, backup, restore, validate")
+        data_btn.setToolTip(t("header.data.tip"))
         data_menu = QMenu(self)
         data_menu.addAction(t("menu.import"), self._import_gui)
         data_menu.addAction(t("menu.backup"), self._backup_gui)
@@ -581,6 +585,10 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
 
     # ── Prompt Management ────────────────────────────────────
 
+    def _schedule_refresh(self, *_args: object) -> None:
+        """Debounce search/tags refresh to keep typing responsive on large libraries."""
+        self._search_debounce_timer.start()
+
     def _refresh_after_change(self) -> None:
         """Reload the view and (re)install the watcher for fresh libraries."""
         self._refresh()
@@ -763,7 +771,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         """Import a Markdown or native-JSON file, reusing the safe core (no silent loss)."""
         from promptforge.core.library import PromptValidationError
         path, _ = QFileDialog.getOpenFileName(
-            self, t("import.title"), "", "PromptForge (*.md *.json);;Markdown (*.md);;JSON natif (*.json);;Tous (*)"
+            self, t("import.title"), "", t("dialog.file.import")
         )
         if not path:
             return
@@ -825,7 +833,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
     def _restore_gui(self) -> None:
         """Restore a backup after explicit confirmation; reuse safe restore_library."""
         from promptforge.core.library import PromptValidationError
-        backup_dir, _ = QFileDialog.getOpenFileName(self, t("restore.pick_title"), "", "Manifeste (*.json);;Tous (*)")
+        backup_dir, _ = QFileDialog.getOpenFileName(self, t("restore.pick_title"), "", t("dialog.file.manifest_json"))
         if not backup_dir:
             return
         backup = Path(backup_dir).parent  # restore from backup root (containing manifest/prompts)
@@ -912,7 +920,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         """Persist the language preference; applied on next launch."""
         from promptforge.i18n import set_language
 
-        set_language(lang)
+        set_language(lang, apply_runtime=False)
         QMessageBox.information(self, t("prefs.title"), t("prefs.restart"))
 
     # ── Data ──────────────────────────────────────────────────
@@ -993,16 +1001,16 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         s = self.library.stats()
         errs = getattr(self.library, '_load_errors', [])
         parts = [
-            f"{s['total_prompts']} prompts",
-            f"{s['total_variants']} variants",
-            f"{s['categories']} categories",
-            f"{s['llms']} LLMs",
+            t("status.prompts").format(count=s['total_prompts']),
+            t("status.variants").format(count=s['total_variants']),
+            t("status.categories").format(count=s['categories']),
+            t("status.llms").format(count=s['llms']),
         ]
         if errs:
-            parts.append(f"⚠ {len(errs)} load error(s)")
+            parts.append(t("status.load_errors").format(count=len(errs)))
         self._style_status_bar(bool(errs))
         visible = len(getattr(self, "_visible_prompts", []))
-        msg = "  ·  ".join(parts) + f"  |  showing {visible}"
+        msg = "  ·  ".join(parts) + "  |  " + t("status.showing").format(visible=visible)
         self.statusBar().showMessage(msg)
         # Update category combo (canonical selector; tests rely on it)
         self.cat_combo.blockSignals(True)
@@ -1021,7 +1029,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             self.category_list.blockSignals(True)
             self.category_list.clear()
             # "All" entry
-            all_item = QListWidgetItem(f"All prompts  ({s['total_prompts']})")
+            all_item = QListWidgetItem(t("sidebar.all_prompts").format(count=s['total_prompts']))
             all_item.setData(Qt.ItemDataRole.UserRole, "")
             self.category_list.addItem(all_item)
             cat_counts: dict[str, int] = {}
@@ -1126,23 +1134,13 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             if self.current_preview_llm
             else set()
         )
-        if self.current_preview_llm:
-            variant = self.current_prompt.variants.get(self.current_preview_llm)
-            if variant:
-                detected |= {
-                    name.strip()
-                    for name in re.findall(r"\{\{([^{}]+)\}\}", variant.prompt)
-                    if name.strip()
-                }
         vars_needed = sorted(detected | set(self.current_prompt.variables))
         if vars_needed:
             for i, var in enumerate(vars_needed):
                 lbl = QLabel(f"{var.replace('_', ' ').lower()}")
                 lbl.setStyleSheet(f"color:{self._pal.text_dim}; font-size:11px;")
                 inp = QLineEdit()
-                inp.setPlaceholderText(f"Enter {var.replace('_', ' ').lower()}...")
-                if var in ("PROJECT_NAME", "PROJECT"):
-                    inp.setPlaceholderText("Project name...")
+                inp.setPlaceholderText(t("preview.var_placeholder").format(var=var.replace('_', ' ').lower()))
                 # Restore previously saved value
                 if var in self._saved_var_values:
                     inp.setText(self._saved_var_values[var])
@@ -1197,16 +1195,17 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         variant = self.current_prompt.variants.get(self.current_preview_llm) or self.current_prompt.best_variant(self.current_llm or None)
         if not variant:
             return
+        from promptforge.core.templating import render_template, unresolved_variables
+
         values = self._gather_values()
-        text = variant.prompt
-        for key, val in values.items():
-            text = text.replace(f"{{{{{key}}}}}", val)
+        rendered_prompt = render_template(variant.prompt, values)
+        rendered_system = render_template(variant.system_prompt or "", values)
+        if (variant.system_prompt or "").strip():
+            text = f"[System prompt]\n{rendered_system}\n\n[Prompt]\n{rendered_prompt}"
+        else:
+            text = rendered_prompt
         self.preview.setPlainText(text)
-        unresolved = sorted({
-            name.strip()
-            for name in re.findall(r"\{\{([^{}]+)\}\}", text)
-            if name.strip()
-        })
+        unresolved = unresolved_variables(text)
         if unresolved:
             self.statusBar().showMessage(t("status.unresolved").format(vars=", ".join(unresolved)))
         else:
@@ -1282,7 +1281,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
 
         self.preview = QTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("Prompt content will appear here…")
+        self.preview.setPlaceholderText(t("preview.placeholder"))
         pt_layout.addWidget(self.preview, stretch=3)
 
         self.vars_group = QGroupBox(t("preview.variables"))
@@ -1294,35 +1293,35 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
         btn_row.setSpacing(6)
         self.generate_btn = QPushButton(t("preview.generate"))
         self.generate_btn.clicked.connect(self._generate)
-        self.generate_btn.setToolTip("Générer le prompt avec les variables" if get_language() == 'fr' else "Generate prompt with variables")
+        self.generate_btn.setToolTip(t("preview.generate.tip"))
         self._btn_primary(self.generate_btn)
         btn_row.addWidget(self.generate_btn)
 
         self.edit_btn = QPushButton(t("preview.edit"))
-        self.edit_btn.setToolTip("Edit this prompt (Ctrl+E)")
+        self.edit_btn.setToolTip(t("preview.edit.tip"))
         self.edit_btn.clicked.connect(lambda: self._edit_prompt())
         self.edit_btn.setEnabled(False)
         btn_row.addWidget(self.edit_btn)
 
         self.copy_btn = QPushButton(t("preview.copy"))
-        self.copy_btn.setToolTip("Copy prompt text to clipboard")
+        self.copy_btn.setToolTip(t("preview.copy.tip"))
         self.copy_btn.clicked.connect(self._copy)
         btn_row.addWidget(self.copy_btn)
 
         self.fav_btn = QPushButton(t("preview.favorite"))
-        self.fav_btn.setToolTip("Toggle favorite")
+        self.fav_btn.setToolTip(t("preview.fav.tip"))
         self.fav_btn.clicked.connect(self._toggle_current_fav)
         self.fav_btn.setEnabled(False)
         btn_row.addWidget(self.fav_btn)
 
         self.export_btn = QPushButton(t("preview.export"))
-        self.export_btn.setToolTip("Export this prompt to a file")
+        self.export_btn.setToolTip(t("preview.export.tip"))
         self.export_btn.clicked.connect(self._export_prompt)
         self.export_btn.setEnabled(False)
         btn_row.addWidget(self.export_btn)
 
         pt_layout.addLayout(btn_row)
-        self.right_tabs.addTab(preview_tab, "Preview")
+        self.right_tabs.addTab(preview_tab, t("preview.tab"))
 
 
 

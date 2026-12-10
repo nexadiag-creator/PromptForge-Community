@@ -346,8 +346,8 @@ def _suggest_id(title: str) -> str:
 
 def _detect_variables(text: str) -> list[str]:
     """Detect {{PLACEHOLDER}} variables, including Unicode and punctuation."""
-    names = {name.strip() for name in re.findall(r"\{\{([^{}]+)\}\}", text)}
-    return sorted(name for name in names if name)
+    from promptforge.core.templating import extract_variables
+    return extract_variables(text)
 
 
 # ── Public API ─────────────────────────────────────────────────
