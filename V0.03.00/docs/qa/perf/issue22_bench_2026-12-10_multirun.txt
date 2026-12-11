@@ -1,0 +1,48 @@
+# Bench search - Issue #22 (local qualification evidence, multi-run)
+
+Date: 2026-12-10
+Branch/worktree AFTER: work/community-consolidation (local, uncommitted)
+Branch/worktree BEFORE: origin/main@8bb6c81 (detached temp worktree, removed after run)
+Script: V0.03.00/scripts/bench_search.py (same script used for both sides)
+Command: python scripts/bench_search.py --sizes 100,1000,10000 --rounds 30 --mode memory
+Mode: memory (in-memory Prompt objects; no disk I/O in measured path)
+Queries: audit, sécurité, code, inexistant, optimisation (5 queries/sample)
+Rounds: 30 per size per run; warmup 1 pass excluded
+Runs: 3 per side (same machine/session, sequential)
+Python: 3.13.2 (OpenCodeTools dev-venv), Platform: win32
+Data: synthetic, generated in-script
+
+## AFTER (current worktree)
+=== RUN 1 ===
+n=  100 mode=memory avg=0.09ms median=0.09ms p95=0.12ms min=0.07ms max=0.13ms
+n= 1000 mode=memory avg=1.07ms median=1.02ms p95=1.39ms min=0.96ms max=1.44ms
+n=10000 mode=memory avg=7.69ms median=6.85ms p95=13.98ms min=5.46ms max=16.07ms
+=== RUN 2 ===
+n=  100 mode=memory avg=0.05ms median=0.04ms p95=0.06ms min=0.04ms max=0.06ms
+n= 1000 mode=memory avg=0.80ms median=0.68ms p95=2.44ms min=0.44ms max=4.16ms
+n=10000 mode=memory avg=6.49ms median=6.12ms p95=8.50ms min=5.65ms max=8.99ms
+=== RUN 3 ===
+n=  100 mode=memory avg=0.05ms median=0.04ms p95=0.06ms min=0.04ms max=0.06ms
+n= 1000 mode=memory avg=0.61ms median=0.49ms p95=1.10ms min=0.42ms max=1.14ms
+n=10000 mode=memory avg=6.48ms median=6.29ms p95=8.85ms min=5.48ms max=9.44ms
+
+## BEFORE (origin/main@8bb6c81)
+=== RUN 1 ===
+n=  100 mode=memory avg=0.05ms median=0.04ms p95=0.09ms min=0.04ms max=0.09ms
+n= 1000 mode=memory avg=0.44ms median=0.41ms p95=0.61ms min=0.40ms max=0.69ms
+n=10000 mode=memory avg=6.93ms median=6.60ms p95=10.90ms min=5.52ms max=11.89ms
+=== RUN 2 ===
+n=  100 mode=memory avg=0.04ms median=0.04ms p95=0.05ms min=0.04ms max=0.05ms
+n= 1000 mode=memory avg=0.48ms median=0.42ms p95=1.01ms min=0.41ms max=1.06ms
+n=10000 mode=memory avg=5.91ms median=5.75ms p95=7.43ms min=5.31ms max=7.95ms
+=== RUN 3 ===
+n=  100 mode=memory avg=0.05ms median=0.04ms p95=0.08ms min=0.04ms max=0.08ms
+n= 1000 mode=memory avg=0.48ms median=0.47ms p95=0.77ms min=0.40ms max=0.80ms
+n=10000 mode=memory avg=6.18ms median=6.15ms p95=7.92ms min=5.37ms max=8.50ms
+
+## Honest interpretation
+- NO performance gain demonstrated. BEFORE is comparable or slightly faster on several measurements (notably n=1000).
+- AFTER is not a proven regression either; differences are small and within run-to-run variance / microbenchmark noise.
+- The haystack/cache change shifts cost to first build (excluded by warmup) and may add overhead (single large-string in vs several small in checks). Net effect: neutral/unclear.
+- What IS demonstrated: GUI debounce test passes (1 refresh for burst) — UX improvement for repeated keystrokes, not a search-algorithm speed gain.
+- Limits: single machine/session, in-memory mode only, no disk-load benchmark, no real GUI end-to-end latency measurement, no statistical significance test.

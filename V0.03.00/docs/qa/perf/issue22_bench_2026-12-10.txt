@@ -1,0 +1,28 @@
+# Bench search - Issue #22 (local qualification evidence)
+
+Date: 2026-12-10
+Branch/worktree: work/community-consolidation (local, uncommitted) vs origin/main (8bb6c81, detached temp worktree)
+Script: V0.03.00/scripts/bench_search.py (same script used for both runs)
+Mode: memory (in-memory Prompt objects; no disk I/O in measured path)
+Queries: audit, sécurité, code, inexistant, optimisation (5 queries per sample)
+Rounds: 30 (warmup 1 pass excluded)
+Python: 3.13.2 (OpenCodeTools dev-venv)
+Platform: win32
+Data: synthetic, generated in-script
+
+## AFTER (current worktree code)
+n=  100 mode=memory avg=0.09ms median=0.09ms p95=0.12ms min=0.08ms max=0.12ms
+n= 1000 mode=memory avg=1.09ms median=1.05ms p95=1.58ms min=0.86ms max=1.67ms
+n=10000 mode=memory avg=11.74ms median=10.02ms p95=28.01ms min=6.21ms max=39.83ms
+
+## BEFORE (origin/main 8bb6c81, same script/params)
+n=  100 mode=memory avg=0.12ms median=0.09ms p95=0.45ms min=0.08ms max=0.57ms
+n= 1000 mode=memory avg=0.98ms median=0.97ms p95=1.94ms min=0.44ms max=2.21ms
+n=10000 mode=memory avg=13.02ms median=9.03ms p95=47.72ms min=6.46ms max=60.66ms
+
+## Interpretation (honest)
+- NOT a proof of meaningful performance gain. Differences are small and within/near run-to-run noise for avg/median.
+- P95 appears lower after on this run (1000/10000), but single-run evidence is insufficient to claim a robust gain.
+- Warmup excludes first haystack build (after) / first-fold cost (before); this reflects repeated typing/filtering, not first query.
+- Previous exploratory disk-mode measures (n=100 avg 0.71ms p95 11.56ms; n=1000 avg 5.77ms p95 90.99ms) used a different method and are NOT comparable.
+- GUI debounce behavior not measured by this script.
