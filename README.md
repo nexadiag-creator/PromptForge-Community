@@ -185,7 +185,7 @@ python -m pip install -e ".[gui]"
 
 **Does it generate AI responses?** No. It manages prompts; you use them in the AI tool of your choice.
 
-**Does it include ready-made prompts?** The package starts with an empty library: add your own prompts locally. No private prompt corpus is included in the public package.
+**Does it include ready-made prompts?** The package starts with an empty library: add your own prompts locally.
 
 **Where are my prompts stored?** Locally on your machine. The default Windows location is `%APPDATA%\PromptForge`, unless you configured a custom data directory. The library is not stored inside the installed package.
 
