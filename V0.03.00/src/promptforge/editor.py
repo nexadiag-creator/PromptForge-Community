@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from typing import Any
 
@@ -251,7 +252,7 @@ class PromptEditor(QDialog):
                 if hasattr(w, "setFocusPolicy"):
                     w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Editor focus policy setup skipped (best-effort)", exc_info=True)
         try:
             from PySide6.QtWidgets import QWidget
             QWidget.setTabOrder(self.title_edit, self.id_edit)
@@ -276,7 +277,7 @@ class PromptEditor(QDialog):
             QWidget.setTabOrder(self.var_system_prompt, self.cancel_btn)
             QWidget.setTabOrder(self.cancel_btn, self.save_btn)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Editor tab order setup skipped (best-effort)", exc_info=True)
         # keyboard actions for variant list
         try:
             from PySide6.QtGui import QKeySequence, QShortcut
@@ -287,7 +288,7 @@ class PromptEditor(QDialog):
             QShortcut(QKeySequence("Alt+Up"), self.variant_list, self._move_variant_up)
             QShortcut(QKeySequence("Alt+Down"), self.variant_list, self._move_variant_down)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Editor shortcut setup skipped (best-effort)", exc_info=True)
 
     def _connect_dirty_signals(self) -> None:
         for name in ('title_edit', 'id_edit', 'new_cat_edit', 'desc_edit', 'source_edit', 'tags_edit', 'var_notes', 'var_name'):
@@ -324,9 +325,9 @@ class PromptEditor(QDialog):
                 if self._current_variant_dirty():
                     llm = (self.llm_combo.currentData() or "")
                     if llm:
-                        self.variant_status.setText(t("editor.variant_active").format(llm=llm.capitalize()) + " — " + t("editor.unsaved_changes"))
+                        self.variant_status.setText(t("editor.variant_active").format(llm=llm.capitalize()) + " - " + t("editor.unsaved_changes"))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Variant label/status refresh skipped (best-effort)", exc_info=True)
 
     def _update_title(self) -> None:
         base = getattr(self, '_base_title', self.windowTitle().rstrip(' *'))
@@ -348,7 +349,7 @@ class PromptEditor(QDialog):
             if platform_name in {"offscreen", "minimal", "vnc"}:
                 return True
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Headless platform detection failed; falling back to confirmation dialog", exc_info=True)
         ret = QMessageBox.question(
             self,
             t("editor.unsaved_changes_title"),
