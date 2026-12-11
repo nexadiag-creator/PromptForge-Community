@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import json
 import os
@@ -32,20 +33,14 @@ def _silence_broken_pipe() -> None:
         stream = getattr(sys, stream_name, None)
         if stream is None:
             continue
-        try:
+        with contextlib.suppress(Exception):
             stream.flush()
-        except Exception:
-            pass
-    try:
+    with contextlib.suppress(OSError):
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, 1)
         os.close(devnull)
-    except Exception:
-        pass
-    try:
+    with contextlib.suppress(Exception):
         sys.stdout = None  # type: ignore[assignment]
-    except Exception:
-        pass
 
 
 def _resolve_category_ids(library: PromptLibrary, value: str | None) -> list[str] | None:
@@ -496,21 +491,25 @@ def _configure_stdio_utf8() -> None:
         # Prefer reconfigure (works for normal Python streams).
         reconfigure = getattr(stream, "reconfigure", None)
         if callable(reconfigure):
+            reconfigured = False
             try:
                 reconfigure(encoding="utf-8", errors="replace")
+                reconfigured = True
+            except (AttributeError, OSError, ValueError, io.UnsupportedOperation):
+                reconfigured = False
+            if reconfigured:
                 changed = True
                 continue
-            except Exception:
-                pass
         # Fallback for frozen/odd streams: wrap underlying buffer.
         buffer = getattr(stream, "buffer", None)
         if buffer is not None:
             try:
                 wrapped = io.TextIOWrapper(buffer, encoding="utf-8", errors="replace", line_buffering=True)
+            except (AttributeError, OSError, ValueError, TypeError):
+                wrapped = None
+            if wrapped is not None:
                 setattr(sys, stream_name, wrapped)
                 changed = True
-            except Exception:
-                pass
     if changed:
         global console
         console = Console()

@@ -76,14 +76,17 @@ def _badge(text: str, color: str = design_palette().accent) -> str:
     return f"<span style='color:{safe_color}; font-size:10px; font-weight:600; background:{safe_color}22; padding:2px 6px; border-radius:3px;'>{safe_text}</span>"
 
 
-def _open_path_in_file_manager(path: Path)-> None:
+def _open_path_in_file_manager(path: Path) -> None:
     """Reveal a file in the platform file manager without assuming Explorer."""
     if sys.platform == "win32":
+        explorer = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "explorer.exe")
         try:
-            subprocess.run(["explorer", "/select,", str(path)], check=False)
+            # Fixed local executable, argument list (no shell), path is local FS path.
+            subprocess.run([explorer, "/select,", str(path)], check=False)  # noqa: S603
+        except OSError:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+        else:
             return
-        except FileNotFoundError:
-            pass
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
 
 
@@ -481,7 +484,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             self.setTabOrder(self.fav_btn, self.export_btn)
             self.setTabOrder(self.export_btn, self.search_input)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Tab order setup skipped (best-effort)", exc_info=True)
         # Make focus visible on key interactive controls (keyboard/a11y)
         try:
             from PySide6.QtCore import Qt
@@ -496,7 +499,7 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
                     if ":focus" not in ss:
                         w.setStyleSheet(ss + " QWidget:focus, QLineEdit:focus, QComboBox:focus, QListWidget:focus, QPlainTextEdit:focus, QPushButton:focus { border: 1px solid #4da3ff; }")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Focus styling setup skipped (best-effort)", exc_info=True)
 
     def _build_shortcuts(self) -> None:
         # dev-first: keyboard-first navigation; reuse existing handlers (no new mechanics)
