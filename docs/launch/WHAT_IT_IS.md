@@ -20,7 +20,7 @@ PromptForge Community is a free, local-first desktop/CLI workspace to create, or
 - No AI chat, no prompt execution, no response generation.
 - No built-in connection to ChatGPT/Claude/Gemini/other providers.
 - No API keys, no telemetry by design, no account, no cloud sync.
-- No bundled prompt library in the public package.
+- The package starts with an empty library: add your own prompts.
 - Not a team SaaS/collaboration platform.
 
 ## Current status (factual)
