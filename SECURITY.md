@@ -22,7 +22,8 @@ Security-relevant areas include:
 
 | Version | Supported |
 |---|---|
-| 0.3.0 (pre-release) | Yes (current pre-release line, best effort) |
+| 0.3.1 (pre-release) | Yes (current pre-release line, best effort) |
+| 0.3.0 (pre-release) | Best effort (superseded by 0.3.1 pre-release) |
 | 0.2.1 | Yes (latest published 0.2.x release) |
 | < 0.2.1 | No |
 
