@@ -41,7 +41,7 @@ and explicit human authorization remain open.
 | GUI layout (offscreen) | ✅ PASS | 1280×780, 0 clipped, 0 overlap (FR & EN) |
 | i18n FR/EN | ✅ PASS (offscreen) | GUI labels + CLI `lang` command; catalog expanded |
 | `twine check` | ✅ PASS | wheel + sdist PASSED (twine 7.0.0) |
-| First run (no bundled library) | ✅ PASS | silent (debug); no false warning |
+| First run (empty library) | ✅ PASS | silent (debug); no false warning |
 | Local install/uninstall + persistence | ✅ PASS (local) | silent, temp data preserved, `%APPDATA%` untouched |
 | Coverage gate (≥70%) | ✅ PASS | 72.4% |
 | Packaging build + `twine check` | ✅ PASS | Artifacts built outside repo |

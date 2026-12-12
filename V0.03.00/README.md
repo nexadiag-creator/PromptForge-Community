@@ -89,8 +89,7 @@ Compare the result with the matching entry in `SHA256SUMS.txt` before installing
 
 - Free and local-first; no account or mandatory remote service.
 - Provider names are organizational labels only. PromptForge has no built-in LLM-provider integration and does not send prompts to providers.
-- The public Community distribution is code-only and contains no bundled private prompt library.
-- The first-run library is empty. User prompts are stored outside the installed package.
+- The package starts with an empty library: add your own prompts. User prompts are stored outside the installed package.
 - Native JSON is the fidelity-preserving backup/import format. Markdown is readable interchange, not a lossless backup.
 - File locking is best-effort advisory; it is not full multi-process transaction isolation.
 
@@ -117,4 +116,4 @@ See:
 
 ## Privacy during qualification
 
-Use only disposable synthetic data roots. Never use or inspect a user's real `%APPDATA%\PromptForge` data or private prompt library in tests, screenshots, builds, or public artifacts.
+Use only disposable synthetic data roots.

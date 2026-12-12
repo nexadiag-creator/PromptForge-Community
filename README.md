@@ -141,7 +141,6 @@ python -m pip install -e ".[gui]"
 | A local prompt library and workspace | An AI chatbot or response generator |
 | A way to structure and reuse your own prompts | An integration with ChatGPT, Claude, Gemini, or another provider |
 | Local-first after installation (no account, no built-in cloud service) | A cloud service or account-based application |
-| Free and open source (MIT) | A bundled prompt pack — the public package ships without a prompt library |
 
 ## Key features
 
@@ -161,7 +160,7 @@ python -m pip install -e ".[gui]"
 ## Privacy and local storage
 
 - PromptForge has no account requirement, cloud-sync feature, or built-in LLM-provider integration.
-- The public library starts empty. Prompts you create are stored on your machine, outside the installed package.
+- The package starts with an empty library: add your own prompts. Prompts you create are stored on your machine, outside the installed package.
 - **Default data location on Windows:** `%APPDATA%\PromptForge`, unless you configure a custom data directory.
 - Backups and exports are written to the location you choose.
 - Internet access is needed to download packages and dependencies. The application is designed for local use after installation.
@@ -186,7 +185,7 @@ python -m pip install -e ".[gui]"
 
 **Does it generate AI responses?** No. It manages prompts; you use them in the AI tool of your choice.
 
-**Does it include ready-made prompts?** No. The public Community distribution is code-only. Your library starts empty.
+**Does it include ready-made prompts?** The package starts with an empty library: add your own prompts locally.
 
 **Where are my prompts stored?** Locally on your machine. The default Windows location is `%APPDATA%\PromptForge`, unless you configured a custom data directory. The library is not stored inside the installed package.
 
