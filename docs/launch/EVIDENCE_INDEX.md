@@ -7,7 +7,7 @@ Purpose: preserve useful evidence and protocols without claiming unexecuted vali
 
 | Artifact | Origin | Verification status | Use | Limits |
 |---|---|---|---|---|
-| `WINDOWS_QUALIFICATION_PROTOCOL.md` | Local protocol draft (2026-12-10) | NOT EXECUTED in this environment | Reproducible checklist for Windows install/upgrade/uninstall/data/SmartScreen/DPI | Requires isolated Windows machine + Inno Setup 6; no real run recorded |
+| `WINDOWS_QUALIFICATION_PROTOCOL.md` | Local protocol draft (2026-12-10), updated 2026-12-11 | Physical qualification NOT EXECUTED; automated candidate build documented separately | Reproducible checklist for Windows install/upgrade/uninstall/data/SmartScreen/DPI | Requires isolated Windows machine/VM; candidate build != published artifact |
 | `FIRST_USE.md` | Local draft based on v0.3.1 public assets | Partially verified against published release names/hashes | First-use path (installer/wheel/CLI) | Not a substitute for real Windows qualification |
 | `RELEASE_FACTS.md` | Local snapshot from public release metadata (2026-12-10) | Verified against GitHub release/assets at capture time | Traceable release facts/hashes | Snapshot; re-verify before any future release |
 | `CAPTURE_CHECKLIST.md` | Local draft | Process checklist only | Real GUI capture rules (synthetic data) | No capture produced by this doc |
