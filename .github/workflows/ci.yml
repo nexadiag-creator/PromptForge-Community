@@ -1,4 +1,4 @@
-name: PromptForge v0.3.0 CI
+name: PromptForge CI
 
 on:
   push:

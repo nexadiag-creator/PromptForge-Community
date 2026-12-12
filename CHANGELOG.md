@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 - pre-release (not marked latest)
+
+Pre-release line documented on the default branch. Not marked as latest GitHub release.
+See [V0.03.00/CHANGELOG.md](V0.03.00/CHANGELOG.md) for the detailed 0.3.1 change notes.
+
 ## 0.2.1 - published release
 
 PromptForge Community v0.2.1 is published as a GitHub release. Its wheel and

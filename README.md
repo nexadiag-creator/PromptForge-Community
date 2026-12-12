@@ -20,7 +20,7 @@ A free, local-first workspace to create, organize, refine, and reuse your own pr
 
 *Screenshot of the v0.3.0 interface captured with synthetic demo data only. v0.3.1 does not change the layout. No prompts are bundled with the package.*
 
-[Independent Windows 11 QA evidence (tester-measured, requested by the maintainer)](docs/qa/v0.3.1-windows11/README.md).
+[External Windows 11 QA evidence (single tester, requested by the maintainer)](docs/qa/v0.3.1-windows11/README.md).
 
 ## Get PromptForge
 
