@@ -4,6 +4,12 @@
 
 A free, local-first workspace to create, organize, refine, and reuse your own prompts — without an account, subscription, or dependency on an AI provider.
 
+**For developers and teams who reuse prompts** and want a simple local workspace instead of scattered files or cloud lock-in.
+
+- **Local-first:** prompts stay on your machine (no account, no AI-provider API calls).
+- **Organize and find:** categories, tags, favorites, search, and prompt variants.
+- **Control and portability:** export your prompts; inspect source and SHA-256 checksums before installing.
+
 [![CI](https://github.com/nexadiag-creator/PromptForge-Community/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nexadiag-creator/PromptForge-Community/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/release-v0.3.1%20pre--release-orange)](https://github.com/nexadiag-creator/PromptForge-Community/releases/tag/v0.3.1)
