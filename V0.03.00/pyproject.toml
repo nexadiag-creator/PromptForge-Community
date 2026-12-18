@@ -14,7 +14,7 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = ["rich>=15.0.0"]
 [project.optional-dependencies]
-dev = ["pytest>=9.2.0", "ruff>=0.8", "pip-audit>=2.7", "build>=1.2", "setuptools>=77.0.3", "wheel>=0.48.0", "mypy>=1.10", "pytest-cov>=7.1.0"]
+dev = ["pytest>=9.2.0", "ruff>=0.8", "pip-audit>=2.7", "build>=1.2", "setuptools>=84.2.1", "wheel>=0.48.0", "mypy>=1.10", "pytest-cov>=7.1.0"]
 gui = ["PySide6>=6.12.1"]
 
 [project.scripts]
@@ -28,7 +28,7 @@ Issues = "https://github.com/nexadiag-creator/PromptForge-Community/issues"
 Documentation = "https://github.com/nexadiag-creator/PromptForge-Community/blob/main/V0.03.00/README.md"
 
 [build-system]
-requires = ["setuptools>=77.0.3"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
