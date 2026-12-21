@@ -8,6 +8,14 @@ updates:
     labels:
       - "dependencies"
       - "security"
+    groups:
+      dev-tools:
+        patterns:
+          - "setuptools"
+          - "ruff"
+          - "mypy"
+          - "build"
+          - "pip-audit"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
