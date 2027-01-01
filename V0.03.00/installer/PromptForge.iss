@@ -1,5 +1,5 @@
-; ─────────────────────────────────────────────────────────────────
-; PromptForge v0.3.1 — Inno Setup installer  **CONSTRUCTION LOT 2**
+; -----------------------------------------------------------------
+; PromptForge v0.3.1 - Inno Setup installer
 ;
 ; Payload = PyInstaller onedir, standalone (no system Python required).
 ;   stage\promptforge\promptforge.exe          (CLI, console)
@@ -14,7 +14,7 @@
 ;
 ; AppVersion MUST be supplied at build time (no default). Build fails if missing.
 ; NOT SIGNED: no digital certificate configured (documented reserve).
-; ─────────────────────────────────────────────────────────────────
+; -----------------------------------------------------------------
 
 #ifndef AppVersion
   #error AppVersion is required. Pass /DAppVersion=<version> to ISCC.
@@ -54,9 +54,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 ; Full standalone payload. No exclusions that would drop Qt/PySide6 runtime.
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Tasks]
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
+
 [Icons]
 Name: "{group}\PromptForge"; Filename: "{app}\promptforge-gui\promptforge-gui.exe"; WorkingDir: "{app}\promptforge-gui"
 Name: "{group}\PromptForge CLI"; Filename: "{app}\promptforge\promptforge.exe"; WorkingDir: "{app}\promptforge"
+Name: "{autodesktop}\PromptForge"; Filename: "{app}\promptforge-gui\promptforge-gui.exe"; WorkingDir: "{app}\promptforge-gui"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\promptforge-gui\promptforge-gui.exe"; Description: "Launch PromptForge Community"; WorkingDir: "{app}\promptforge-gui"; Flags: nowait postinstall skipifsilent; Check: ShouldLaunchAfterInstall
 
 [UninstallDelete]
 ; Delete only application files; NEVER user data (%APPDATA%\PromptForge).
@@ -65,3 +72,18 @@ Type: filesandordirs; Name: "{app}\*"
 [Code]
 // User data (PROMPTFORGE_DATA_DIR, default %APPDATA%\PromptForge) is NOT touched.
 // library\, favorites.json, geometry.json, backups\ are preserved on update/uninstall.
+
+function ShouldLaunchAfterInstall(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  // Launch checkbox is controlled by the postinstall Run entry (checked by default).
+  // Best-effort guard: skip launch if promptforge-gui.exe is already running.
+  Result := True;
+  // If the check fails for any reason, do not block the launch.
+  if Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq promptforge-gui.exe" /NH | find /I "promptforge-gui.exe" >nul', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    if ResultCode = 0 then
+      Result := False;
+  end;
+end;

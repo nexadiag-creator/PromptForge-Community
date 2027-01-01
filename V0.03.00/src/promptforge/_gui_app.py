@@ -740,18 +740,27 @@ class PromptForgeGUI(GeneratorUIMixin, SidebarUIMixin, QMainWindow):
             _open_path_in_file_manager(path.resolve())
 
     def _show_about(self) -> None:
-        QMessageBox.about(
-            self, "About PromptForge",
+        from promptforge import SUPPORT_URL
+        box = QMessageBox(self)
+        box.setWindowTitle(t("about.title"))
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box.setText(
             f"<h3>PromptForge v{__version__}</h3>"
-            "<p>Local-first prompt library with data-integrity safeguards</p>"
-            "<p>Browse, filter, edit, and generate AI prompts "
-            "by category, function, and LLM.</p>"
+            f"<p>{t('about.description')}</p>"
             "<hr>"
-            f"<p><b>PySide6</b> GUI with dark theme, "
-            f"in-app editor, favorites, export.</p>"
-            f"<p><b>promptforge</b> CLI with rich output.</p>"
-            f"<p>Library: JSON-based, version-controllable.</p>"
+            "<p><b>License:</b> MIT &nbsp;|&nbsp; <b>Publisher:</b> NexaDiag</p>"
+            f"<p><b>{t('about.support_title')}</b></p>"
+            f"<p>{t('about.support_text')}</p>"
+            f"<p><i>{t('about.support_note')}</i></p>"
+            f"<p><a href=\"{SUPPORT_URL}\">{t('about.support_link')}</a></p>"
         )
+        # Open external browser for Ko-fi (no in-app payment/account, no popup).
+        for label in box.findChildren(QLabel):
+            label.setOpenExternalLinks(True)
+        box.exec()
 
     def _bulk_export(self) -> None:
         prompts = self.current_prompts
